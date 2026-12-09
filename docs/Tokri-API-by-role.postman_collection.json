@@ -8544,6 +8544,55 @@
       "description": "**Who can call these:** Customer\n\nToken with role `customer`.",
       "item": [
         {
+          "name": "account",
+          "item": [
+            {
+              "name": "[CUSTOMER] Close your account",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `DELETE http://49.13.70.253:9988/api/v1/auth/me`\n\n---\n\nClose your account\n\nCustomers only (other roles get `403`). Needs the password in the body. Refused with `409` while an order is in progress. Addresses, cart, wishlist, devices and notifications are deleted; past orders are kept, anonymised. The session ends.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` `{ deleted: true }` · `400` wrong password · `403` · `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "addresses",
           "item": [
             {
@@ -8655,7 +8704,7 @@
                 "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/addresses`\n\n---\n\nSave an address\n\nThe first address saved is always the default. Setting `isDefault` demotes the previous one, so there is exactly one.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"label\": \"Home\",\n  \"line1\": \"\",\n  \"line2\": \"\",\n  \"city\": \"\",\n  \"pincode\": \"560034\",\n  \"lat\": 12.9302,\n  \"lng\": 77.6201,\n  \"phone\": \"9800000000\",\n  \"isDefault\": true\n}",
+                  "raw": "{\n  \"label\": \"Home\",\n  \"line1\": \"\",\n  \"line2\": \"\",\n  \"city\": \"\",\n  \"state\": \"Karnataka\",\n  \"pincode\": \"560034\",\n  \"lat\": 12.9302,\n  \"lng\": 77.6201,\n  \"phone\": \"9800000000\",\n  \"isDefault\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -8736,7 +8785,7 @@
                 "description": "**👤 Role:** Customer\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/addresses/{id}`\n\n---\n\nUpdate an address\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"label\": \"Home\",\n  \"line1\": \"\",\n  \"line2\": \"\",\n  \"city\": \"\",\n  \"pincode\": \"560034\",\n  \"lat\": 12.9302,\n  \"lng\": 77.6201,\n  \"phone\": \"9800000000\",\n  \"isDefault\": true\n}",
+                  "raw": "{\n  \"label\": \"Home\",\n  \"line1\": \"\",\n  \"line2\": \"\",\n  \"city\": \"\",\n  \"state\": \"Karnataka\",\n  \"pincode\": \"560034\",\n  \"lat\": 12.9302,\n  \"lng\": 77.6201,\n  \"phone\": \"9800000000\",\n  \"isDefault\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10610,6 +10659,143 @@
                 "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/logout`\n\n---\n\nRevoke the session\n\n**Auth** — bearer token; any role.\n\n**Responses** — `204`"
               },
               "response": []
+            },
+            {
+              "name": "[ANY USER] Edit your own profile",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/auth/me`\n\n---\n\nEdit your own profile\n\nSend only what changes. `name` changes freely.\n\n- **email** needs `currentPassword`.\n- **phone** is never sent directly. Run `POST /auth/register/request-otp` → `POST /auth/register/verify-otp` for the NEW number, then send the returned `registrationToken` here as `phoneToken`, with `currentPassword`. The token works once.\n\nReturns the same shape as `GET /auth/me`. Wrong password → `400` (not 401). Email or phone already used by another account → `409`. Any other field (`role`, `phone`, …) → `400`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` · `400` · `401` · `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"email\": \"aman@example.com\",\n  \"phoneToken\": \"<registrationToken from verify-otp>\",\n  \"currentPassword\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "devices",
+          "item": [
+            {
+              "name": "[ANY USER] Register this device for push notifications",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/devices/register",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "devices",
+                    "register"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/devices/register`\n\n---\n\nRegister this device for push notifications\n\nCall after sign-in and whenever Firebase gives the app a new FCM token. `platform` is `android`, `ios` or `web`. A token already registered to another account moves to you. Up to 10 devices per account (the oldest is dropped).\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` `{ platform, registeredAt }` · `400`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"<FCM registration token>\",\n  \"platform\": \"android\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Stop push notifications on this device",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/devices/unregister",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "devices",
+                    "unregister"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/devices/unregister`\n\n---\n\nStop push notifications on this device\n\nCall BEFORE `POST /auth/logout`, while the access token is still valid.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` `{ removed: true|false }`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"<FCM registration token>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
             }
           ]
         },
@@ -10758,12 +10944,154 @@
                       "value": "-createdAt",
                       "description": "Field name, optionally prefixed with `-` for descending.",
                       "disabled": true
+                    },
+                    {
+                      "key": "unreadOnly",
+                      "value": "true",
+                      "disabled": true,
+                      "description": "`true` = only unread. Must be exactly `true` or `false`."
                     }
                   ],
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/notifications`\n\n---\n\nThe caller's notifications, newest first\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/notifications`\n\n---\n\nThe caller's notifications, newest first\n\nAdd `?unreadOnly=true` for only the unread ones. The envelope is `{ data, meta: { page, limit, total, pages } }`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Delete one notification",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/notifications/{id}",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "notifications",
+                    "{id}"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `DELETE http://49.13.70.253:9988/api/v1/notifications/{id}`\n\n---\n\nDelete one notification\n\nAnother user's id is a `404`, never a `403`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` `{ deleted: true }` · `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Clear all your notifications",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/notifications",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "notifications"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `DELETE http://49.13.70.253:9988/api/v1/notifications`\n\n---\n\nClear all your notifications\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` `{ deleted: <count> }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Your notification switches",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/notifications/preferences",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "notifications",
+                    "preferences"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/notifications/preferences`\n\n---\n\nYour notification switches\n\nReturns `{ push, email, sms, orderUpdates, offers }`, all `true` until changed.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Change notification switches",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/notifications/preferences",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "notifications",
+                    "preferences"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/notifications/preferences`\n\n---\n\nChange notification switches\n\nSend only the switches you change; values must be real JSON booleans. In-app notifications are always kept; these gate push, email and SMS. `orderUpdates: false` mutes order updates on those channels; `offers: false` mutes promotions.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` (the full set) · `400`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"push\": true,\n  \"orderUpdates\": true,\n  \"offers\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             }

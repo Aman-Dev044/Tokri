@@ -60,7 +60,7 @@ const DEFAULT_COMMISSION_PCT = 12;
 const COMMISSION_SETTING_KEY = 'defaultCommissionPct';
 
 /** Mongo duplicate-key error, without importing the `mongodb` package. */
-function isDuplicateKeyError(error: unknown): boolean {
+export function isDuplicateKeyError(error: unknown): boolean {
   return (
     typeof error === 'object' &&
     error !== null &&
@@ -78,7 +78,7 @@ function slugify(value: string): string {
     .slice(0, 60);
 }
 
-interface RegistrationTokenPayload {
+export interface RegistrationTokenPayload {
   requestId: string;
   phone: string;
   purpose: string;
@@ -299,17 +299,25 @@ export class RegistrationService {
    * `this.users.findById(payload.sub)` — `sub` is `undefined` here, so
    * the lookup fails closed.
    */
-  async register(dto: RegisterDto): Promise<RegisteredAccount> {
+  /**
+   * Verifies the signature, expiry and purpose of a token from
+   * `verify-otp`. It does NOT spend it — the caller re-reads the OTP record
+   * inside its own transaction and sets `consumedAt` there, which is what
+   * makes the token single-use under concurrent replay.
+   *
+   * Shared by signup and by `PATCH /auth/me` (changing a phone number), so
+   * a phone is proven the same way whichever door it comes in through.
+   */
+  async decodePhoneToken(token: string): Promise<RegistrationTokenPayload> {
     const invalidToken = new UnauthorizedException(
       'Invalid or expired registration token',
     );
 
     let payload: RegistrationTokenPayload;
     try {
-      payload = await this.jwt.verifyAsync<RegistrationTokenPayload>(
-        dto.registrationToken,
-        { secret: this.accessSecret() },
-      );
+      payload = await this.jwt.verifyAsync<RegistrationTokenPayload>(token, {
+        secret: this.accessSecret(),
+      });
     } catch {
       throw invalidToken;
     }
@@ -320,6 +328,14 @@ export class RegistrationService {
     ) {
       throw invalidToken;
     }
+    return payload;
+  }
+
+  async register(dto: RegisterDto): Promise<RegisteredAccount> {
+    const invalidToken = new UnauthorizedException(
+      'Invalid or expired registration token',
+    );
+    const payload = await this.decodePhoneToken(dto.registrationToken);
 
     const session = await this.connection.startSession();
     let created: UserDocument | null = null;

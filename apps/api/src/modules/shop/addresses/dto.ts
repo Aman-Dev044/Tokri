@@ -43,6 +43,12 @@ export class CreateAddressDto {
   @Length(2, 80)
   city: string;
 
+  @ApiPropertyOptional({ example: 'Karnataka' })
+  @IsOptional()
+  @IsString()
+  @Length(2, 60)
+  state?: string;
+
   @ApiProperty({ example: '560034' })
   @Matches(/^\d{6}$/, { message: 'pincode must be 6 digits' })
   pincode: string;

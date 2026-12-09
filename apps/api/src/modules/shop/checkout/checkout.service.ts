@@ -658,6 +658,7 @@ export class CheckoutService {
             line1: address.line1,
             line2: address.line2 ?? null,
             city: address.city,
+            state: address.state ?? null,
             pincode: address.pincode,
             location: point(
               address.location.coordinates[0],
@@ -841,6 +842,7 @@ export class CheckoutService {
     line1: string;
     line2?: string | null;
     city: string;
+    state?: string | null;
     pincode: string;
     location: { type: 'Point'; coordinates: number[] };
     phone: string;
@@ -853,6 +855,7 @@ export class CheckoutService {
       line1: address.line1,
       line2: address.line2 ?? null,
       city: address.city,
+      state: address.state ?? null,
       pincode: address.pincode,
       location: { lat, lng },
       phone: address.phone,

@@ -15,6 +15,7 @@ export interface AddressView {
   line1: string;
   line2: string | null;
   city: string;
+  state: string | null;
   pincode: string;
   location: { lat: number; lng: number };
   phone: string;
@@ -28,6 +29,7 @@ interface AddressLean {
   line1: string;
   line2?: string | null;
   city: string;
+  state?: string | null;
   pincode: string;
   location: { type: 'Point'; coordinates: number[] };
   phone: string;
@@ -85,6 +87,7 @@ export class AddressesService {
       line1: dto.line1,
       line2: dto.line2 ?? null,
       city: dto.city,
+      state: dto.state ?? null,
       pincode: dto.pincode,
       location: point(dto.lng, dto.lat),
       phone: dto.phone,
@@ -109,6 +112,7 @@ export class AddressesService {
     if (dto.line1 !== undefined) patch.line1 = dto.line1;
     if (dto.line2 !== undefined) patch.line2 = dto.line2;
     if (dto.city !== undefined) patch.city = dto.city;
+    if (dto.state !== undefined) patch.state = dto.state;
     if (dto.pincode !== undefined) patch.pincode = dto.pincode;
     if (dto.phone !== undefined) patch.phone = dto.phone;
     if (dto.isDefault !== undefined) patch.isDefault = dto.isDefault;
@@ -205,6 +209,7 @@ export class AddressesService {
       line1: row.line1,
       line2: row.line2 ?? null,
       city: row.city,
+      state: row.state ?? null,
       pincode: row.pincode,
       location: { lat, lng },
       phone: row.phone,

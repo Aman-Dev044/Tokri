@@ -607,6 +607,8 @@ export interface Address {
   line1: string;
   line2: string | null;
   city: string;
+  /** Optional on the API; `null` when the customer left it blank. */
+  state: string | null;
   pincode: string;
   location: LatLng | null;
   phone: string;
@@ -623,6 +625,7 @@ export function readAddress(value: unknown): Address | null {
     line1: str(value, 'line1') ?? '',
     line2: str(value, 'line2'),
     city: str(value, 'city') ?? '',
+    state: str(value, 'state'),
     pincode: str(value, 'pincode') ?? '',
     location: readLatLng(value['location']),
     phone: str(value, 'phone') ?? '',
@@ -721,6 +724,7 @@ export interface OrderAddress {
   line1: string;
   line2: string | null;
   city: string;
+  state: string | null;
   pincode: string;
   location: LatLng | null;
   phone: string;
@@ -854,6 +858,7 @@ function readOrderAddress(value: unknown): OrderAddress | null {
     line1,
     line2: str(value, 'line2'),
     city: str(value, 'city') ?? '',
+    state: str(value, 'state'),
     pincode: str(value, 'pincode') ?? '',
     location: readLatLng(value['location']),
     phone: str(value, 'phone') ?? '',

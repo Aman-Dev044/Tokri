@@ -1,5 +1,7 @@
 import {
+  Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -22,7 +24,8 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { Paginated } from '../../common/dto/paginated';
 import { Notification } from '../../database/schemas/notification.schema';
-import { ListNotificationsQueryDto } from './dto';
+import { NotificationPrefs } from '../../database/schemas/user.schema';
+import { ListNotificationsQueryDto, UpdateNotificationPrefsDto } from './dto';
 import { NotificationRow, NotificationsService } from './notifications.service';
 
 /**
@@ -31,7 +34,7 @@ import { NotificationRow, NotificationsService } from './notifications.service';
  * is the gate — every query below is additionally scoped to `user.sub`,
  * never to an id taken from a param, query or body.
  *
- * `PATCH :id/read` carries `@Owns(...)`, so `ResourceOwnerGuard` (an
+ * `PATCH :id/read` and `DELETE :id` carry `@Owns(...)`, so `ResourceOwnerGuard` (an
  * APP_GUARD, already wired globally) turns another user's notification
  * id into a 404 before the handler runs — never a 403, for the same
  * enumeration-oracle reason every other owned resource in this API uses
@@ -52,6 +55,26 @@ export class NotificationsController {
     @Query() query: ListNotificationsQueryDto,
   ): Promise<Paginated<NotificationRow>> {
     return this.notifications.list(user.sub, query);
+  }
+
+  @Get('preferences')
+  @ApiOperation({ summary: 'Which notifications the caller gets, and on which channels' })
+  getPrefs(@CurrentUser() user: JwtUser): Promise<NotificationPrefs> {
+    return this.notifications.getPrefs(user.sub);
+  }
+
+  @Patch('preferences')
+  @ApiOperation({
+    summary: 'Change notification switches',
+    description:
+      'Send only the switches you change. In-app notifications are always kept; ' +
+      'these gate push, email and SMS.',
+  })
+  updatePrefs(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: UpdateNotificationPrefsDto,
+  ): Promise<NotificationPrefs> {
+    return this.notifications.updatePrefs(user.sub, dto);
   }
 
   @Get('unread-count')
@@ -78,5 +101,24 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Mark every one of the caller\'s notifications read' })
   markAllRead(@CurrentUser() user: JwtUser): Promise<{ updated: number }> {
     return this.notifications.markAllRead(user.sub);
+  }
+
+  @Delete(':id')
+  @Owns({ model: Notification.name, param: 'id', field: 'userId' })
+  @ApiOperation({ summary: 'Delete one notification' })
+  @ApiNotFoundResponse({
+    description: "Unknown id, malformed id, or another user's notification — all 404.",
+  })
+  remove(
+    @CurrentUser() user: JwtUser,
+    @Param('id') id: string,
+  ): Promise<{ deleted: true }> {
+    return this.notifications.remove(user.sub, id);
+  }
+
+  @Delete()
+  @ApiOperation({ summary: "Delete every one of the caller's notifications" })
+  clearAll(@CurrentUser() user: JwtUser): Promise<{ deleted: number }> {
+    return this.notifications.clearAll(user.sub);
   }
 }

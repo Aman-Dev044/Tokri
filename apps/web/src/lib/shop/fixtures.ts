@@ -324,6 +324,7 @@ const ADDRESSES = [
     line1: '402, Sunrise Residency',
     line2: '8th Main, BTM Layout',
     city: 'Bengaluru',
+    state: 'Karnataka',
     pincode: '560076',
     location: { lat: 12.9166, lng: 77.6101 },
     phone: '9845000000',
@@ -335,6 +336,7 @@ const ADDRESSES = [
     line1: 'Tower B, Level 4',
     line2: 'Outer Ring Road, Bellandur',
     city: 'Bengaluru',
+    state: 'Karnataka',
     pincode: '560103',
     location: { lat: 12.9304, lng: 77.6748 },
     phone: '9845000000',
@@ -392,6 +394,7 @@ interface FixtureOrder {
     line1: string;
     line2: string;
     city: string;
+    state: string | null;
     pincode: string;
     location: { lat: number; lng: number };
     phone: string;
@@ -424,6 +427,7 @@ const LIVE_ORDER: FixtureOrder = {
     line1: '402, Sunrise Residency',
     line2: '8th Main, BTM Layout',
     city: 'Bengaluru',
+    state: 'Karnataka',
     pincode: '560076',
     location: { lat: 12.9166, lng: 77.6101 },
     phone: '9845000000',
@@ -537,6 +541,7 @@ const TRACK = {
     location: { lat: 12.9166, lng: 77.6101 },
     line1: '402, Sunrise Residency',
     city: 'Bengaluru',
+    state: 'Karnataka',
     pincode: '560076',
   },
   rider: {

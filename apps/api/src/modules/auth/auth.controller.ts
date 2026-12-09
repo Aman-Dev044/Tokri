@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -17,11 +19,15 @@ import { isIP } from 'node:net';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegistrationService } from './registration.service';
+import { ProfileService } from './profile.service';
+import { DeleteAccountDto, UpdateProfileDto } from './dto/update-profile.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto, RequestOtpDto, VerifyOtpDto } from './dto/register.dto';
 import { ApplyVendorDto } from './dto/apply-vendor.dto';
 import { ApplyRiderDto } from './dto/apply-rider.dto';
 import { Public } from '../../common/decorators/public.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from '../../common/constants/roles.enum';
 import {
   CurrentUser,
   JwtUser,
@@ -42,6 +48,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly registration: RegistrationService,
+    private readonly profile: ProfileService,
     private readonly config: ConfigService,
   ) {}
 
@@ -120,6 +127,45 @@ export class AuthController {
   @ApiOperation({ summary: 'Current authenticated user' })
   me(@CurrentUser() user: JwtUser) {
     return this.auth.me(user.sub);
+  }
+
+  // Changing a sign-in identifier checks the current password, so this is
+  // throttled like the other routes that verify one.
+  @Patch('me')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Edit your own profile',
+    description:
+      'Name changes freely. Changing email, or phone (via phoneToken from ' +
+      'register/request-otp → verify-otp for the new number), needs currentPassword. ' +
+      'Returns the same shape as GET /auth/me.',
+  })
+  updateMe(@CurrentUser() user: JwtUser, @Body() dto: UpdateProfileDto) {
+    return this.profile.update(user.sub, dto);
+  }
+
+  // Vendors, riders, staff and admins are closed by an admin — see
+  // ProfileService.remove, which refuses them a second time. (Comments sit
+  // ABOVE the decorator run: `docs:api` reads a route's roles from the
+  // contiguous `@…` lines around its verb.)
+  @Delete('me')
+  @Roles(Role.CUSTOMER)
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Close your customer account',
+    description:
+      'Customers only, password required, refused while an order is in progress. ' +
+      'Addresses, cart, wishlist, devices and notifications are deleted; past orders are kept, anonymised.',
+  })
+  async deleteMe(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.profile.remove(user.sub, dto);
+    res.clearCookie(cookieName(this.config), { path: '/' });
+    return result;
   }
 
   // ═══════════════════════════════════════════════════════════════

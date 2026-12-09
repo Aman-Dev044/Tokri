@@ -22,6 +22,10 @@ export class Address {
   @Prop({ required: true })
   city: string;
 
+  /** Optional; most Indian addresses resolve it from the PIN anyway. */
+  @Prop({ type: String, default: null, trim: true })
+  state?: string | null;
+
   @Prop({ required: true })
   pincode: string;
 

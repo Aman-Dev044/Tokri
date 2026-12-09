@@ -27,6 +27,9 @@ export enum NotificationType {
   KYC_VERIFIED = 'kyc_verified',
   KYC_REJECTED = 'kyc_rejected',
 
+  /** Offers and promotions — gated by the user's `offers` preference. */
+  PROMOTION = 'promotion',
+
   GENERIC = 'generic',
 }
 

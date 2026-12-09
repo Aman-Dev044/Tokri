@@ -18,6 +18,22 @@ import {
   RegistrationOtp,
   RegistrationOtpSchema,
 } from './schemas/registration-otp.schema';
+import { Address, AddressSchema } from '../../database/schemas/address.schema';
+import {
+  DeviceToken,
+  DeviceTokenSchema,
+} from '../../database/schemas/device-token.schema';
+import {
+  Notification,
+  NotificationSchema,
+} from '../../database/schemas/notification.schema';
+import { Order, OrderSchema } from '../../database/schemas/order.schema';
+import { Cart, CartSchema } from '../shop/schemas/cart.schema';
+import {
+  WishlistItem,
+  WishlistItemSchema,
+} from '../shop/schemas/wishlist-item.schema';
+import { ProfileService } from './profile.service';
 
 @Module({
   imports: [
@@ -31,6 +47,14 @@ import {
       { name: Vendor.name, schema: VendorSchema },
       { name: DeliveryPartner.name, schema: DeliveryPartnerSchema },
       { name: Setting.name, schema: SettingSchema },
+      // ProfileService: `DELETE /auth/me` checks for open orders and clears
+      // the customer's own addresses, carts, wishlist, devices and inbox.
+      { name: Order.name, schema: OrderSchema },
+      { name: Address.name, schema: AddressSchema },
+      { name: Cart.name, schema: CartSchema },
+      { name: WishlistItem.name, schema: WishlistItemSchema },
+      { name: DeviceToken.name, schema: DeviceTokenSchema },
+      { name: Notification.name, schema: NotificationSchema },
     ]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     // Secrets are supplied per-signing-call from ConfigService, so the
@@ -38,7 +62,7 @@ import {
     JwtModule.register({}),
   ],
   controllers: [AuthController],
-  providers: [AuthService, RegistrationService, JwtStrategy, PasswordService],
+  providers: [AuthService, RegistrationService, ProfileService, JwtStrategy, PasswordService],
   exports: [AuthService, PasswordService],
 })
 export class AuthModule {}

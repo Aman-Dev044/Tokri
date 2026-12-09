@@ -44,11 +44,20 @@ interface Draft {
   line1: string;
   line2: string;
   city: string;
+  state: string;
   pincode: string;
   phone: string;
 }
 
-const BLANK: Draft = { label: 'Home', line1: '', line2: '', city: '', pincode: '', phone: '' };
+const BLANK: Draft = {
+  label: 'Home',
+  line1: '',
+  line2: '',
+  city: '',
+  state: '',
+  pincode: '',
+  phone: '',
+};
 
 export function AddressBookView() {
   const { isAuthenticated } = useAuth();
@@ -71,6 +80,10 @@ export function AddressBookView() {
       setFormError('A street line and a city are the minimum a rider needs.');
       return;
     }
+    if (draft.state.trim().length === 1) {
+      setFormError('Write the state out, or leave it blank.');
+      return;
+    }
     if (!isValidPincode(draft.pincode)) {
       setFormError('That is not a 6-digit Indian PIN code.');
       return;
@@ -91,6 +104,7 @@ export function AddressBookView() {
         line1: draft.line1.trim(),
         line2: draft.line2.trim() === '' ? undefined : draft.line2.trim(),
         city: draft.city.trim(),
+        state: draft.state.trim() === '' ? undefined : draft.state.trim(),
         pincode: draft.pincode,
         phone: draft.phone.trim(),
         lat: pin.lat,
@@ -191,7 +205,7 @@ export function AddressBookView() {
                   ) : null}
                 </p>
                 <span className="shop-addrbook__lines">
-                  {[row.line1, row.line2, row.city, row.pincode]
+                  {[row.line1, row.line2, row.city, row.state, row.pincode]
                     .filter((part): part is string => part !== null && part !== '')
                     .join(', ')}
                 </span>
@@ -289,6 +303,18 @@ export function AddressBookView() {
                 value={draft.city}
                 onChange={(e) => {
                   setDraft({ ...draft, city: e.target.value });
+                }}
+              />
+            </label>
+            <label>
+              State
+              <input
+                className="mnd-field__input"
+                autoComplete="address-level1"
+                maxLength={60}
+                value={draft.state}
+                onChange={(e) => {
+                  setDraft({ ...draft, state: e.target.value });
                 }}
               />
             </label>

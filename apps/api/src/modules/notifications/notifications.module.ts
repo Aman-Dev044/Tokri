@@ -10,7 +10,13 @@ import {
   NotificationOutbox,
   NotificationOutboxSchema,
 } from '../../database/schemas/notification-outbox.schema';
+import {
+  DeviceToken,
+  DeviceTokenSchema,
+} from '../../database/schemas/device-token.schema';
 import { RealtimeModule } from '../../realtime/realtime.module';
+import { DevicesController } from './devices.controller';
+import { DevicesService } from './devices.service';
 import { NotificationsController } from './notifications.controller';
 import { NotificationsService } from './notifications.service';
 import { NotificationOutboxSweeperService } from './outbox-sweeper.service';
@@ -45,21 +51,24 @@ import { FcmPushProvider } from './providers/fcm-push.provider';
     MongooseModule.forFeature([
       { name: Notification.name, schema: NotificationSchema },
       { name: NotificationOutbox.name, schema: NotificationOutboxSchema },
-      // Read-only here: the sweeper resolves an email/phone to send to.
+      // The sweeper resolves an email/phone to send to; the service reads
+      // and writes `notificationPrefs`.
       { name: User.name, schema: UserSchema },
+      { name: DeviceToken.name, schema: DeviceTokenSchema },
     ]),
   ],
 
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, DevicesController],
 
   providers: [
     NotificationsService,
     NotificationOutboxSweeperService,
+    DevicesService,
     { provide: EMAIL_PROVIDER, useClass: SendGridEmailProvider },
     { provide: SMS_PROVIDER, useClass: Msg91SmsProvider },
     { provide: PUSH_PROVIDER, useClass: FcmPushProvider },
   ],
 
-  exports: [NotificationsService],
+  exports: [NotificationsService, DevicesService],
 })
 export class NotificationsModule {}

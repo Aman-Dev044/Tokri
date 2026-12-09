@@ -95,6 +95,9 @@ export class OrderAddress {
   @Prop({ required: true })
   city: string;
 
+  @Prop({ type: String, default: null })
+  state?: string | null;
+
   @Prop({ required: true })
   pincode: string;
 

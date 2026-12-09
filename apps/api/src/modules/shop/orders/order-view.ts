@@ -50,6 +50,7 @@ export interface OrderAddressView {
   line1: string;
   line2: string | null;
   city: string;
+  state: string | null;
   pincode: string;
   location: { lat: number; lng: number };
   phone: string;
@@ -158,6 +159,7 @@ export interface OrderLean {
     line1: string;
     line2?: string | null;
     city: string;
+    state?: string | null;
     pincode: string;
     location: { type: 'Point'; coordinates: number[] };
     phone: string;
@@ -250,6 +252,7 @@ export function toOrderDetail(
       line1: order.address.line1,
       line2: order.address.line2 ?? null,
       city: order.address.city,
+      state: order.address.state ?? null,
       pincode: order.address.pincode,
       location: { lat, lng },
       phone: order.address.phone,

@@ -41,6 +41,36 @@ export class StaffProfile {
 }
 export const StaffProfileSchema = SchemaFactory.createForClass(StaffProfile);
 
+/**
+ * What the user has agreed to be told about, and where.
+ *
+ * In-app notifications are the record of what happened, so they are always
+ * written; these switches only gate the EXTERNAL channels (email, SMS,
+ * push) the outbox fans out to. Account and security events — wallet,
+ * KYC — ignore `orderUpdates` / `offers` on purpose: muting "your KYC was
+ * rejected" is not a preference anybody actually means to set.
+ */
+@Schema({ _id: false })
+export class NotificationPrefs {
+  @Prop({ type: Boolean, default: true })
+  push: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  email: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  sms: boolean;
+
+  /** Order placed / accepted / out for delivery / delivered / cancelled. */
+  @Prop({ type: Boolean, default: true })
+  orderUpdates: boolean;
+
+  /** Promotions and offers. */
+  @Prop({ type: Boolean, default: true })
+  offers: boolean;
+}
+export const NotificationPrefsSchema = SchemaFactory.createForClass(NotificationPrefs);
+
 @Schema({ timestamps: true, collection: 'users' })
 export class User {
   @Prop({ required: true, trim: true })
@@ -94,6 +124,17 @@ export class User {
 
   @Prop({ type: Date, default: null })
   lastLoginAt?: Date | null;
+
+  /**
+   * Set when a customer closes their account (`DELETE /auth/me`). The row
+   * stays, anonymised, because past orders and payouts point at it.
+   */
+  @Prop({ type: Date, default: null })
+  deletedAt?: Date | null;
+
+  /** `null` until the user first changes one; read as all-on. */
+  @Prop({ type: NotificationPrefsSchema, default: null })
+  notificationPrefs?: NotificationPrefs | null;
 
   /** Marks the bootstrap accounts created by the seed script. */
   @Prop({ default: false })

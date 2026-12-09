@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-04T10:52:46.231Z",
+  "generatedAt": "2026-12-09T06:33:00.489Z",
   "baseUrl": "http://49.13.70.253:9988/api/v1",
-  "endpointCount": 206,
+  "endpointCount": 214,
   "logins": [
     {
       "label": "Super Admin",
@@ -881,6 +881,7 @@
                   "line1": "",
                   "line2": "",
                   "city": "",
+                  "state": "Karnataka",
                   "pincode": "560034",
                   "lat": 12.9302,
                   "lng": 77.6201,
@@ -910,6 +911,12 @@
                     "name": "city",
                     "type": "string",
                     "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "state",
+                    "type": "string",
+                    "required": false,
                     "description": ""
                   },
                   {
@@ -1022,6 +1029,7 @@
                   "line1": "",
                   "line2": "",
                   "city": "",
+                  "state": "Karnataka",
                   "pincode": "560034",
                   "lat": 12.9302,
                   "lng": 77.6201,
@@ -1049,6 +1057,12 @@
                   },
                   {
                     "name": "city",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "state",
                     "type": "string",
                     "required": false,
                     "description": ""
@@ -1086,6 +1100,42 @@
                 ]
               },
               "addedAt": null
+            }
+          ]
+        },
+        {
+          "name": "auth",
+          "endpoints": [
+            {
+              "method": "DELETE",
+              "path": "/auth/me",
+              "summary": "Close your customer account",
+              "description": "Customers only, password required, refused while an order is in progress. Addresses, cart, wishlist, devices and notifications are deleted; past orders are kept, anonymised.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "password": ""
+                },
+                "fields": [
+                  {
+                    "name": "password",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-09"
             }
           ]
         },
@@ -9589,12 +9639,149 @@
               ],
               "body": null,
               "addedAt": null
+            },
+            {
+              "method": "PATCH",
+              "path": "/auth/me",
+              "summary": "Edit your own profile",
+              "description": "Name changes freely. Changing email, or phone (via phoneToken from register/request-otp → verify-otp for the new number), needs currentPassword. Returns the same shape as GET /auth/me.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "name": "Aman Sharma",
+                  "email": "aman@example.com",
+                  "phoneToken": "",
+                  "currentPassword": ""
+                },
+                "fields": [
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "required": false,
+                    "description": "Needs currentPassword."
+                  },
+                  {
+                    "name": "phoneToken",
+                    "type": "string",
+                    "required": false,
+                    "description": "registrationToken from request-otp → verify-otp for the NEW phone number. Needs currentPassword."
+                  },
+                  {
+                    "name": "currentPassword",
+                    "type": "string",
+                    "required": false,
+                    "description": "Required when changing email or phone."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-09"
+            }
+          ]
+        },
+        {
+          "name": "devices",
+          "endpoints": [
+            {
+              "method": "POST",
+              "path": "/devices/register",
+              "summary": "Register this device for push notifications",
+              "description": "Call after sign-in and whenever FCM hands the app a new token. Registering a token already held by another account moves it to you.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "token": "",
+                  "platform": "android"
+                },
+                "fields": [
+                  {
+                    "name": "token",
+                    "type": "string",
+                    "required": true,
+                    "description": "The FCM registration token from the app or browser."
+                  },
+                  {
+                    "name": "platform",
+                    "type": "android | ios | web",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-09"
+            },
+            {
+              "method": "POST",
+              "path": "/devices/unregister",
+              "summary": "Stop push notifications on this device",
+              "description": "Call before logging out, while the access token is still valid.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "token": ""
+                },
+                "fields": [
+                  {
+                    "name": "token",
+                    "type": "string",
+                    "required": true,
+                    "description": "The FCM registration token to forget."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-09"
             }
           ]
         },
         {
           "name": "notifications",
           "endpoints": [
+            {
+              "method": "DELETE",
+              "path": "/notifications",
+              "summary": "Delete every one of the caller's notifications",
+              "description": "",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-09"
+            },
             {
               "method": "GET",
               "path": "/notifications",
@@ -9625,6 +9812,13 @@
                   "required": false,
                   "example": "-createdAt",
                   "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "unreadOnly",
+                  "type": "boolean",
+                  "required": false,
+                  "example": true,
+                  "description": "`true` returns only notifications not yet read."
                 }
               ],
               "headers": [],
@@ -9633,6 +9827,29 @@
               ],
               "body": null,
               "addedAt": null
+            },
+            {
+              "method": "DELETE",
+              "path": "/notifications/{id}",
+              "summary": "Delete one notification",
+              "description": "",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-09"
             },
             {
               "method": "PATCH",
@@ -9656,6 +9873,80 @@
               ],
               "body": null,
               "addedAt": null
+            },
+            {
+              "method": "GET",
+              "path": "/notifications/preferences",
+              "summary": "Which notifications the caller gets, and on which channels",
+              "description": "",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-09"
+            },
+            {
+              "method": "PATCH",
+              "path": "/notifications/preferences",
+              "summary": "Change notification switches",
+              "description": "Send only the switches you change. In-app notifications are always kept; these gate push, email and SMS.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "push": true,
+                  "email": true,
+                  "sms": true,
+                  "orderUpdates": true,
+                  "offers": true
+                },
+                "fields": [
+                  {
+                    "name": "push",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Push notifications on this account."
+                  },
+                  {
+                    "name": "email",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Email notifications."
+                  },
+                  {
+                    "name": "sms",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "SMS notifications."
+                  },
+                  {
+                    "name": "orderUpdates",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Order placed / accepted / out for delivery / delivered / cancelled."
+                  },
+                  {
+                    "name": "offers",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Offers and promotions."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-09"
             },
             {
               "method": "POST",
