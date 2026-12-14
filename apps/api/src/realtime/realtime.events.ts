@@ -135,6 +135,17 @@ export interface KycStatusChangedPayload {
   at: string;
 }
 
+/** A floor-chat message, to every other person in the thread. */
+export interface TeamMessagePayload {
+  /** `store`, or the OTHER person's user id for a direct message. */
+  thread: string;
+  id: string;
+  fromUserId: string;
+  fromName: string;
+  body: string;
+  at: string;
+}
+
 export interface NotificationCreatedPayload {
   id: string;
   type: string;
@@ -156,6 +167,7 @@ export interface RealtimeEventMap {
   'wallet.updated': WalletUpdatedPayload;
   'wallet.low_balance': WalletLowBalancePayload;
   'kyc.status_changed': KycStatusChangedPayload;
+  'team.message': TeamMessagePayload;
 }
 
 export type RealtimeEvent = keyof RealtimeEventMap;
@@ -186,7 +198,8 @@ export type UserRoomEvent =
   | 'notification.created'
   | 'wallet.updated'
   | 'wallet.low_balance'
-  | 'kyc.status_changed';
+  | 'kyc.status_changed'
+  | 'team.message';
 
 export type VendorRoomEvent = 'order.created' | 'notification.created';
 

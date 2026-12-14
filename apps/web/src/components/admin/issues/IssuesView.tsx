@@ -47,6 +47,7 @@ import {
   PRIORITY_RANK,
   PriorityChip,
   STATUS_WEIGHT,
+  SourceChip,
   TypeChip,
   agePressure,
   ageHours,
@@ -435,6 +436,7 @@ export function IssuesView() {
                 <span className={`${styles.subjectCell} ${hot ? styles.hot : ''}`}>
                   <span className={styles.subjectLine}>
                     <span className={styles.subjectText}>{row.subject}</span>
+                    <SourceChip role={row.raisedByRole} />
                   </span>
                   <span className={styles.subjectMeta}>
                     {[

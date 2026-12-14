@@ -4980,3 +4980,560 @@ textarea.ven-input {
 
   .ven-invoice__items tr { break-inside: avoid; animation: none; }
 }
+
+/* ===========================================================================
+   21. The store floor — attendance, leave, notices, team chat, help, and the
+       summon banner. Same rules as everything above: tokens only, entrances
+       on translate/scale/opacity, and red that moves only for the summon —
+       the one floor event that is urgent while unanswered.
+   =========================================================================== */
+
+/* ---- ★ the summon banner — "please come to the cabin" ---- */
+
+.ven-summons {
+  display: grid;
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
+}
+
+.ven-summon {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid color-mix(in oklab, var(--crit) 55%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--crit) 16%, transparent);
+  box-shadow: 0 0 22px -6px color-mix(in oklab, var(--crit) 60%, transparent);
+  animation: ven-alert-pulse 900ms var(--ease-out) 1 backwards;
+}
+
+.ven-summon__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--crit);
+  color: var(--ground);
+  animation: ven-ring 1.6s var(--ease-out) infinite;
+}
+
+.ven-summon__icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ven-summon__text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.ven-summon__title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  color: var(--crit-ink);
+}
+
+.ven-summon__body {
+  margin: 2px 0 0;
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+
+.ven-summon__act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* ---- the shift card ---- */
+
+.ven-shift {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  padding: var(--s-5);
+}
+
+.ven-shift__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid var(--glass-edge);
+  background: var(--ven-sunk);
+  color: var(--ink-faint);
+  transition: background-color var(--t-move) var(--ease), color var(--t-move) var(--ease);
+}
+
+.ven-shift__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.ven-shift[data-on='true'] .ven-shift__icon {
+  background: color-mix(in oklab, var(--good) 18%, transparent);
+  border-color: color-mix(in oklab, var(--good) 50%, transparent);
+  color: var(--good-ink);
+}
+
+.ven-shift__text {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.ven-shift__clock {
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-h2);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  color: var(--good-ink);
+}
+
+.ven-shift__act {
+  flex: 0 0 auto;
+}
+
+/* ---- a row of plain figures (today's work) ---- */
+
+.ven-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.ven-figs > div {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-md);
+  background: var(--ven-sunk);
+}
+
+.ven-figs dt {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.ven-figs dd {
+  margin: 0;
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-h3);
+  font-weight: 700;
+}
+
+/* ---- request lists (access) ---- */
+
+.ven-reqlist {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ven-reqlist__item {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
+}
+
+.ven-reqlist__reason {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+
+/* ---- the notice board ---- */
+
+.ven-notices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: var(--s-4);
+  min-height: 80px;
+}
+
+.ven-notice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-xl);
+  background: var(--glass);
+  box-shadow: var(--lift-1);
+  animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * var(--stagger));
+}
+
+.ven-notice[data-pinned='true'] {
+  border-color: var(--ven-edge-hot);
+  box-shadow: var(--lift-1), var(--halo-sm);
+}
+
+.ven-notice__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.ven-notice__title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--t-h3);
+  font-weight: 800;
+  line-height: var(--lh-snug);
+}
+
+.ven-notice__body {
+  flex: 1 1 auto;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: var(--lh-body);
+}
+
+.ven-notice__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--glass-edge);
+}
+
+.ven-pill .ven-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.ven-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--s-3);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-faint);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+  transition: color var(--t-micro) var(--ease), border-color var(--t-micro) var(--ease),
+    background-color var(--t-micro) var(--ease);
+}
+
+.ven-like:hover:not(:disabled) {
+  border-color: var(--hairline-bright);
+  color: var(--ink);
+}
+
+.ven-like[aria-pressed='true'] {
+  border-color: color-mix(in oklab, var(--crit) 50%, transparent);
+  background: color-mix(in oklab, var(--crit) 12%, transparent);
+  color: var(--crit-ink);
+}
+
+.ven-like[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.ven-like svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ven-like:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ven-focus-ring);
+}
+
+/* ---- team chat ---- */
+
+.ven-chat {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: var(--s-4);
+  height: min(72vh, 760px);
+  min-height: 420px;
+}
+
+.ven-chat__threads {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-xl);
+  background: var(--glass);
+}
+
+.ven-chat__pad {
+  padding: var(--s-4);
+}
+
+.ven-chat__thread {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) var(--s-4);
+  border: 0;
+  border-bottom: 1px solid var(--glass-edge);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-micro) var(--ease);
+}
+
+.ven-chat__thread:hover {
+  background: var(--ven-row-hover);
+}
+
+.ven-chat__thread[aria-current='true'] {
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.ven-chat__thread:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ven-focus-edge);
+}
+
+.ven-chat__threadhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.ven-chat__threadtitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ven-chat__preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-sm);
+  color: var(--ink-faint);
+}
+
+.ven-chat__pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-xl);
+  background: var(--glass);
+  overflow: clip;
+}
+
+.ven-chat__panehead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.ven-chat__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-4);
+}
+
+.ven-chat__messages--flat {
+  padding: 0;
+  overflow: visible;
+}
+
+.ven-chat__older {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+.ven-chat__compose {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--glass-edge);
+  background: var(--ven-sunk);
+}
+
+.ven-chat__composerow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-2);
+}
+
+.ven-chat__input {
+  flex: 1 1 auto;
+  min-height: 44px;
+  resize: vertical;
+}
+
+.ven-chat__person {
+  width: 100%;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ven-msg {
+  display: grid;
+  gap: 2px;
+  max-width: min(78%, 560px);
+  align-self: flex-start;
+  animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
+}
+
+.ven-msg[data-mine='true'] {
+  align-self: flex-end;
+  justify-items: end;
+}
+
+.ven-msg[data-grouped='true'] {
+  margin-top: calc(var(--s-1) * -1);
+}
+
+.ven-msg__meta {
+  font-size: var(--t-2xs);
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.ven-msg__body {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-lg);
+  background: var(--ven-sunk);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: var(--lh-body);
+}
+
+.ven-msg[data-mine='true'] .ven-msg__body {
+  border-color: var(--ven-edge-hot);
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+
+/* ---- help: the FAQ accordion ---- */
+
+.ven-faqgroup {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.ven-faqgroup > .ven-label {
+  margin: 0;
+}
+
+.ven-faq {
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  transition: border-color var(--t-micro) var(--ease);
+}
+
+.ven-faq[open] {
+  border-color: var(--ven-edge-hot);
+}
+
+.ven-faq__q {
+  padding: var(--s-3) var(--s-4);
+  font-weight: 700;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.ven-faq__q:focus-visible {
+  outline: none;
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 3px var(--ven-focus-ring);
+}
+
+.ven-faq__a {
+  margin: 0;
+  padding: 0 var(--s-4) var(--s-4);
+  color: var(--ink-soft);
+  line-height: var(--lh-body);
+  white-space: pre-line;
+}
+
+@media (max-width: 860px) {
+  .ven-chat {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .ven-chat__threads {
+    max-height: 220px;
+  }
+
+  .ven-chat__pane {
+    height: min(70vh, 620px);
+  }
+}
+
+@media (max-width: 560px) {
+  .ven-msg {
+    max-width: 92%;
+  }
+
+  .ven-summon__act {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ven-summon,
+  .ven-summon__icon,
+  .ven-reqlist__item,
+  .ven-notice,
+  .ven-msg {
+    animation: none;
+  }
+}
+
+@media print {
+  .ven-summons {
+    display: none !important;
+  }
+}

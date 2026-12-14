@@ -30,6 +30,9 @@
 export { VendorShell } from './VendorShell';
 export { VendorAlertProvider, useVendorAlerts, ORDER_POLL_MS } from './VendorAlertProvider';
 export type { VendorAlertState } from './VendorAlertProvider';
+export { FloorWatchProvider, useFloorWatch, SUMMON_POLL_MS } from './FloorWatchProvider';
+export type { FloorWatchState } from './FloorWatchProvider';
+export { SummonBanner } from './SummonBanner';
 
 /* ── page frame ─────────────────────────────────────────────────────────── */
 export { VenPage, VenSection } from './Page';
@@ -112,6 +115,9 @@ export {
   formatPct,
   formatDate,
   formatRelative,
+  formatMinutes,
+  formatClock,
+  formatCalendarDay,
   humanise,
 } from './format';
 export type { DateStyle } from './format';
@@ -128,3 +134,9 @@ export { SettingsView } from './settings/SettingsView';
 export { StaffView } from './staff/StaffView';
 export { PosView } from './pos/PosView';
 export { PosInvoiceView } from './pos/PosInvoiceView';
+export { FloorView } from './floor/FloorView';
+export { MyAccessRequests, AccessRequestQueue } from './floor/AccessRequests';
+export { LeaveView } from './leave/LeaveView';
+export { NoticesView } from './notices/NoticesView';
+export { ChatView } from './chat/ChatView';
+export { HelpView } from './help/HelpView';

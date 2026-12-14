@@ -16,6 +16,8 @@ export enum NotificationType {
   ORDER_DELIVERED = 'order_delivered',
   ORDER_CANCELLED = 'order_cancelled',
   ORDER_REFUNDED = 'order_refunded',
+  ORDER_REJECTED = 'order_rejected',
+  ORDER_DELIVERY_FAILED = 'order_delivery_failed',
 
   // ── Rider wallet & KYC ────────────────────────────────────────────
   // None of these ever interpolates a government identifier: see the
@@ -30,7 +32,29 @@ export enum NotificationType {
   /** Offers and promotions — gated by the user's `offers` preference. */
   PROMOTION = 'promotion',
 
+  // ── Store operations ─────────────────────────────────────────────
+  /** A paid (or COD) order reached the store. Sent to the owner and staff. */
+  STORE_NEW_ORDER = 'store_new_order',
+  /** A manager paged an employee to the cabin. */
+  STAFF_SUMMON = 'staff_summon',
+  /** A manager's floor note or a new notice-board post. */
+  STAFF_NOTICE = 'staff_notice',
+  /** A leave request was decided, or a new one needs deciding. */
+  STAFF_LEAVE = 'staff_leave',
+  /** An access-elevation request was raised or decided. */
+  STAFF_ACCESS = 'staff_access',
+
+  /** Support replied to, or resolved, one of the user's tickets. */
+  SUPPORT_UPDATE = 'support_update',
+
   GENERIC = 'generic',
+}
+
+/** The inbox tabs the apps show: All / Orders / Offers / System. */
+export enum NotificationCategory {
+  ORDERS = 'orders',
+  OFFERS = 'offers',
+  SYSTEM = 'system',
 }
 
 /**
@@ -81,6 +105,15 @@ export class Notification {
    */
   @Prop({ type: Date, default: () => new Date() })
   createdAt: Date;
+
+  /**
+   * Set when one real-world event may be reported more than once — an
+   * order transition observed by two API processes, or replayed after a
+   * restart. The unique index below makes the second insert fail, so a
+   * customer is told "out for delivery" once, not once per process.
+   */
+  @Prop({ type: String, default: undefined })
+  dedupeKey?: string;
 }
 
 export const NotificationSchema = SchemaFactory.createForClass(Notification);
@@ -93,6 +126,11 @@ NotificationSchema.index({ userId: 1, createdAt: -1 });
 // equality filter, no range) is different from the listing query above,
 // and a compound index that led with `createdAt` could not serve it.
 NotificationSchema.index({ userId: 1, readAt: 1 });
+NotificationSchema.index({ userId: 1, type: 1, createdAt: -1 });
+NotificationSchema.index(
+  { userId: 1, dedupeKey: 1 },
+  { unique: true, partialFilterExpression: { dedupeKey: { $type: 'string' } } },
+);
 
 /**
  * THE TTL (§5.1 / #9 in the risk table): 90 days.

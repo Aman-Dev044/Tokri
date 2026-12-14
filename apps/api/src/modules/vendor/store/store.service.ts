@@ -25,6 +25,7 @@ import {
   UpdateStoreHoursDto,
   UpdateStoreProfileDto,
   UpdateStoreStatusDto,
+  UpdateStoreVacationDto,
 } from './dto';
 
 const MS_PER_DAY = 86_400_000;
@@ -43,9 +44,25 @@ export interface StoreProfile {
     city: string;
     state: string;
     pincode: string;
+    unit: string | null;
+    building: string | null;
+    landmark: string | null;
   };
   location: { lat: number; lng: number };
   serviceRadiusKm: number;
+  tagline: string | null;
+  primaryCategory: string | null;
+  contact: {
+    ownerName: string | null;
+    phone: string | null;
+    email: string | null;
+    whatsapp: string | null;
+  };
+  gstin: string | null;
+  fssaiLicense: string | null;
+  autoAcceptOrders: boolean;
+  closingBufferMins: number;
+  vacation: { active: boolean; until: string | null; note: string | null };
   /** Read-only here — set by an admin, snapshotted onto every order. */
   commissionPct: number;
   codEnabled: boolean;
@@ -165,6 +182,24 @@ export class VendorStoreService {
     }
     if (dto.codEnabled !== undefined) vendor.codEnabled = dto.codEnabled;
     if (dto.codMaxAmount !== undefined) vendor.codMaxAmount = dto.codMaxAmount;
+    if (dto.autoAcceptOrders !== undefined) {
+      vendor.autoAcceptOrders = dto.autoAcceptOrders;
+    }
+    if (dto.tagline !== undefined) vendor.tagline = dto.tagline;
+    if (dto.primaryCategory !== undefined) {
+      vendor.primaryCategory = dto.primaryCategory;
+    }
+    if (dto.gstin !== undefined) vendor.gstin = dto.gstin;
+    if (dto.fssaiLicense !== undefined) vendor.fssaiLicense = dto.fssaiLicense;
+    if (dto.contact) {
+      const current = vendor.contact ?? {};
+      vendor.contact = {
+        ownerName: pick(dto.contact.ownerName, current.ownerName),
+        phone: pick(dto.contact.phone, current.phone),
+        email: pick(dto.contact.email, current.email),
+        whatsapp: pick(dto.contact.whatsapp, current.whatsapp),
+      };
+    }
 
     if (dto.address) {
       vendor.address = {
@@ -173,6 +208,9 @@ export class VendorStoreService {
         city: dto.address.city,
         state: dto.address.state,
         pincode: dto.address.pincode,
+        unit: dto.address.unit ?? null,
+        building: dto.address.building ?? null,
+        landmark: dto.address.landmark ?? null,
       };
     }
 
@@ -223,6 +261,11 @@ export class VendorStoreService {
         `A store with status "${vendor.status}" cannot open for orders`,
       );
     }
+    if (dto.isOpen && vendor.vacation?.active) {
+      throw new BadRequestException(
+        'The store is on a holiday pause. End the pause (PUT /vendor/store/vacation) first.',
+      );
+    }
 
     const before = vendor.isOpen;
     vendor.isOpen = dto.isOpen;
@@ -243,6 +286,52 @@ export class VendorStoreService {
       status: vendor.status,
       updatedAt: iso((vendor as VendorRecord).updatedAt),
     };
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  //  Holiday pause
+  // ──────────────────────────────────────────────────────────────────
+
+  /**
+   * Starting a pause closes the store at once. Ending one leaves it
+   * closed: reopening is the shutter toggle's job, so nobody comes back
+   * from holiday to find orders already queued.
+   */
+  async setVacation(
+    vendorScope: string,
+    dto: UpdateStoreVacationDto,
+    actor: JwtUser,
+  ): Promise<StoreProfile> {
+    const vendor = await this.mustFindDoc(vendorScope);
+    // Plain copies: a Mongoose subdocument is circular and the audit
+    // writer cannot serialise it.
+    const plain = (vacation: typeof vendor.vacation | undefined) => ({
+      active: vacation?.active ?? false,
+      until: vacation?.until ?? null,
+      note: vacation?.note ?? null,
+    });
+    const before = { vacation: plain(vendor.vacation), isOpen: vendor.isOpen };
+
+    vendor.vacation = dto.active
+      ? {
+          active: true,
+          until: dto.until ? new Date(dto.until) : null,
+          note: dto.note ?? null,
+        }
+      : { active: false, until: null, note: null };
+    if (dto.active) vendor.isOpen = false;
+    await vendor.save();
+
+    await this.audit.record({
+      action: 'vendor.store.vacation',
+      entity: 'Vendor',
+      entityId: vendorScope,
+      before,
+      after: { vacation: plain(vendor.vacation), isOpen: vendor.isOpen },
+      actor,
+    });
+
+    return toProfile(vendor.toObject() as VendorRecord);
   }
 
   // ──────────────────────────────────────────────────────────────────
@@ -267,19 +356,26 @@ export class VendorStoreService {
     const vendor = await this.mustFindDoc(vendorScope);
     const before = vendor.openingHours.map((hour) => ({ ...hour }));
 
+    const bufferBefore = vendor.closingBufferMins ?? 0;
     vendor.openingHours = dto.hours.map((hour) => ({
       day: hour.day,
       open: hour.open,
       close: hour.close,
     }));
+    if (dto.closingBufferMins !== undefined) {
+      vendor.closingBufferMins = dto.closingBufferMins;
+    }
     await vendor.save();
 
     await this.audit.record({
       action: 'vendor.store.hours',
       entity: 'Vendor',
       entityId: vendorScope,
-      before: { openingHours: before },
-      after: { openingHours: vendor.openingHours },
+      before: { openingHours: before, closingBufferMins: bufferBefore },
+      after: {
+        openingHours: vendor.openingHours,
+        closingBufferMins: vendor.closingBufferMins,
+      },
       actor,
     });
 
@@ -484,9 +580,29 @@ function toProfile(vendor: VendorRecord): StoreProfile {
       city: vendor.address?.city ?? '',
       state: vendor.address?.state ?? '',
       pincode: vendor.address?.pincode ?? '',
+      unit: vendor.address?.unit ?? null,
+      building: vendor.address?.building ?? null,
+      landmark: vendor.address?.landmark ?? null,
     },
     location: { lat, lng },
     serviceRadiusKm: vendor.serviceRadiusKm,
+    tagline: vendor.tagline ?? null,
+    primaryCategory: vendor.primaryCategory ?? null,
+    contact: {
+      ownerName: vendor.contact?.ownerName ?? null,
+      phone: vendor.contact?.phone ?? null,
+      email: vendor.contact?.email ?? null,
+      whatsapp: vendor.contact?.whatsapp ?? null,
+    },
+    gstin: vendor.gstin ?? null,
+    fssaiLicense: vendor.fssaiLicense ?? null,
+    autoAcceptOrders: vendor.autoAcceptOrders ?? false,
+    closingBufferMins: vendor.closingBufferMins ?? 0,
+    vacation: {
+      active: vendor.vacation?.active ?? false,
+      until: iso(vendor.vacation?.until ?? undefined),
+      note: vendor.vacation?.note ?? null,
+    },
     commissionPct: vendor.commissionPct,
     codEnabled: vendor.codEnabled,
     codMaxAmount: vendor.codMaxAmount,
@@ -501,4 +617,9 @@ function toProfile(vendor: VendorRecord): StoreProfile {
     createdAt: iso(vendor.createdAt),
     updatedAt: iso(vendor.updatedAt),
   };
+}
+
+/** `undefined` keeps the stored value; `null` clears it. */
+function pick<T>(next: T | null | undefined, current: T | null | undefined): T | null {
+  return next === undefined ? (current ?? null) : next;
 }

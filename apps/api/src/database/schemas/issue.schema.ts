@@ -146,6 +146,17 @@ export class Issue {
   @Prop({ type: [IssueMessageSchema], default: [] })
   messages: IssueMessage[];
 
+  /**
+   * The user who opened it from an app (`POST /support/tickets`). `null`
+   * for a ticket an admin filed on someone's behalf. Only this user can
+   * read the ticket through `/support/*`.
+   */
+  @Prop({ type: Types.ObjectId, ref: 'User', default: null })
+  raisedByUserId?: Types.ObjectId | null;
+
+  @Prop({ type: String, default: null })
+  raisedByRole?: Role | null;
+
   /** Planted by `seed:demo`; the only records `--fresh` will delete. */
   @Prop({ type: Boolean, default: false })
   isDemo: boolean;
@@ -159,6 +170,7 @@ export const IssueSchema = SchemaFactory.createForClass(Issue);
 // screen sorts the whole collection in memory.
 IssueSchema.index({ status: 1, priorityRank: -1, createdAt: -1 });
 IssueSchema.index({ orderId: 1 });
+IssueSchema.index({ raisedByUserId: 1, updatedAt: -1 });
 IssueSchema.index({ assignedToUserId: 1, status: 1 });
 IssueSchema.index({ code: 1 }, { unique: true });
 IssueSchema.index({ isDemo: 1 });

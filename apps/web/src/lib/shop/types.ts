@@ -157,6 +157,14 @@ export interface StoreAddress {
   city: string;
   state: string;
   pincode: string;
+  landmark: string | null;
+}
+
+/** Set while the store is on a holiday pause; `null` otherwise. */
+export interface StoreHoliday {
+  /** ISO. Null when the owner gave no return date. */
+  until: string | null;
+  note: string | null;
 }
 
 export interface OpeningHour {
@@ -169,6 +177,9 @@ export interface OpeningHour {
 /** `GET /stores/:slug` → `StoreDetail`. */
 export interface StoreDetail extends Store {
   address: StoreAddress;
+  tagline: string | null;
+  primaryCategory: string | null;
+  holiday: StoreHoliday | null;
   openingHours: OpeningHour[];
   /** INTEGER PAISE. */
   codMaxAmount: number;
@@ -203,6 +214,7 @@ export function readStoreDetail(value: unknown): StoreDetail | null {
   const base = readStore(value);
   if (base === null || !isDict(value)) return null;
   const address = dict(value, 'address');
+  const holiday = dict(value, 'holiday');
 
   return {
     ...base,
@@ -212,7 +224,12 @@ export function readStoreDetail(value: unknown): StoreDetail | null {
       city: address === null ? base.city : (str(address, 'city') ?? base.city),
       state: address === null ? '' : (str(address, 'state') ?? ''),
       pincode: address === null ? '' : (str(address, 'pincode') ?? ''),
+      landmark: address === null ? null : str(address, 'landmark'),
     },
+    tagline: str(value, 'tagline'),
+    primaryCategory: str(value, 'primaryCategory'),
+    holiday:
+      holiday === null ? null : { until: str(holiday, 'until'), note: str(holiday, 'note') },
     openingHours: compact(list(value, 'openingHours'), (row): OpeningHour | null => {
       if (!isDict(row)) return null;
       const day = num(row, 'day');

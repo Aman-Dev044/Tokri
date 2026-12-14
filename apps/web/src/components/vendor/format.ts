@@ -192,6 +192,46 @@ export function formatRelative(
 }
 
 /* ------------------------------------------------------------------ */
+/* Durations and calendar days                                         */
+/* ------------------------------------------------------------------ */
+
+/** Minutes worked -> `7h 20m`, `45m`, `0m`. Never a decimal hour. */
+export function formatMinutes(minutes: number | null | undefined): string {
+  if (minutes === null || minutes === undefined || !Number.isFinite(minutes)) return '—';
+  const whole = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(whole / 60);
+  const rest = whole % 60;
+  if (hours === 0) return `${rest}m`;
+  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+}
+
+/** Elapsed milliseconds -> `02:14:09`, for a running shift clock. */
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+}
+
+const calendarDay = new Intl.DateTimeFormat(LOCALE, {
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/**
+ * A `YYYY-MM-DD` calendar day (attendance, leave) -> `Mon, 14 Dec`.
+ *
+ * Formatted at UTC on purpose: the string names a DAY, not an instant. Read
+ * as an instant it would print the day before anywhere west of Greenwich.
+ */
+export function formatCalendarDay(day: string | null | undefined): string {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return '—';
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? '—' : calendarDay.format(date);
+}
+
+/* ------------------------------------------------------------------ */
 /* Labels                                                              */
 /* ------------------------------------------------------------------ */
 

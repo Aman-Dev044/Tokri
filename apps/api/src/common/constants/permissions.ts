@@ -127,3 +127,68 @@ export function permissionsFor(
   if (role === Role.STAFF) return permissionsForProfile(profile);
   return [];
 }
+
+interface Crud {
+  view: boolean;
+  create: boolean;
+  update: boolean;
+  delete: boolean;
+}
+
+/**
+ * The store app's CRUD switches, derived from the server's permissions.
+ *
+ *   orders.view            ← orders.view
+ *   orders.create/update   ← orders.update  (start pick, mark packed, ready)
+ *   orders.delete          ← orders.update  (reject / cancel)
+ *   products.view          ← products.view
+ *   products.create/delete ← products.manage
+ *   products.update        ← products.manage or inventory.adjust (stock)
+ *   billing.view/create    ← billing.view / billing.create
+ *   billing.update/delete  ← billing.void
+ *   staff.manage           ← staff.manage
+ *
+ * One-way on purpose: the server keeps its own, finer catalogue, and an
+ * app switch is turned back into those names by the app, never guessed
+ * at here.
+ */
+export interface PermissionMatrix {
+  orders: Crud;
+  products: Crud;
+  billing: Crud;
+  staff: { manage: boolean };
+  riders: { manage: boolean };
+  earnings: { view: boolean };
+  store: { manage: boolean };
+}
+
+export function permissionMatrix(held: readonly Permission[]): PermissionMatrix {
+  const has = (permission: Permission): boolean => held.includes(permission);
+  const ordersWrite = has(Permission.ORDERS_UPDATE);
+  const productsWrite = has(Permission.PRODUCTS_MANAGE);
+  const billingVoid = has(Permission.BILLING_VOID);
+  return {
+    orders: {
+      view: has(Permission.ORDERS_VIEW),
+      create: ordersWrite,
+      update: ordersWrite,
+      delete: ordersWrite,
+    },
+    products: {
+      view: has(Permission.PRODUCTS_VIEW),
+      create: productsWrite,
+      update: productsWrite || has(Permission.INVENTORY_ADJUST),
+      delete: productsWrite,
+    },
+    billing: {
+      view: has(Permission.BILLING_VIEW),
+      create: has(Permission.BILLING_CREATE),
+      update: billingVoid,
+      delete: billingVoid,
+    },
+    staff: { manage: has(Permission.STAFF_MANAGE) },
+    riders: { manage: has(Permission.RIDERS_MANAGE) },
+    earnings: { view: has(Permission.EARNINGS_VIEW) },
+    store: { manage: has(Permission.STORE_MANAGE) },
+  };
+}

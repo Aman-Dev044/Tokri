@@ -33,6 +33,7 @@ import { LiteSocket } from '@/lib/shop/socket-io-lite';
 import {
   readNotificationPage,
   readUnreadCount,
+  type NotificationCategory,
   type NotificationItem,
   type PageMeta,
 } from '@/lib/notifications';
@@ -47,8 +48,11 @@ export interface UseNotifications {
   meta: PageMeta | null;
   loading: boolean;
   error: ApiError | null;
-  /** Fetch page 1 (or a later page, appended) of the notification list. */
-  fetchList: (page?: number) => void;
+  /**
+   * Fetch page 1 (or a later page, appended) of the notification list,
+   * optionally narrowed to one inbox tab. `null` or omitted is All.
+   */
+  fetchList: (page?: number, category?: NotificationCategory | null) => void;
   markRead: (id: string) => void;
   markAllRead: () => void;
   refreshUnread: () => void;
@@ -121,13 +125,17 @@ export function useNotifications(): UseNotifications {
   const requestId = useRef(0);
 
   const fetchList = useCallback(
-    (page = 1) => {
+    (page = 1, category: NotificationCategory | null = null) => {
       if (!isAuthenticated) return;
       const id = ++requestId.current;
       setLoading(true);
       setError(null);
+      // `category` is left out entirely for All — the API validates it as an
+      // enum, so an empty `?category=` would be a 400, not "no filter".
+      const query =
+        category === null ? { page, limit: PAGE_LIMIT } : { page, limit: PAGE_LIMIT, category };
       void api
-        .get<unknown>('/notifications', { query: { page, limit: PAGE_LIMIT } })
+        .get<unknown>('/notifications', { query })
         .then((raw) => {
           if (requestId.current !== id) return;
           const paged = readNotificationPage(raw);

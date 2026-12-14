@@ -18,6 +18,20 @@ export type UserDocument = HydratedDocument<User>;
  * a login and its profile in step, and the existing unique phone/email
  * indexes already govern who can sign in.
  */
+export enum Gender {
+  MALE = 'male',
+  FEMALE = 'female',
+  OTHER = 'other',
+  PREFER_NOT_TO_SAY = 'prefer_not_to_say',
+}
+
+/** English, Hindi, Punjabi — the three the apps ship. */
+export enum AppLanguage {
+  EN = 'en',
+  HI = 'hi',
+  PA = 'pa',
+}
+
 @Schema({ _id: false })
 export class StaffProfile {
   @Prop({ type: String, enum: StaffRole, required: true })
@@ -108,6 +122,14 @@ export class User {
   /** Present only on Role.STAFF. See `StaffProfile` above. */
   @Prop({ type: StaffProfileSchema, default: null })
   staffProfile?: StaffProfile | null;
+
+  /** Optional, self-declared on Edit Profile. */
+  @Prop({ type: String, enum: Gender, default: null })
+  gender?: Gender | null;
+
+  /** App language. Also the language of push/SMS copy once translated. */
+  @Prop({ type: String, enum: AppLanguage, default: AppLanguage.EN })
+  language?: AppLanguage;
 
   /**
    * Refresh-token family id. Rotation issues a new token in the same

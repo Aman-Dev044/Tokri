@@ -26,6 +26,17 @@ export class VendorAddress {
 
   @Prop({ required: true, trim: true })
   pincode: string;
+
+  /** Shop / unit / floor — the part a rider asks for at the gate. */
+  @Prop({ type: String, default: null, trim: true })
+  unit?: string | null;
+
+  /** Building or market name. */
+  @Prop({ type: String, default: null, trim: true })
+  building?: string | null;
+
+  @Prop({ type: String, default: null, trim: true })
+  landmark?: string | null;
 }
 export const VendorAddressSchema = SchemaFactory.createForClass(VendorAddress);
 
@@ -43,6 +54,43 @@ export class OpeningHour {
   close: string;
 }
 export const OpeningHourSchema = SchemaFactory.createForClass(OpeningHour);
+
+/** How a customer, a rider or the platform reaches the store. */
+@Schema({ _id: false })
+export class VendorContact {
+  @Prop({ type: String, default: null, trim: true })
+  ownerName?: string | null;
+
+  /** 10 digits. */
+  @Prop({ type: String, default: null, trim: true })
+  phone?: string | null;
+
+  @Prop({ type: String, default: null, trim: true, lowercase: true })
+  email?: string | null;
+
+  /** Alternate / WhatsApp dispatch number, 10 digits. */
+  @Prop({ type: String, default: null, trim: true })
+  whatsapp?: string | null;
+}
+export const VendorContactSchema = SchemaFactory.createForClass(VendorContact);
+
+/**
+ * Holiday pause. While `active`, the store is closed and cannot be
+ * opened from the shutter toggle — ending the pause is a deliberate act.
+ */
+@Schema({ _id: false })
+export class VendorVacation {
+  @Prop({ type: Boolean, default: false })
+  active: boolean;
+
+  /** When the owner expects to be back. Informational, shown to customers. */
+  @Prop({ type: Date, default: null })
+  until?: Date | null;
+
+  @Prop({ type: String, default: null, trim: true })
+  note?: string | null;
+}
+export const VendorVacationSchema = SchemaFactory.createForClass(VendorVacation);
 
 @Schema({ timestamps: true, collection: 'vendors' })
 export class Vendor {
@@ -97,6 +145,39 @@ export class Vendor {
 
   @Prop({ type: [OpeningHourSchema], default: [] })
   openingHours: OpeningHour[];
+
+  /** Minutes before closing time the store stops taking new orders. */
+  @Prop({ type: Number, default: 0, min: 0, max: 120 })
+  closingBufferMins: number;
+
+  @Prop({ type: VendorVacationSchema, default: () => ({ active: false }) })
+  vacation: VendorVacation;
+
+  /**
+   * Accept every order the moment it is placed (COD) or paid (online),
+   * without waiting for someone to tap Accept.
+   */
+  @Prop({ type: Boolean, default: false })
+  autoAcceptOrders: boolean;
+
+  /** One line under the store name. Max 150 characters. */
+  @Prop({ type: String, default: null, trim: true })
+  tagline?: string | null;
+
+  /** e.g. "Grocery", "Fruits & vegetables". Free text, shown on the store card. */
+  @Prop({ type: String, default: null, trim: true })
+  primaryCategory?: string | null;
+
+  @Prop({ type: VendorContactSchema, default: () => ({}) })
+  contact: VendorContact;
+
+  /** 15-character GSTIN, upper case. Printed on POS invoices. */
+  @Prop({ type: String, default: null, trim: true, uppercase: true })
+  gstin?: string | null;
+
+  /** 14-digit FSSAI licence number. */
+  @Prop({ type: String, default: null, trim: true })
+  fssaiLicense?: string | null;
 
   @Prop({ type: String, enum: VendorStatus, default: VendorStatus.PENDING })
   status: VendorStatus;

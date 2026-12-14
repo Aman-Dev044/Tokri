@@ -32,7 +32,7 @@
  * the screen would have made, which is the part that actually matters.
  *
  * ── KEYBOARD-FIRST (plan §2.4) ──────────────────────────────────────────────
- * Single-letter jumps: d, o, b, p, i, r, e, t, s. No modifier, because a shop owner
+ * Single-letter jumps: d, o, b, p, i, r, e, t, s, a, l, n, c, h. No modifier, because a shop owner
  * with one hand on a crate is not pressing Ctrl+Shift+anything. Suppressed
  * while a field has focus, so typing "spinach" into the product search does not
  * navigate seven times.
@@ -45,20 +45,31 @@ import { useTheme } from '@mandi/design-system';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { APP_NAME } from '@/config/brand';
 import { useVendorMutation, useVendorQuery } from '@/hooks';
-import { isActiveHref, navFor, navItemFor, type VendorNavIcon } from '@/lib/vendor/nav';
+import {
+  isActiveHref,
+  navAllows,
+  navFor,
+  navItemFor,
+  type VendorNavIcon,
+} from '@/lib/vendor/nav';
 import { primeAudio } from '@/lib/vendor/alert';
 import { useVendorSession } from '@/lib/vendor/session';
 import type { VendorProfile, VendorStoreStatus } from '@/lib/vendor/types';
 import {
   IconAlert,
   IconBilling,
+  IconCalendar,
+  IconChat,
   IconChevronLeft,
+  IconClock,
   IconClose,
   IconDashboard,
   IconEarnings,
   IconExternal,
+  IconHelp,
   IconLock,
   IconMoon,
+  IconNotice,
   IconOrders,
   IconProducts,
   IconRiders,
@@ -71,7 +82,9 @@ import {
   IconSun,
   IconUser,
 } from './icons';
+import { useFloorWatch } from './FloorWatchProvider';
 import { Pill } from './primitives';
+import { SummonBanner } from './SummonBanner';
 import { useVendorAlerts } from './VendorAlertProvider';
 
 const COLLAPSE_KEY = 'mandi.vendor.railCollapsed';
@@ -86,6 +99,11 @@ const NAV_ICON: Record<VendorNavIcon, (props: { className?: string }) => ReactNo
   billing: IconBilling,
   staff: IconStaff,
   settings: IconSettings,
+  floor: IconClock,
+  leave: IconCalendar,
+  notices: IconNotice,
+  chat: IconChat,
+  help: IconHelp,
 };
 
 export function VendorShell({ children }: { children: ReactNode }) {
@@ -98,7 +116,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
   // What this person may open. Recomputed when the session settles.
   const allowedNav = useMemo(() => navFor(session.can), [session.can]);
   const currentItem = navItemFor(pathname);
-  const screenAllowed = currentItem === null || session.can(currentItem.permission);
+  const screenAllowed = currentItem === null || navAllows(currentItem, session.can);
   const panelReady = session.status === 'ready' || session.status === 'anonymous';
 
   /* ---- land somewhere useful ----------------------------------------
@@ -218,6 +236,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
           apiRole={session.apiRole}
         />
         <main className="ven-content" id="main">
+          <SummonBanner />
           {screenAllowed ? (
             children
           ) : (
@@ -263,6 +282,7 @@ function VendorRail({
   onToggle: () => void;
 }) {
   const { pendingCount } = useVendorAlerts();
+  const { chatUnread } = useFloorWatch();
   const session = useVendorSession();
   const items = useMemo(() => navFor(session.can), [session.can]);
   // `/vendor/me` carries the store name for everyone; the profile (which
@@ -294,7 +314,12 @@ function VendorRail({
       {items.map((item) => {
         const Icon = NAV_ICON[item.icon];
         const active = isActiveHref(pathname, item.href);
-        const badge = item.href === '/vendor/orders' && pendingCount > 0 ? pendingCount : null;
+        const badge =
+          item.href === '/vendor/orders' && pendingCount > 0
+            ? pendingCount
+            : item.href === '/vendor/chat' && chatUnread > 0
+              ? chatUnread
+              : null;
 
         return (
           <Link
@@ -313,7 +338,11 @@ function VendorRail({
             ) : (
               <span className="ven-rail__count">
                 {badge}
-                <span className="ven-sr"> orders waiting to be accepted</span>
+                <span className="ven-sr">
+                  {item.href === '/vendor/chat'
+                    ? ' unread messages'
+                    : ' orders waiting to be accepted'}
+                </span>
               </span>
             )}
           </Link>
@@ -408,6 +437,10 @@ function StoreOpenToggle() {
   // Only an APPROVED store may open — the API answers 400 otherwise, and a
   // button that is guaranteed to fail is worse than one that explains itself.
   const approved = profile.data?.status === 'approved';
+  // A holiday pause keeps the store shut: opening is a 400 until the pause is
+  // ended in Store settings, so the switch says where to go instead.
+  const paused = profile.data?.vacation.active === true;
+  const blocked = !isOpen && (!approved || paused);
 
   const onClick = () => {
     setFailed(false);
@@ -436,12 +469,14 @@ function StoreOpenToggle() {
         className="ven-openstate"
         data-open={isOpen ? 'true' : 'false'}
         onClick={onClick}
-        disabled={toggle.loading || (!isOpen && !approved)}
+        disabled={toggle.loading || blocked}
         aria-pressed={isOpen}
         title={
           !isOpen && !approved
             ? `This store is ${profile.data?.status ?? 'not approved'} — only an approved store can open.`
-            : undefined
+            : !isOpen && paused
+              ? 'On a holiday pause — end it in Store settings to open again.'
+              : undefined
         }
       >
         <span className="ven-openstate__dot" aria-hidden="true" />
@@ -451,7 +486,9 @@ function StoreOpenToggle() {
             ? 'saving…'
             : !isOpen && !approved
               ? `${profile.data?.status ?? 'not approved'} — an admin must approve you`
-              : isOpen
+              : !isOpen && paused
+                ? 'holiday pause — end it in settings'
+                : isOpen
                 ? 'tap to close'
                 : 'tap to open'}
         </span>

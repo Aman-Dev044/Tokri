@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -6,6 +7,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -28,6 +30,7 @@ import {
   WishlistService,
   WishlistToggleResult,
 } from './wishlist.service';
+import { WishlistProductDto, WishlistRemoveQueryDto } from './dto';
 
 /**
  * The customer's saved products.
@@ -57,6 +60,35 @@ export class WishlistController {
   @ApiOkResponse({ description: 'WishlistRow[]' })
   list(@CurrentUser() user: JwtUser): Promise<WishlistRow[]> {
     return this.wishlist.list(user.sub);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Save a product — same as POST /wishlist/:productId',
+    description: 'Body-addressed alias kept for the mobile apps. Identical behaviour.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown, inactive, or unlisted product.' })
+  @ApiConflictResponse({ description: '`WISHLIST_FULL`.' })
+  addAlias(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: WishlistProductDto,
+  ): Promise<WishlistToggleResult> {
+    return this.wishlist.add(user.sub, dto.productId);
+  }
+
+  @Delete()
+  @ApiOperation({
+    summary: 'Unsave a product — same as DELETE /wishlist/:productId',
+    description:
+      'The product goes in `?productId=` (many HTTP clients drop a DELETE body). ' +
+      'It is required: this never clears the whole list.',
+  })
+  removeAlias(
+    @CurrentUser() user: JwtUser,
+    @Query() query: WishlistRemoveQueryDto,
+  ): Promise<WishlistToggleResult> {
+    return this.wishlist.remove(user.sub, query.productId);
   }
 
   @Post(':productId')

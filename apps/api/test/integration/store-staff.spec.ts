@@ -272,11 +272,39 @@ describe('Store staff — roles and permissions (integration)', () => {
       }
 
       // `member` means "any employee" — pinned, so it cannot become the
-      // easy way out of choosing a permission.
+      // easy way out of choosing a permission. Every entry acts on the
+      // caller's OWN record (their shift, leave, alerts, likes, chat) or
+      // reads something every employee is meant to see; anything that
+      // touches another employee needs staff.manage.
       const member = routes
         .filter((route) => route.rule?.mode === 'member')
-        .map((route) => `${route.method} ${route.template}`);
-      expect(member).toEqual(['get /vendor/me']);
+        .map((route) => `${route.method} ${route.template}`)
+        .sort();
+      expect(member).toEqual(
+        [
+          'get /vendor/me',
+          // The store floor (modules/vendor/floor)
+          'get /vendor/team/directory',
+          'post /vendor/attendance/punch-in',
+          'post /vendor/attendance/punch-out',
+          'get /vendor/attendance/me',
+          'post /vendor/leaves',
+          'get /vendor/leaves',
+          'post /vendor/leaves/:id/cancel',
+          'get /vendor/activity/me',
+          'get /vendor/alerts/active',
+          'post /vendor/alerts/:id/respond',
+          'get /vendor/notices',
+          'post /vendor/notices/:id/like',
+          'get /vendor/chat/threads',
+          'get /vendor/chat/store/messages',
+          'post /vendor/chat/store/messages',
+          'get /vendor/chat/dm/:userId/messages',
+          'post /vendor/chat/dm/:userId/messages',
+          'post /vendor/access-requests',
+          'get /vendor/access-requests',
+        ].sort(),
+      );
 
       // And every listed permission is a real one.
       for (const route of routes) {

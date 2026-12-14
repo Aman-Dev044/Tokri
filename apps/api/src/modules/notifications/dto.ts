@@ -11,6 +11,7 @@ import {
 
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { DevicePlatform } from '../../database/schemas/device-token.schema';
+import { NotificationCategory } from '../../database/schemas/notification.schema';
 
 /**
  * `GET /notifications?page=&limit=&unreadOnly=`
@@ -35,6 +36,14 @@ export class ListNotificationsQueryDto extends PaginationQueryDto {
   })
   @IsBoolean()
   unreadOnly?: boolean;
+
+  @ApiPropertyOptional({
+    enum: NotificationCategory,
+    description: 'The inbox tab. Leave out for All.',
+  })
+  @IsOptional()
+  @IsEnum(NotificationCategory)
+  category?: NotificationCategory;
 }
 
 /**

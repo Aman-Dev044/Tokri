@@ -11,7 +11,7 @@ import type { Metadata } from 'next';
 */
 import './vendor.css';
 
-import { VendorShell, VendorAlertProvider } from '@/components/vendor';
+import { FloorWatchProvider, VendorShell, VendorAlertProvider } from '@/components/vendor';
 import { VendorSessionProvider } from '@/lib/vendor/session';
 import { APP_NAME } from '@/config/brand';
 
@@ -37,7 +37,9 @@ import { APP_NAME } from '@/config/brand';
  * ── WHY THE ALERT PROVIDER IS HERE AND NOT ON THE BOARD ─────────────────────
  * The new-order poll has to keep running while the vendor is on the products
  * screen, or the whole point of an alert is lost. It sits above the shell so the
- * top bar, the rail badge and the board all read one answer.
+ * top bar, the rail badge and the board all read one answer. The floor watch
+ * (summons ringing for you, unread team chat) sits just inside it for the same
+ * reason, and so a summon can borrow the order chime's sound preference.
  */
 
 export const metadata: Metadata = {
@@ -54,7 +56,9 @@ export default function VendorLayout({ children }: { children: React.ReactNode }
   return (
     <VendorSessionProvider>
       <VendorAlertProvider>
-        <VendorShell>{children}</VendorShell>
+        <FloorWatchProvider>
+          <VendorShell>{children}</VendorShell>
+        </FloorWatchProvider>
       </VendorAlertProvider>
     </VendorSessionProvider>
   );

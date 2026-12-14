@@ -31,6 +31,7 @@ import {
   PaymentStatus,
 } from '../../../common/constants/order-status.enum';
 import { RealtimeService } from '../../../realtime/realtime.service';
+import { OrderAutoAcceptService } from '../orders/auto-accept.service';
 import { AuditService } from '../../admin/audit/audit.service';
 import { applyTransition } from '../../delivery/order-transition.util';
 import { problem } from '../common/problem';
@@ -100,6 +101,7 @@ export class PaymentsService {
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     private readonly realtime: RealtimeService,
     private readonly audit: AuditService,
+    private readonly autoAccept: OrderAutoAcceptService,
   ) {}
 
   // ══════════════════════════════════════════════════════════════════
@@ -425,6 +427,7 @@ export class PaymentsService {
     });
 
     this.emitPaymentUpdated(order);
+    await this.autoAccept.run(order._id, order.vendorId);
     return 'confirmed';
   }
 

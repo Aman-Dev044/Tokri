@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
 
 import { PaymentsService } from '../../src/modules/shop/payments/payments.service';
+import { OrderAutoAcceptService } from '../../src/modules/shop/orders/auto-accept.service';
 import {
   PaymentProvider,
   ProviderOrderStatus,
@@ -212,6 +213,7 @@ function buildService(
     provider,
     noopRealtime(),
     audit as unknown as AuditService,
+    { run: async () => false } as unknown as OrderAutoAcceptService,
   );
 }
 

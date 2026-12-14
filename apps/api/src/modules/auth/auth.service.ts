@@ -207,6 +207,8 @@ export class AuthService {
       role: user.role,
       status: user.status,
       vendorId: user.vendorId?.toString() ?? null,
+      gender: user.gender ?? null,
+      language: user.language ?? 'en',
     };
   }
 }

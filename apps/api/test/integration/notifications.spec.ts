@@ -260,7 +260,7 @@ describe('Notifications (integration)', () => {
           title: 'x',
           body: 'y',
         }),
-      ).resolves.toBeUndefined();
+      ).resolves.toBe(false);
     });
   });
 });

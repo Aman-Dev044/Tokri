@@ -13,6 +13,7 @@ import { HealthModule } from './modules/health/health.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PublicSettingsModule } from './modules/settings/settings.module';
 import { ShopModule } from './modules/shop/shop.module';
+import { SupportModule } from './modules/support/support.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { UsersModule } from './modules/users/users.module';
 import { VendorModule } from './modules/vendor/vendor.module';
@@ -72,6 +73,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     ReviewsModule,
     NotificationsModule,
     PublicSettingsModule,
+    SupportModule,
   ],
 
   providers: [

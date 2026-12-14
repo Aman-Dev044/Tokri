@@ -2,7 +2,7 @@
  * The notification centre — shared across every signed-in surface.
  *
  * ── THE CONTRACT ─────────────────────────────────────────────────────────
- *   GET   /notifications?page&limit    -> { data:[Notification], meta }
+ *   GET   /notifications?page&limit&category -> { data:[Notification], meta }
  *   GET   /notifications/unread-count  -> { count }
  *   PATCH /notifications/:id/read      -> 200
  *   POST  /notifications/read-all      -> 200
@@ -12,6 +12,14 @@
  * an orderId. There is no `href` in the real contract (an earlier admin-only
  * stub invented one), so this reads it as an opaque bag and never assumes a
  * shape inside it.
+ *
+ * Two keys inside `data` ARE promised by the API, and both are still read
+ * defensively: order notifications carry `data.orderId`, support replies carry
+ * `data.ticketId`. `notificationHref` turns them into a link.
+ *
+ * `category` is the inbox tab — `orders | offers | system`, left out for All.
+ * The API maps each tab to a fixed set of stored types (`typesFor` in
+ * `notifications.service.ts`); this side never filters on `type` itself.
  *
  * Live pushes arrive on the existing socket as `notification.created` on the
  * caller's own `user:{userId}` room — the gateway joins that room from the
@@ -99,4 +107,26 @@ export function readUnreadCount(value: unknown): number {
   if (!isDict(value)) return 0;
   const count = value['count'];
   return typeof count === 'number' && Number.isFinite(count) ? count : 0;
+}
+
+/** The inbox tabs. `null` is All. */
+export type NotificationCategory = 'orders' | 'offers' | 'system';
+
+export const NOTIFICATION_TABS: readonly { key: NotificationCategory | null; label: string }[] = [
+  { key: null, label: 'All' },
+  { key: 'orders', label: 'Orders' },
+  { key: 'offers', label: 'Offers' },
+  { key: 'system', label: 'System' },
+];
+
+/**
+ * Where tapping a CUSTOMER notification goes, or `null` to stay put. A support
+ * update opens its ticket; anything about an order opens its tracking page.
+ */
+export function notificationHref(item: NotificationItem): string | null {
+  const ticketId = nullableStr(item.data, 'ticketId');
+  if (ticketId !== null) return `/help/tickets/${encodeURIComponent(ticketId)}`;
+  const orderId = nullableStr(item.data, 'orderId');
+  if (orderId !== null) return `/orders/${encodeURIComponent(orderId)}/track`;
+  return null;
 }

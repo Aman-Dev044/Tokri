@@ -25,6 +25,12 @@ import { Role } from '../../../common/constants/roles.enum';
 import { JwtUser } from '../../../common/decorators/current-user.decorator';
 import { Paginated, paginate } from '../../../common/dto/paginated';
 import { AuditService } from '../audit/audit.service';
+import { insertIssueWithCode } from '../../../common/utils/issue-code';
+import { NotificationsService } from '../../notifications/notifications.service';
+import {
+  NotificationEvent,
+  NotificationTemplates,
+} from '../../notifications/templates';
 import { escapeRegex } from '../common/dto';
 import {
   AddIssueMessageDto,
@@ -53,6 +59,9 @@ export interface IssueRow {
   customerId: string | null;
   vendorId: string | null;
   riderId: string | null;
+  /** Set when the ticket was opened from an app via `/support/tickets`. */
+  raisedByUserId: string | null;
+  raisedByRole: Role | null;
   assignedToUserId: string | null;
   assignedToName: string | null;
   messageCount: number;
@@ -118,6 +127,7 @@ export class AdminOpsIssuesService {
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     @InjectModel(Vendor.name) private readonly vendors: Model<VendorDocument>,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ──────────────────────────────────────────────────────────────────
@@ -329,6 +339,9 @@ export class AdminOpsIssuesService {
       issue.assignedToUserId = await this.resolveAssignee(dto.assignedToUserId);
     }
 
+    const justResolved =
+      dto.status === IssueStatus.RESOLVED && issue.status !== IssueStatus.RESOLVED;
+
     if (dto.status !== undefined && dto.status !== issue.status) {
       if (
         dto.status === IssueStatus.RESOLVED &&
@@ -371,6 +384,13 @@ export class AdminOpsIssuesService {
       actor,
     });
 
+    if (justResolved && issue.raisedByUserId) {
+      await this.notifications.notify(
+        issue.raisedByUserId.toString(),
+        withTicket(NotificationTemplates.supportResolved(issue.code), issue),
+      );
+    }
+
     return this.findById(id);
   }
 
@@ -405,6 +425,13 @@ export class AdminOpsIssuesService {
       actor,
     });
 
+    if (issue.raisedByUserId) {
+      await this.notifications.notify(
+        issue.raisedByUserId.toString(),
+        withTicket(NotificationTemplates.supportReplied(issue.code), issue),
+      );
+    }
+
     return this.findById(id);
   }
 
@@ -421,39 +448,11 @@ export class AdminOpsIssuesService {
    * instant both compute the same next number and one of them loses the
    * insert, which is why this retries instead of trusting the read.
    */
-  private async insertWithCode(
+  private insertWithCode(
     payload: Omit<Issue, 'code'>,
     now: Date,
   ): Promise<IssueDocument> {
-    const day = now.toISOString().slice(0, 10).replace(/-/g, '');
-    const prefix = `ISS-${day}-`;
-
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const latest = await this.issues
-        .findOne({ code: { $regex: `^${prefix}` } })
-        .sort({ code: -1 })
-        .select('code')
-        .lean<{ code: string } | null>()
-        .exec();
-
-      const previous = latest
-        ? Number.parseInt(latest.code.slice(prefix.length), 10)
-        : 0;
-      const next = (Number.isFinite(previous) ? previous : 0) + 1 + attempt;
-
-      try {
-        return await this.issues.create({
-          ...payload,
-          code: `${prefix}${String(next).padStart(4, '0')}`,
-        });
-      } catch (error) {
-        if (!isDuplicateKey(error)) throw error;
-      }
-    }
-
-    throw new BadRequestException(
-      'Could not allocate an issue code; please retry',
-    );
+    return insertIssueWithCode(this.issues, payload, now);
   }
 
   /** An empty string returns the ticket to the shared queue. */
@@ -562,6 +561,8 @@ function toRow(
     customerId: issue.customerId ? issue.customerId.toString() : null,
     vendorId: issue.vendorId ? issue.vendorId.toString() : null,
     riderId: issue.riderId ? issue.riderId.toString() : null,
+    raisedByUserId: issue.raisedByUserId ? issue.raisedByUserId.toString() : null,
+    raisedByRole: issue.raisedByRole ?? null,
     assignedToUserId,
     assignedToName: assignedToUserId
       ? (assignees.get(assignedToUserId) ?? null)
@@ -576,12 +577,10 @@ function toRow(
 const toObjectIdOrNull = (value?: string): Types.ObjectId | null =>
   value && Types.ObjectId.isValid(value) ? new Types.ObjectId(value) : null;
 
-/** Mongo duplicate-key error, without reaching for `any`. */
-function isDuplicateKey(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 11000
-  );
+/** Deep-link data for the app: which ticket to open. */
+function withTicket(
+  event: NotificationEvent,
+  issue: { _id: Types.ObjectId; code: string },
+): NotificationEvent {
+  return { ...event, data: { ...(event.data ?? {}), ticketId: issue._id.toString() } };
 }

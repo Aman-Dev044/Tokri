@@ -40,6 +40,7 @@ import type {
   StaffUpdate,
   StorePermission,
 } from '@/lib/vendor/types';
+import { AccessRequestQueue } from '../floor/AccessRequests';
 import { IconInbox, IconPlus, IconRefresh } from '../icons';
 import { ConfirmDialog, Drawer } from '../overlay';
 import { VenPage, VenSection } from '../Page';
@@ -351,6 +352,9 @@ export function StaffView() {
           }
         />
       </VenSection>
+
+      {/* Staff asking for more access — decided here, on the same rules as an edit. */}
+      <AccessRequestQueue />
 
       {/* ------------------------------------------- add / edit ---- */}
       <Drawer

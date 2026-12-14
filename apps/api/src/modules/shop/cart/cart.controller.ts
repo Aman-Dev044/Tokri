@@ -35,6 +35,7 @@ import {
   AddCartItemDto,
   GetCartQueryDto,
   ParkCartDto,
+  SetCartLineDto,
   UpdateCartItemDto,
 } from './dto';
 
@@ -87,6 +88,33 @@ export class CartController {
     @Body() dto: AddCartItemDto,
   ): Promise<AddItemResult> {
     return this.cart.addItem(user.sub, dto);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: 'Add to the basket — same as POST /cart/items',
+    description: 'Body-addressed alias kept for the mobile apps. Identical behaviour.',
+  })
+  addAlias(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: AddCartItemDto,
+  ): Promise<AddItemResult> {
+    return this.cart.addItem(user.sub, dto);
+  }
+
+  @Patch()
+  @ApiOperation({
+    summary: 'Set a line by product id — same as PATCH /cart/items/:productId',
+    description: 'Body-addressed alias kept for the mobile apps. `qty: 0` removes the line.',
+  })
+  @ApiNotFoundResponse({ description: 'No active cart, or no such line.' })
+  setLine(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: SetCartLineDto,
+  ): Promise<CartView> {
+    return dto.qty === 0
+      ? this.cart.removeItem(user.sub, dto.productId)
+      : this.cart.updateItem(user.sub, dto.productId, dto.qty);
   }
 
   @Patch('items/:productId')

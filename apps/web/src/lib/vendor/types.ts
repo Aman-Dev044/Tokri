@@ -64,6 +64,28 @@ export interface VendorAddress {
   city: string;
   state: string;
   pincode: string;
+  /** Shop / unit number, e.g. "Shop 4, Ground floor". */
+  unit: string | null;
+  /** Building or market name. */
+  building: string | null;
+  landmark: string | null;
+}
+
+/** The store's public contact card. Every field is nullable. */
+export interface VendorContact {
+  ownerName: string | null;
+  phone: string | null;
+  email: string | null;
+  /** Alternate / WhatsApp dispatch number. */
+  whatsapp: string | null;
+}
+
+/** The holiday pause. Read-only on the profile; written by `PUT /vendor/store/vacation`. */
+export interface VendorVacation {
+  active: boolean;
+  /** ISO instant of the expected return, or null for open-ended. */
+  until: string | null;
+  note: string | null;
 }
 
 /** Plain lat/lng — NOT GeoJSON. The API converts at its own boundary. */
@@ -83,6 +105,18 @@ export interface VendorProfile {
   address: VendorAddress;
   location: VendorLocation;
   serviceRadiusKm: number;
+  /** At most 150 characters. */
+  tagline: string | null;
+  primaryCategory: string | null;
+  contact: VendorContact;
+  /** 15-character GSTIN, upper-cased by the server. */
+  gstin: string | null;
+  /** 14 digits. */
+  fssaiLicense: string | null;
+  autoAcceptOrders: boolean;
+  /** Minutes before closing that new orders stop. Written through the hours endpoint. */
+  closingBufferMins: number;
+  vacation: VendorVacation;
   /** Admin-set, snapshotted onto every order. Read-only here. */
   commissionPct: number;
   codEnabled: boolean;
@@ -108,12 +142,19 @@ export interface VendorProfileUpdate {
   description?: string;
   logoUrl?: string;
   bannerUrl?: string;
+  /**
+   * A full REPLACEMENT: the server rewrites the whole address, so an extra
+   * left out (unit, building, landmark) comes back null.
+   */
   address?: {
     line1: string;
     line2?: string;
     city: string;
     state: string;
     pincode: string;
+    unit?: string | null;
+    building?: string | null;
+    landmark?: string | null;
   };
   location?: VendorLocation;
   /** Integer, 1–25. */
@@ -121,11 +162,35 @@ export interface VendorProfileUpdate {
   codEnabled?: boolean;
   /** INTEGER PAISE, 0–200000. */
   codMaxAmount?: number;
+  autoAcceptOrders?: boolean;
+  /** 1–150 characters; `null` clears. An empty string is a 400. */
+  tagline?: string | null;
+  /** 2–60 characters; `null` clears. */
+  primaryCategory?: string | null;
+  /** Merged key by key: a key left out keeps its value, `null` clears it. */
+  contact?: Partial<VendorContact>;
+  gstin?: string | null;
+  fssaiLicense?: string | null;
 }
 
 /** The body of `PUT /vendor/store/hours`. A full replacement, not a merge. */
 export interface VendorHoursUpdate {
   hours: OpeningHour[];
+  /** 0–120. Left out = unchanged. */
+  closingBufferMins?: number;
+}
+
+/**
+ * `UpdateStoreVacationDto`. Starting a pause closes the store; ending one
+ * leaves it closed, and `PATCH /vendor/store/status {isOpen:true}` is a 400
+ * while a pause is active.
+ */
+export interface VendorVacationUpdate {
+  active: boolean;
+  /** `YYYY-MM-DD`. */
+  until?: string | null;
+  /** 1–200 characters. */
+  note?: string | null;
 }
 
 /** `StoreStatus` — the reply to `PATCH /vendor/store/status`. */
@@ -732,6 +797,11 @@ export interface VendorMe {
   staffRole: StaffRole | null;
   shiftLabel: string | null;
   permissions: StorePermission[];
+  /**
+   * The same permissions in the CRUD shape the store app gates its tabs on.
+   * Derived and read-only — `permissions` is what the server enforces.
+   */
+  permissionMatrix: PermissionMatrix;
   store: {
     id: string;
     name: string;
@@ -739,6 +809,24 @@ export interface VendorMe {
     isOpen: boolean;
     status: VendorStatus;
   };
+}
+
+export interface PermissionCrud {
+  view: boolean;
+  create: boolean;
+  update: boolean;
+  delete: boolean;
+}
+
+/** `PermissionMatrix` in `common/constants/permissions.ts`. */
+export interface PermissionMatrix {
+  orders: PermissionCrud;
+  products: PermissionCrud;
+  billing: PermissionCrud;
+  staff: { manage: boolean };
+  riders: { manage: boolean };
+  earnings: { view: boolean };
+  store: { manage: boolean };
 }
 
 /** `StaffRow` — `GET /vendor/staff` (paginated) and every staff write. */
@@ -906,4 +994,309 @@ export interface PosSalesPage extends Paged<PosSaleRow> {
     total: number;
     byMode: Record<PosPaymentMode, PosModeTotal>;
   };
+}
+
+/* ================================================================== */
+/* Store floor — `modules/vendor/floor` (people, comms, access)         */
+/* ================================================================== */
+
+/** `TeamMember` — `GET /vendor/team/directory`, and inside the team rows. */
+export interface TeamMember {
+  id: string;
+  name: string;
+  phone: string | null;
+  isOwner: boolean;
+  /** The raw `StaffRole` string, or null for the owner. */
+  staffRole: string | null;
+  shiftLabel: string | null;
+  /** Punched in right now. */
+  onShift: boolean;
+}
+
+/** `ShiftView` — one punch-in / punch-out pair. */
+export interface ShiftView {
+  id: string;
+  punchInAt: string;
+  punchOutAt: string | null;
+  /** null while the shift is still open. */
+  minutes: number | null;
+  report: string | null;
+}
+
+/** `MyAttendance` — `GET /vendor/attendance/me?month=YYYY-MM`. */
+export interface MyAttendance {
+  onShift: ShiftView | null;
+  /** `YYYY-MM`, IST. */
+  month: string;
+  stats: {
+    daysPresent: number;
+    shifts: number;
+    totalMinutes: number;
+    averageMinutesPerDay: number;
+    approvedLeaveDays: number;
+  };
+  /** Day by day, newest first. `date` is `YYYY-MM-DD`, IST. */
+  days: { date: string; minutes: number; shifts: ShiftView[] }[];
+}
+
+/** `TeamAttendanceRow` — `GET /vendor/attendance?date=` (staff.manage). */
+export interface TeamAttendanceRow {
+  member: TeamMember;
+  minutes: number;
+  shifts: ShiftView[];
+  onLeave: boolean;
+}
+
+/** `PunchOutDto`. */
+export interface PunchOutBody {
+  /** 1–1000 characters — the end-of-shift report. */
+  report?: string;
+}
+
+export type LeaveCategory = 'casual' | 'sick' | 'earned' | 'unpaid' | 'other';
+export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+/** `LeaveView`. `from` / `to` are inclusive `YYYY-MM-DD` IST days. */
+export interface LeaveView {
+  id: string;
+  staff: { id: string; name: string };
+  /** A `LeaveCategory` value; the service types it as a plain string. */
+  category: string;
+  from: string;
+  to: string;
+  days: number;
+  halfDay: boolean;
+  reason: string;
+  status: LeaveStatus;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string | null;
+}
+
+/** `ApplyLeaveDto`. Staff only — the owner gets a 403. */
+export interface LeaveApply {
+  category: LeaveCategory;
+  from: string;
+  to: string;
+  /** Only with `from === to`. */
+  halfDay?: boolean;
+  /** 3–500 characters. */
+  reason: string;
+}
+
+/** `RejectDto` — a leave rejection must say why. */
+export interface RejectBody {
+  /** 3–300 characters, shown to the employee. */
+  reason: string;
+}
+
+/** `DecideNoteDto` — approve a leave; approve or decline an access request. */
+export interface DecideNote {
+  /** 1–300 characters. */
+  note?: string;
+}
+
+export interface ActivityCounts {
+  orders: number;
+  billing: number;
+  restock: number;
+  total: number;
+}
+
+/** `MyActivity` — `GET /vendor/activity/me?date=`. */
+export interface MyActivity {
+  date: string;
+  counts: ActivityCounts;
+  entries: {
+    action: string;
+    kind: 'orders' | 'billing' | 'restock' | 'other';
+    entityId: string | null;
+    at: string;
+  }[];
+}
+
+/** `TeamAnalyticsRow` — `GET /vendor/team/analytics?date=` (staff.manage). */
+export interface TeamAnalyticsRow {
+  member: TeamMember;
+  minutesWorked: number;
+  counts: ActivityCounts;
+}
+
+export type StaffAlertKind = 'summon' | 'note';
+export type StaffAlertResponse = 'on_my_way' | 'silenced' | 'dismissed';
+
+/** `AlertView` — a summon (rings) or a floor note (does not). */
+export interface AlertView {
+  id: string;
+  kind: StaffAlertKind;
+  from: { id: string; name: string };
+  to: { id: string; name: string };
+  message: string;
+  location: string | null;
+  ringSeconds: number;
+  response: StaffAlertResponse | null;
+  respondedAt: string | null;
+  createdAt: string;
+}
+
+/** `SummonDto`. */
+export interface SummonBody {
+  /** 1–200 characters. */
+  message?: string;
+  /** 1–60 characters. */
+  location?: string;
+}
+
+/** `FloorNoteDto`. Leave `staffIds` out to reach every active employee. */
+export interface FloorNoteBody {
+  /** 1–500 characters. */
+  message: string;
+  location?: string;
+  staffIds?: string[];
+}
+
+export type StoreNoticeKind = 'notice' | 'sop';
+
+/** `NoticeView`. */
+export interface NoticeView {
+  id: string;
+  kind: StoreNoticeKind;
+  title: string;
+  body: string;
+  pinned: boolean;
+  author: { id: string; name: string } | null;
+  likeCount: number;
+  likedByMe: boolean;
+  /** A built-in SOP, shown until the store writes its own. Read-only. */
+  builtIn: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/** `CreateNoticeDto`. */
+export interface NoticeCreate {
+  kind: StoreNoticeKind;
+  /** 3–120 characters. */
+  title: string;
+  /** 1–4000 characters. */
+  body: string;
+  pinned?: boolean;
+}
+
+/** `UpdateNoticeDto`. */
+export interface NoticeUpdate {
+  title?: string;
+  body?: string;
+  pinned?: boolean;
+}
+
+/** `ChatMessageView`. */
+export interface ChatMessageView {
+  id: string;
+  from: { id: string; name: string };
+  mine: boolean;
+  body: string;
+  at: string;
+}
+
+/** `ChatThreadView` — `thread` is `store` or the other person's user id. */
+export interface ChatThreadView {
+  thread: string;
+  kind: 'channel' | 'direct';
+  title: string;
+  lastMessage: ChatMessageView | null;
+  unread: number;
+}
+
+export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
+
+/** `AccessRequestView`. */
+export interface AccessRequestView {
+  id: string;
+  staff: { id: string; name: string };
+  permissions: StorePermission[];
+  reason: string;
+  status: AccessRequestStatus;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string | null;
+}
+
+/** `CreateAccessRequestDto`. Staff only — the owner gets a 403. */
+export interface AccessRequestCreate {
+  permissions: StorePermission[];
+  /** 3–300 characters. */
+  reason: string;
+}
+
+/* ================================================================== */
+/* Help & support — `modules/support` (any signed-in user)              */
+/* ================================================================== */
+
+export type FaqCategory = 'orders' | 'payments' | 'delivery' | 'account' | 'stores' | 'other';
+
+/** `FaqView` — `GET /support/faqs?audience=vendor` returns a bare array. */
+export interface FaqView {
+  id: string;
+  category: FaqCategory;
+  question: string;
+  answer: string;
+  audience: 'all' | 'customer' | 'delivery' | 'vendor';
+}
+
+export type IssueType =
+  | 'delivery_failed'
+  | 'missing_item'
+  | 'damaged'
+  | 'late'
+  | 'payment'
+  | 'refund_request'
+  | 'other';
+
+export type IssueStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
+
+/** `TicketRow` — `GET /support/tickets` (paginated). */
+export interface TicketRow {
+  id: string;
+  code: string;
+  type: IssueType;
+  status: IssueStatus;
+  subject: string;
+  order: { id: string; orderNo: string } | null;
+  messageCount: number;
+  lastMessageAt: string | null;
+  /** The newest message is from support. */
+  awaitingYou: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface TicketMessage {
+  /** `me` is the caller; `support` is the platform team. */
+  from: 'me' | 'support';
+  body: string;
+  at: string;
+}
+
+/** `TicketDetail` — `GET /support/tickets/:id` and the reply to every ticket write. */
+export interface TicketDetail extends TicketRow {
+  messages: TicketMessage[];
+  resolution: string | null;
+  resolvedAt: string | null;
+}
+
+/** `CreateTicketDto`. */
+export interface TicketCreate {
+  type?: IssueType;
+  /** 3–160 characters. */
+  subject: string;
+  /** 1–2000 characters — the first message. */
+  message: string;
+  orderId?: string;
+}
+
+/** `TicketMessageDto`. */
+export interface TicketReply {
+  /** 1–2000 characters. */
+  body: string;
 }

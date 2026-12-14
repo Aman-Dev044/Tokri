@@ -5,6 +5,7 @@ import { Model, Types } from 'mongoose';
 import { Paginated, paginate } from '../../common/dto/paginated';
 import {
   Notification,
+  NotificationCategory,
   NotificationDocument,
   NotificationType,
 } from '../../database/schemas/notification.schema';
@@ -60,7 +61,19 @@ const ORDER_TYPES: ReadonlySet<NotificationType> = new Set([
   NotificationType.ORDER_DELIVERED,
   NotificationType.ORDER_CANCELLED,
   NotificationType.ORDER_REFUNDED,
+  NotificationType.ORDER_REJECTED,
+  NotificationType.ORDER_DELIVERY_FAILED,
+  NotificationType.STORE_NEW_ORDER,
 ]);
+
+/** The stored types behind each tab. SYSTEM is everything else. */
+export function typesFor(category: NotificationCategory): NotificationType[] {
+  if (category === NotificationCategory.ORDERS) return [...ORDER_TYPES];
+  if (category === NotificationCategory.OFFERS) return [NotificationType.PROMOTION];
+  return Object.values(NotificationType).filter(
+    (type) => !ORDER_TYPES.has(type) && type !== NotificationType.PROMOTION,
+  );
+}
 
 /**
  * The external channels one event may go out on for one user.
@@ -123,20 +136,33 @@ export class NotificationsService {
    * are logged and swallowed, exactly as `RealtimeService.emit` already
    * does one layer down.
    */
-  async notify(userId: string, event: NotificationEvent): Promise<void> {
+  async notify(
+    userId: string,
+    event: NotificationEvent,
+    options: { dedupeKey?: string } = {},
+  ): Promise<boolean> {
     if (!Types.ObjectId.isValid(userId)) {
       this.logger.error(`notify() called with a malformed userId: "${userId}"`);
-      return;
+      return false;
     }
 
     try {
-      const doc = await this.notifications.create({
-        userId: new Types.ObjectId(userId),
-        type: event.type,
-        title: event.title,
-        body: event.body,
-        data: event.data ?? null,
-      });
+      let doc: NotificationDocument;
+      try {
+        doc = await this.notifications.create({
+          userId: new Types.ObjectId(userId),
+          type: event.type,
+          title: event.title,
+          body: event.body,
+          data: event.data ?? null,
+          ...(options.dedupeKey ? { dedupeKey: options.dedupeKey } : {}),
+        });
+      } catch (error) {
+        // Already told this user about this exact event — another process
+        // (or a replay) got there first. Not an error; nothing to send.
+        if (options.dedupeKey && isDuplicateKey(error)) return false;
+        throw error;
+      }
 
       this.realtime.emitToUser(userId, 'notification.created', {
         id: doc._id.toString(),
@@ -147,11 +173,13 @@ export class NotificationsService {
       });
 
       await this.enqueueOutbox(doc);
+      return true;
     } catch (error) {
       this.logger.error(
         `notify() failed for user ${userId}: ` +
           `${error instanceof Error ? error.message : String(error)}`,
       );
+      return false;
     }
   }
 
@@ -195,7 +223,18 @@ export class NotificationsService {
   //  Customer-facing API
   // ──────────────────────────────────────────────────────────────────
 
-  /** `GET /notifications?page=&limit=&unreadOnly=` — the caller's own, newest first. */
+  /** The same event to several users — one store's owner and staff, say. */
+  async notifyMany(
+    userIds: readonly string[],
+    event: NotificationEvent,
+    options: { dedupeKey?: string } = {},
+  ): Promise<void> {
+    await Promise.all(
+      [...new Set(userIds)].map((userId) => this.notify(userId, event, options)),
+    );
+  }
+
+  /** `GET /notifications?page=&limit=&unreadOnly=&category=` — the caller's own, newest first. */
   async list(
     userId: string,
     query: ListNotificationsQueryDto,
@@ -204,6 +243,7 @@ export class NotificationsService {
     const limit = query.limit ?? 20;
     const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
     if (query.unreadOnly === true) filter.readAt = null;
+    if (query.category) filter.type = { $in: typesFor(query.category) };
 
     const [docs, total] = await Promise.all([
       this.notifications
@@ -343,4 +383,12 @@ function toRow(doc: NotificationLean | NotificationDocument): NotificationRow {
     readAt: doc.readAt ? new Date(doc.readAt).toISOString() : null,
     createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : new Date().toISOString(),
   };
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { code?: unknown }).code === 11000
+  );
 }

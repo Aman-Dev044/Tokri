@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Tokri API",
-    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 20 of those out of 214.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
+    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 21 of those out of 257.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -992,6 +992,44 @@
           ]
         },
         {
+          "name": "support",
+          "item": [
+            {
+              "name": "Help-centre questions and answers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/support/faqs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "support",
+                    "faqs"
+                  ],
+                  "query": [
+                    {
+                      "key": "audience",
+                      "value": "customer",
+                      "description": "Only the questions for this app (plus the shared ones).",
+                      "disabled": true
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "description": "Matches question or answer text.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Help-centre questions and answers\n\nPublic. `?audience=customer|delivery|vendor` returns that app’s questions plus the shared ones; `?q=` searches question and answer text.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "webhooks",
           "item": [
             {
@@ -1237,6 +1275,42 @@
           "name": "cart",
           "item": [
             {
+              "name": "Add to the basket — same as POST /cart/items",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/cart",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "cart"
+                  ]
+                },
+                "description": "Add to the basket — same as POST /cart/items\n\nBody-addressed alias kept for the mobile apps. Identical behaviour.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vendorId\": \"\",\n  \"productId\": \"\",\n  \"qty\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Add to the basket (increments an existing line)",
               "request": {
                 "method": "POST",
@@ -1325,6 +1399,42 @@
                   ]
                 },
                 "description": "Remove one line\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "Set a line by product id — same as PATCH /cart/items/:productId",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/cart",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "cart"
+                  ]
+                },
+                "description": "Set a line by product id — same as PATCH /cart/items/:productId\n\nBody-addressed alias kept for the mobile apps. `qty: 0` removes the line.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"\",\n  \"qty\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             },
@@ -1960,6 +2070,42 @@
               "response": []
             },
             {
+              "name": "Save a product — same as POST /wishlist/:productId",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/wishlist",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "wishlist"
+                  ]
+                },
+                "description": "Save a product — same as POST /wishlist/:productId\n\nBody-addressed alias kept for the mobile apps. Identical behaviour.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `404`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Save a product (idempotent)",
               "request": {
                 "method": "POST",
@@ -1987,6 +2133,37 @@
                   ]
                 },
                 "description": "Save a product (idempotent)\n\nSaving an already-saved product is a 200 with the same body. A new save must name an active product from an approved store.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `404`, `409`"
+              },
+              "response": []
+            },
+            {
+              "name": "Unsave a product — same as DELETE /wishlist/:productId",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/wishlist",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "wishlist"
+                  ],
+                  "query": [
+                    {
+                      "key": "productId",
+                      "value": "",
+                      "description": "",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "description": "Unsave a product — same as DELETE /wishlist/:productId\n\nThe product goes in `?productId=` (many HTTP clients drop a DELETE body). It is required: this never clears the whole list.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`"
               },
               "response": []
             },
@@ -2029,6 +2206,487 @@
       "name": "03 · Vendor",
       "description": "Token with role `vendor`. Also scoped to the caller's own shop by `VendorScopeGuard` — a vendor cannot reach another vendor's data by changing an id.",
       "item": [
+        {
+          "name": "access-requests",
+          "item": [
+            {
+              "name": "Access requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/access-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "access-requests"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "scope",
+                      "value": "mine",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "pending",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Access requests\n\n`?scope=mine` (default) or `?scope=all` (needs staff.manage).\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Decline a request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/access-requests/{id}/reject",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "access-requests",
+                    "{id}",
+                    "reject"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Decline a request\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Grant a request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/access-requests/{id}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "access-requests",
+                    "{id}",
+                    "approve"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Grant a request\n\nMoves the employee to CUSTOM with the extra permissions — through the same rules as editing them: you cannot grant what you do not hold.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Request access elevation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/access-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "access-requests"
+                  ]
+                },
+                "description": "Request access elevation\n\nEmployees only. Permissions you already hold are dropped; at most 3 pending.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"permissions\": [\n    \"orders.view\"\n  ],\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "activity",
+          "item": [
+            {
+              "name": "Your work on a day: orders, billing, restock",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/activity/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "activity",
+                    "me"
+                  ],
+                  "query": [
+                    {
+                      "key": "date",
+                      "value": "2026-12-14",
+                      "description": "Defaults to today (IST).",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Your work on a day: orders, billing, restock\n\nCounted from the audit trail every store action writes. `?date=YYYY-MM-DD`.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "alerts",
+          "item": [
+            {
+              "name": "Answer a summon: on my way, silence or dismiss",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/alerts/{id}/respond",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "alerts",
+                    "{id}",
+                    "respond"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Answer a summon: on my way, silence or dismiss\n\n`on_my_way` notifies whoever sent it.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"response\": \"on_my_way\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Floor Summons & Alert Log",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/alerts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "alerts"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Floor Summons & Alert Log\n\nNewest first. Kept 30 days.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Summons still ringing for you",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/alerts/active",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "alerts",
+                    "active"
+                  ]
+                },
+                "description": "Summons still ringing for you\n\nUnanswered summons from the last 10 minutes — the heads-up banner.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "attendance",
+          "item": [
+            {
+              "name": "Punch in and begin your shift",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/attendance/punch-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "attendance",
+                    "punch-in"
+                  ]
+                },
+                "description": "Punch in and begin your shift\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`, `409`"
+              },
+              "response": []
+            },
+            {
+              "name": "Punch out and end your shift",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/attendance/punch-out",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "attendance",
+                    "punch-out"
+                  ]
+                },
+                "description": "Punch out and end your shift\n\nOptional `report` is the end-of-shift activity note.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"report\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Who worked on a day, and who was on leave",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/attendance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "attendance"
+                  ],
+                  "query": [
+                    {
+                      "key": "date",
+                      "value": "2026-12-14",
+                      "description": "Defaults to today (IST).",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Who worked on a day, and who was on leave\n\n`?date=YYYY-MM-DD`, IST.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Your attendance for a month",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/attendance/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "attendance",
+                    "me"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "2026-12",
+                      "description": "Defaults to this month (IST).",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Your attendance for a month\n\nThe live shift (if any), monthly statistics and a day-by-day timeline. `?month=YYYY-MM`.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            }
+          ]
+        },
         {
           "name": "categories",
           "item": [
@@ -2167,6 +2825,210 @@
                     }
                   }
                 }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "chat",
+          "item": [
+            {
+              "name": "Direct messages with one colleague",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/chat/dm/{userId}/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "chat",
+                    "dm",
+                    "{userId}",
+                    "messages"
+                  ],
+                  "query": [
+                    {
+                      "key": "before",
+                      "value": "",
+                      "description": "ISO time; returns messages older than this (paging back).",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "userId",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Direct messages with one colleague\n\n`userId` must be the owner or an active employee of this store.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "Post to the store channel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/chat/store/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "chat",
+                    "store",
+                    "messages"
+                  ]
+                },
+                "description": "Post to the store channel\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Send a direct message to a colleague",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/chat/dm/{userId}/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "chat",
+                    "dm",
+                    "{userId}",
+                    "messages"
+                  ],
+                  "variable": [
+                    {
+                      "key": "userId",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Send a direct message to a colleague\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`, `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Store channel messages, oldest → newest",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/chat/store/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "chat",
+                    "store",
+                    "messages"
+                  ],
+                  "query": [
+                    {
+                      "key": "before",
+                      "value": "",
+                      "description": "ISO time; returns messages older than this (paging back).",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Store channel messages, oldest → newest\n\n`?before=<ISO>` pages back. Reading the latest page marks the thread read.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Your floor-chat threads",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/chat/threads",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "chat",
+                    "threads"
+                  ]
+                },
+                "description": "Your floor-chat threads\n\nThe store channel (`thread: \"store\"`) plus every direct thread you are in, newest activity first, with unread counts. New messages also arrive as `team.message` on the socket.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
               },
               "response": []
             }
@@ -2850,6 +3712,229 @@
           ]
         },
         {
+          "name": "leaves",
+          "item": [
+            {
+              "name": "Apply for leave",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/leaves",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "leaves"
+                  ]
+                },
+                "description": "Apply for leave\n\nEmployees only. Overlapping pending/approved leave is a 409. Managers are notified.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"category\": \"casual\",\n  \"from\": \"2026-12-20\",\n  \"to\": \"2026-12-21\",\n  \"halfDay\": false,\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Confirm a leave request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/leaves/{id}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "leaves",
+                    "{id}",
+                    "approve"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Confirm a leave request\n\nNobody decides their own leave.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Leave requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/leaves",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "leaves"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "scope",
+                      "value": "mine",
+                      "description": "`all` (every employee’s) needs `staff.manage`.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "pending",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Leave requests\n\n`?scope=mine` (default) or `?scope=all` (needs staff.manage); `?status=` filters.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Reject a leave request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/leaves/{id}/reject",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "leaves",
+                    "{id}",
+                    "reject"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Reject a leave request\n\n`reason` is required and shown to the employee.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Withdraw your own pending leave request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/leaves/{id}/cancel",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "leaves",
+                    "{id}",
+                    "cancel"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Withdraw your own pending leave request\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "me",
           "item": [
             {
@@ -2873,6 +3958,190 @@
                   ]
                 },
                 "description": "Who is signed in to this store, and what they may do\n\nPermissions are resolved from the database on this request — the same answer the guard used. The owner holds every permission.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "notices",
+          "item": [
+            {
+              "name": "Delete a notice / SOP",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/notices/{id}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "notices",
+                    "{id}"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Delete a notice / SOP\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "Edit or pin a notice / SOP",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/notices/{id}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "notices",
+                    "{id}"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Edit or pin a notice / SOP\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"\",\n  \"body\": \"\",\n  \"pinned\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Like or unlike a notice (toggle)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/notices/{id}/like",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "notices",
+                    "{id}",
+                    "like"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Like or unlike a notice (toggle)\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "Notice board or SOPs",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/notices",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "notices"
+                  ],
+                  "query": [
+                    {
+                      "key": "kind",
+                      "value": "notice",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Notice board or SOPs\n\n`?kind=notice` (default) or `?kind=sop`. Until the store writes its own SOPs, five built-in ones are returned with `builtIn: true`.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Post a notice or an SOP",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/notices",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "notices"
+                  ]
+                },
+                "description": "Post a notice or an SOP\n\nA new notice notifies every employee.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"notice\",\n  \"title\": \"\",\n  \"body\": \"\",\n  \"pinned\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             }
@@ -3775,7 +5044,7 @@
                 "description": "Update the store profile\n\nCommission, approval status, slug and rating are NOT editable here — they are platform decisions. Sending one is a 400, not a silent no-op.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `400`, `403`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"storeName\": \"Sharma Fresh Mandi\",\n  \"description\": \"\",\n  \"logoUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"address\": {\n    \"line1\": \"12 Mandi Road\",\n    \"line2\": \"\",\n    \"city\": \"Pune\",\n    \"state\": \"Maharashtra\",\n    \"pincode\": \"411001\"\n  },\n  \"location\": {\n    \"lat\": 18.5204,\n    \"lng\": 73.8567\n  },\n  \"serviceRadiusKm\": 5,\n  \"codEnabled\": true,\n  \"codMaxAmount\": 0\n}",
+                  "raw": "{\n  \"storeName\": \"Sharma Fresh Mandi\",\n  \"description\": \"\",\n  \"logoUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"address\": {\n    \"line1\": \"12 Mandi Road\",\n    \"line2\": \"\",\n    \"city\": \"Pune\",\n    \"state\": \"Maharashtra\",\n    \"pincode\": \"411001\",\n    \"unit\": \"Shop 4, Ground floor\",\n    \"building\": \"Shivaji Market\",\n    \"landmark\": \"Opposite the bus depot\"\n  },\n  \"location\": {\n    \"lat\": 18.5204,\n    \"lng\": 73.8567\n  },\n  \"serviceRadiusKm\": 5,\n  \"codEnabled\": true,\n  \"autoAcceptOrders\": true,\n  \"tagline\": \"Fresh from the mandi every morning\",\n  \"primaryCategory\": \"Grocery\",\n  \"contact\": {\n    \"ownerName\": \"Ramesh Sharma\",\n    \"phone\": \"9876543210\",\n    \"email\": \"orders@sharmafresh.in\",\n    \"whatsapp\": \"9876500000\"\n  },\n  \"gstin\": \"27AAPFU0939F1ZV\",\n  \"fssaiLicense\": \"11223344556677\",\n  \"codMaxAmount\": 0\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4137,6 +5406,52 @@
               "response": []
             },
             {
+              "name": "Page an employee to the cabin (20-second ring)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/staff/{id}/summon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "staff",
+                    "{id}",
+                    "summon"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Page an employee to the cabin (20-second ring)\n\nSends a `staff_summon` notification (push + in-app). The app rings for `data.ringSeconds` and shows \"I’m On My Way\" / \"Silence\".\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`, `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Please come to the cabin\",\n  \"location\": \"Cabin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Staff list (paginated)",
               "request": {
                 "method": "GET",
@@ -4346,7 +5661,146 @@
                 "description": "Replace the weekly opening hours\n\nA full replacement, not a merge: partial hour updates are how a store ends up advertising two overlapping Tuesday windows.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"hours\": [\n    {\n      \"day\": 0,\n      \"open\": \"07:30\",\n      \"close\": \"22:00\"\n    }\n  ]\n}",
+                  "raw": "{\n  \"hours\": [\n    {\n      \"day\": 0,\n      \"open\": \"07:30\",\n      \"close\": \"22:00\"\n    }\n  ],\n  \"closingBufferMins\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Start or end a holiday pause",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/store/vacation",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "store",
+                    "vacation"
+                  ]
+                },
+                "description": "Start or end a holiday pause\n\nStarting a pause closes the store at once, and the shutter toggle refuses to open it until the pause ends. Ending the pause leaves the store closed — open it with PATCH /vendor/store/status.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"active\": true,\n  \"until\": \"2026-12-31\",\n  \"note\": \"Closed for Diwali\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "team",
+          "item": [
+            {
+              "name": "Every employee’s work on a day",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/team/analytics",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "team",
+                    "analytics"
+                  ],
+                  "query": [
+                    {
+                      "key": "date",
+                      "value": "2026-12-14",
+                      "description": "Defaults to today (IST).",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Every employee’s work on a day\n\nMinutes worked plus orders / billing / restock actions, per person. `?date=YYYY-MM-DD`.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Everyone in this store — owner and active staff",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/team/directory",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "team",
+                    "directory"
+                  ]
+                },
+                "description": "Everyone in this store — owner and active staff\n\nFor the chat list, Call Owner and the summon picker. `onShift` = punched in now.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Quick cabin notification to some or all employees",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/team/notify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "team",
+                    "notify"
+                  ]
+                },
+                "description": "Quick cabin notification to some or all employees\n\nNo ring. Leave `staffIds` out to send to every active employee.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"\",\n  \"location\": \"Billing counter\",\n  \"staffIds\": [\n    \"\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -7944,6 +9398,74 @@
           ]
         },
         {
+          "name": "support",
+          "item": [
+            {
+              "name": "Every help-centre question, for every app",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/support/faqs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "support",
+                    "faqs"
+                  ]
+                },
+                "description": "Every help-centre question, for every app\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "Replace the help-centre questions",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/support/faqs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "support",
+                    "faqs"
+                  ]
+                },
+                "description": "Replace the help-centre questions\n\nA full replacement, in display order. Until the first save the built-in set is served.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"faqs\": [\n    {\n      \"category\": \"orders\",\n      \"question\": \"\",\n      \"answer\": \"\",\n      \"audience\": \"all\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "users",
           "item": [
             {
@@ -9211,7 +10733,7 @@
                 "description": "Edit your own profile\n\nName changes freely. Changing email, or phone (via phoneToken from register/request-otp → verify-otp for the new number), needs currentPassword. Returns the same shape as GET /auth/me.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"email\": \"aman@example.com\",\n  \"phoneToken\": \"\",\n  \"currentPassword\": \"\"\n}",
+                  "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"gender\": \"male\",\n  \"language\": \"en\",\n  \"email\": \"aman@example.com\",\n  \"phoneToken\": \"\",\n  \"currentPassword\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -9542,6 +11064,12 @@
                       "value": "true",
                       "description": "`true` returns only notifications not yet read.",
                       "disabled": true
+                    },
+                    {
+                      "key": "category",
+                      "value": "orders",
+                      "description": "The inbox tab. Leave out for All.",
+                      "disabled": true
                     }
                   ]
                 },
@@ -9570,6 +11098,176 @@
                   ]
                 },
                 "description": "Which notifications the caller gets, and on which channels\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "support",
+          "item": [
+            {
+              "name": "One of your tickets, with the whole conversation",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/support/tickets/{id}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "support",
+                    "tickets",
+                    "{id}"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "One of your tickets, with the whole conversation\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`, `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "Open a support ticket (start a live chat)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/support/tickets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "support",
+                    "tickets"
+                  ]
+                },
+                "description": "Open a support ticket (start a live chat)\n\n`message` is the first chat message. With `orderId`, the order must be yours (as its customer, store or rider) — anyone else’s is a 404. At most 10 open tickets.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `201`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"other\",\n  \"subject\": \"Where is my order?\",\n  \"message\": \"It said 20 minutes an hour ago.\",\n  \"orderId\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Send a chat message on your ticket",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/support/tickets/{id}/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "support",
+                    "tickets",
+                    "{id}",
+                    "messages"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Send a chat message on your ticket\n\nReplying on a resolved ticket reopens it. A closed ticket is a 409.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `201`, `404`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Your support tickets, newest activity first",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/support/tickets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "support",
+                    "tickets"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "state",
+                      "value": "open",
+                      "description": "`open` = open or in progress; `closed` = resolved or closed.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Your support tickets, newest activity first\n\n`?state=open|closed` filters. `awaitingYou` is true when support replied last.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
               },
               "response": []
             }

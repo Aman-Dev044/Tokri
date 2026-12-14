@@ -95,6 +95,129 @@ export const NotificationTemplates = {
     };
   },
 
+  orderRejected(orderNo: string, reason?: string | null): NotificationEvent {
+    return {
+      type: NotificationType.ORDER_REJECTED,
+      title: 'Store could not take your order',
+      body: reason
+        ? `The store could not accept order ${orderNo}: ${reason} Any payment will be refunded.`
+        : `The store could not accept order ${orderNo}. Any payment will be refunded.`,
+      data: { orderNo },
+    };
+  },
+
+  orderDeliveryFailed(orderNo: string): NotificationEvent {
+    return {
+      type: NotificationType.ORDER_DELIVERY_FAILED,
+      title: 'Delivery attempt failed',
+      body: `We could not deliver order ${orderNo}. Our team will contact you about the next attempt.`,
+      data: { orderNo },
+    };
+  },
+
+  /** To the store's owner and staff. `totalPaise` — INTEGER PAISE. */
+  storeNewOrder(orderNo: string, itemCount: number, totalPaise: number): NotificationEvent {
+    return {
+      type: NotificationType.STORE_NEW_ORDER,
+      title: 'New order',
+      body: `Order ${orderNo}: ${itemCount} item${itemCount === 1 ? '' : 's'}, ₹${rupees(totalPaise)}. Accept it to start packing.`,
+      data: { orderNo, itemCount, totalPaise },
+    };
+  },
+
+  // ══════════════════════════════════════════════════════════════════
+  //  STORE FLOOR
+  // ══════════════════════════════════════════════════════════════════
+
+  staffSummon(fromName: string, message: string, location: string | null): NotificationEvent {
+    return {
+      type: NotificationType.STAFF_SUMMON,
+      title: location ? `${fromName} needs you at ${location}` : `${fromName} needs you`,
+      body: message,
+      data: { location },
+    };
+  },
+
+  staffNotice(fromName: string, message: string, location: string | null): NotificationEvent {
+    return {
+      type: NotificationType.STAFF_NOTICE,
+      title: location ? `Note from ${fromName} · ${location}` : `Note from ${fromName}`,
+      body: message,
+      data: { location },
+    };
+  },
+
+  noticePosted(title: string): NotificationEvent {
+    return {
+      type: NotificationType.STAFF_NOTICE,
+      title: 'New on the notice board',
+      body: title,
+      data: {},
+    };
+  },
+
+  leaveRequested(staffName: string, from: string, to: string): NotificationEvent {
+    return {
+      type: NotificationType.STAFF_LEAVE,
+      title: 'Leave request',
+      body: `${staffName} asked for leave from ${from} to ${to}.`,
+      data: { from, to },
+    };
+  },
+
+  leaveDecided(approved: boolean, from: string, to: string, reason: string | null): NotificationEvent {
+    return {
+      type: NotificationType.STAFF_LEAVE,
+      title: approved ? 'Leave approved' : 'Leave not approved',
+      body: approved
+        ? `Your leave from ${from} to ${to} is approved.`
+        : `Your leave from ${from} to ${to} was not approved: ${reason ?? 'no reason given.'}`,
+      data: { from, to, approved },
+    };
+  },
+
+  accessRequested(staffName: string): NotificationEvent {
+    return {
+      type: NotificationType.STAFF_ACCESS,
+      title: 'Access request',
+      body: `${staffName} asked for more access in the store app.`,
+      data: {},
+    };
+  },
+
+  accessDecided(approved: boolean, note: string | null): NotificationEvent {
+    return {
+      type: NotificationType.STAFF_ACCESS,
+      title: approved ? 'Access granted' : 'Access request declined',
+      body: approved
+        ? 'Your access was updated. Reopen the app to see the new sections.'
+        : `Your access request was declined${note ? `: ${note}` : '.'}`,
+      data: { approved },
+    };
+  },
+
+  // ══════════════════════════════════════════════════════════════════
+  //  SUPPORT
+  // ══════════════════════════════════════════════════════════════════
+
+  supportReplied(code: string): NotificationEvent {
+    return {
+      type: NotificationType.SUPPORT_UPDATE,
+      title: 'Support replied',
+      body: `There is a new reply on your ticket ${code}.`,
+      data: { code },
+    };
+  },
+
+  supportResolved(code: string): NotificationEvent {
+    return {
+      type: NotificationType.SUPPORT_UPDATE,
+      title: 'Ticket resolved',
+      body: `Your ticket ${code} has been marked resolved.`,
+      data: { code },
+    };
+  },
+
   // ══════════════════════════════════════════════════════════════════
   //  RIDER WALLET & KYC
   // ══════════════════════════════════════════════════════════════════

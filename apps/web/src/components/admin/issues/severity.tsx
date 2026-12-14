@@ -164,6 +164,36 @@ export function IssueStatusChip({ status }: { status: IssueStatus }) {
   );
 }
 
+/** The API's role spelling, in the words support uses on a call. */
+const RAISED_BY_LABEL: Record<string, string> = {
+  customer: 'customer',
+  delivery: 'rider',
+  vendor: 'store',
+  staff: 'store staff',
+};
+
+export function raisedByLabel(role: string): string {
+  return RAISED_BY_LABEL[role] ?? role.replace(/_/g, ' ');
+}
+
+/**
+ * "From app · customer" — the ticket was opened by the reporter from an app
+ * (`/support/tickets`), so a reply here lands in their app as a chat message
+ * and a notification. Renders nothing for an issue opened in this console.
+ */
+export function SourceChip({ role }: { role: string | null | undefined }) {
+  if (role == null || role === '') return null;
+  return (
+    <Chip
+      tone="info"
+      glyph="↗"
+      title="Opened from the app. Your replies reach the reporter as a chat message and a notification."
+    >
+      From app · {raisedByLabel(role)}
+    </Chip>
+  );
+}
+
 export function TypeChip({ type }: { type: IssueType }) {
   return (
     <Chip tone="muted" glyph="§">

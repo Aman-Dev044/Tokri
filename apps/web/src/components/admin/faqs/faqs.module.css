@@ -1,0 +1,92 @@
+/* =============================================================================
+   HELP CENTRE — the FAQ editor.
+
+   One ordered list. Each row is a one-line summary (position, question,
+   topic, app) with its move and delete controls; Edit opens the form under
+   it. Order on screen is the order every app shows, so the position number
+   is mono and always visible.
+   ============================================================================= */
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.itemOpen {
+  background: color-mix(in oklab, var(--accent) 5%, transparent);
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-5);
+}
+
+@media (max-width: 34rem) {
+  .itemHead {
+    padding-inline: var(--s-4);
+  }
+}
+
+.position {
+  flex: 0 0 auto;
+  width: 2rem;
+  font-family: var(--data);
+  font-size: var(--t-xs);
+  color: var(--ink-faint);
+}
+
+.question {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.questionEmpty {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--ink-faint);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+
+.invalid {
+  border-color: color-mix(in oklab, var(--crit) 45%, transparent);
+  color: var(--crit-ink);
+}
+
+.editor {
+  padding: 0 var(--s-5) var(--s-5) calc(var(--s-5) + 2rem + var(--s-2));
+}
+
+@media (max-width: 34rem) {
+  .editor {
+    padding-inline: var(--s-4);
+  }
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-4);
+}

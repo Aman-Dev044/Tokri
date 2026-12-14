@@ -120,6 +120,16 @@ export const IconAudit = (p: IconProps) => (
   </Icon>
 );
 
+/** An open book with a question mark — the help centre's answers. */
+export const IconFaqs = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z" />
+    <path d="M12 6.5v13" />
+    <path d="M6 9.2a1.5 1.5 0 1 1 2.2 1.3c-.5.3-.7.6-.7 1.1" />
+    <circle cx="7.5" cy="14" r="0.5" fill="currentColor" />
+  </Icon>
+);
+
 export const IconTeam = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="7.5" r="3.2" />
@@ -197,6 +207,7 @@ export const NAV_ICONS: Record<NavIconKey, (p: IconProps) => React.JSX.Element> 
   coupons: IconCoupons,
   reports: IconReports,
   audit: IconAudit,
+  faqs: IconFaqs,
   team: IconTeam,
   settings: IconSettings,
 };

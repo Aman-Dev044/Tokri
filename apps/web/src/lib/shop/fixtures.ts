@@ -123,7 +123,12 @@ function storeRow(store: FixtureStore) {
   return row;
 }
 
-/** `GET /stores/:slug` adds the address block, the hours and the money. */
+/**
+ * `GET /stores/:slug` adds the address block, the hours and the money — and
+ * `tagline`, `primaryCategory` and `holiday`, which the API sends as `null`
+ * for a store that has not set them. They are `null` here for the same
+ * reason: a sample store with no tagline and no holiday is the common case.
+ */
 function storeDetail(store: FixtureStore) {
   return {
     ...storeRow(store),
@@ -133,7 +138,11 @@ function storeDetail(store: FixtureStore) {
       city: store.city,
       state: 'Karnataka',
       pincode: '560068',
+      landmark: null,
     },
+    tagline: null,
+    primaryCategory: null,
+    holiday: null,
     openingHours: [0, 1, 2, 3, 4, 5, 6].map((day) => ({
       day,
       open: '07:00',

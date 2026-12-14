@@ -73,6 +73,7 @@ import { PAYMENT_PROVIDER } from './payments/payment-provider';
 import { RazorpayProvider } from './payments/razorpay.provider';
 import { PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
+import { OrderAutoAcceptService } from './orders/auto-accept.service';
 import { StockReleaseSweeperService } from './jobs/stock-release-sweeper.service';
 import { PaymentReconciliationSweeperService } from './jobs/payment-reconciliation-sweeper.service';
 
@@ -171,6 +172,7 @@ import { PaymentReconciliationSweeperService } from './jobs/payment-reconciliati
     ReorderService,
     OrderRatingService,
     PaymentsService,
+    OrderAutoAcceptService,
 
     // §8.2 / §8.3: the two interval sweepers. Neither is BullMQ — see
     // their own module comments for why an interval sweeper mirroring

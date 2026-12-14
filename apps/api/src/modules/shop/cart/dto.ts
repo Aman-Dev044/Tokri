@@ -50,6 +50,23 @@ export class UpdateCartItemDto {
 }
 
 /**
+ * `PATCH /cart` — the body-addressed form of `PATCH /cart/items/:productId`.
+ * `qty: 0` removes the line.
+ */
+export class SetCartLineDto {
+  @ApiProperty()
+  @IsMongoId()
+  productId: string;
+
+  @ApiProperty({ minimum: 0, maximum: MAX_QTY_PER_LINE, description: '0 removes the line.' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_QTY_PER_LINE)
+  qty: number;
+}
+
+/**
  * `POST /cart/park` — set the current basket aside.
  *
  * `vendorId` is an assertion, not a selector: the client says which cart

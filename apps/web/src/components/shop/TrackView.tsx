@@ -469,6 +469,15 @@ export function TrackView({ orderId }: { orderId: string }) {
               ) : null}
             </>
           )}
+
+          {/* Outside the detail block on purpose: a customer whose order
+              detail failed to load is exactly the one who needs this. The
+              ticket arrives with this order already picked. */}
+          <p className="shop-summary__help">
+            <Link href={`/help/tickets/new?orderId=${encodeURIComponent(orderId)}`}>
+              Need help with this order?
+            </Link>
+          </p>
         </aside>
       </div>
     </div>

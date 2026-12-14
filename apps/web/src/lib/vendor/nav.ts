@@ -4,8 +4,14 @@ import type { StorePermission } from './types';
  * The vendor sidebar, in order of how often a shop owner touches it.
  *
  * Orders is first and Dashboard second on purpose — the dashboard is what you
- * read once in the morning, the board is what you live in. Settings is last
- * because a shop's address changes twice a decade.
+ * read once in the morning, the board is what you live in. Settings sits below
+ * the shop's own work because a shop's address changes twice a decade.
+ *
+ * The floor tools (attendance, leave, notices, chat) and Help come after every
+ * permission-gated screen and need no permission of their own: everybody who
+ * works here punches in and reads the notice board. Keeping them last also
+ * keeps the "first screen you may open" redirect landing on real work — a
+ * biller is sent to Billing, not to the notice board.
  */
 
 export type VendorNavIcon =
@@ -17,7 +23,12 @@ export type VendorNavIcon =
   | 'earnings'
   | 'billing'
   | 'staff'
-  | 'settings';
+  | 'settings'
+  | 'floor'
+  | 'leave'
+  | 'notices'
+  | 'chat'
+  | 'help';
 
 export interface VendorNavItem {
   href: string;
@@ -29,9 +40,10 @@ export interface VendorNavItem {
   hint: string;
   /**
    * The permission the screen's main read needs. Items the signed-in person
-   * lacks are not drawn. UX only: the API guard is the real check.
+   * lacks are not drawn. `null` = any member of the store, owner or staff.
+   * UX only: the API guard is the real check.
    */
-  permission: StorePermission;
+  permission: StorePermission | null;
 }
 
 export const VENDOR_NAV: readonly VendorNavItem[] = [
@@ -104,8 +116,48 @@ export const VENDOR_NAV: readonly VendorNavItem[] = [
     label: 'Store settings',
     icon: 'settings',
     key: 's',
-    hint: 'Profile, address, hours, cash on delivery',
+    hint: 'Profile, address, hours, holiday pause, cash on delivery',
     permission: 'store.manage',
+  },
+  {
+    href: '/vendor/floor',
+    label: 'Attendance',
+    icon: 'floor',
+    key: 'a',
+    hint: 'Punch in and out, your month, and who is on the floor',
+    permission: null,
+  },
+  {
+    href: '/vendor/leave',
+    label: 'Leave',
+    icon: 'leave',
+    key: 'l',
+    hint: "Ask for time off, and decide on the team's requests",
+    permission: null,
+  },
+  {
+    href: '/vendor/notices',
+    label: 'Notice board',
+    icon: 'notices',
+    key: 'n',
+    hint: "Notices for the team and the store's SOPs",
+    permission: null,
+  },
+  {
+    href: '/vendor/chat',
+    label: 'Team chat',
+    icon: 'chat',
+    key: 'c',
+    hint: 'The store channel and direct messages with colleagues',
+    permission: null,
+  },
+  {
+    href: '/vendor/help',
+    label: 'Help',
+    icon: 'help',
+    key: 'h',
+    hint: 'Answers for store teams, and your tickets with support',
+    permission: null,
   },
 ];
 
@@ -127,7 +179,15 @@ export function navItemFor(pathname: string): VendorNavItem | null {
   return sorted.find((item) => isActiveHref(pathname, item.href)) ?? null;
 }
 
+/** Whether this person may open an item. An ungated item is open to every member. */
+export function navAllows(
+  item: VendorNavItem,
+  can: (permission: StorePermission) => boolean,
+): boolean {
+  return item.permission === null || can(item.permission);
+}
+
 /** The items this person may see, in rail order. */
 export function navFor(can: (permission: StorePermission) => boolean): VendorNavItem[] {
-  return VENDOR_NAV.filter((item) => can(item.permission));
+  return VENDOR_NAV.filter((item) => navAllows(item, can));
 }

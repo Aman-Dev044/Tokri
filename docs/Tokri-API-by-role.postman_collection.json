@@ -4110,6 +4110,88 @@
           ]
         },
         {
+          "name": "support",
+          "item": [
+            {
+              "name": "[ADMIN] Every help-centre question",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/support/faqs",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "support",
+                    "faqs"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/admin/support/faqs`\n\n---\n\nEvery help-centre question\n\n**Auth** — bearer token, role must be `admin` (super_admin inherits).\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Replace the help-centre questions",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/support/faqs",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "support",
+                    "faqs"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/admin/support/faqs`\n\n---\n\nReplace the help-centre questions\n\nFull replacement in display order. `category`: orders, payments, delivery, account, stores, other. `audience`: all, customer, delivery, vendor. Replies to tickets stay in `ops/issues`.\n\n**Auth** — bearer token, role must be `admin` (super_admin inherits).\n\n**Responses** — `200` · `400`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"faqs\": [\n    {\n      \"category\": \"orders\",\n      \"question\": \"Where is my order?\",\n      \"answer\": \"Open My Orders → Track Order.\",\n      \"audience\": \"customer\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "users",
           "item": [
             {
@@ -5365,6 +5447,1249 @@
           ]
         },
         {
+          "name": "floor",
+          "item": [
+            {
+              "name": "[VENDOR] Everyone in this store (owner + active staff)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/team/directory",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "team",
+                    "directory"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/team/directory`\n\n---\n\nEveryone in this store (owner + active staff)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Punch in and begin your shift",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/attendance/punch-in",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "attendance",
+                    "punch-in"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/attendance/punch-in`\n\n---\n\nPunch in and begin your shift\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `201` · `409` already in"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Punch out and end your shift",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/attendance/punch-out",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "attendance",
+                    "punch-out"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/attendance/punch-out`\n\n---\n\nPunch out and end your shift\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200` · `409` not in",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"report\": \"Packed 12 orders, restocked dairy.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Your attendance for a month",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/attendance/me",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "attendance",
+                    "me"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "2026-12",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/attendance/me`\n\n---\n\nYour attendance for a month\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Who worked on a day, and who was on leave",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/attendance",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "attendance"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "date",
+                      "value": "2026-12-14",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/attendance`\n\n---\n\nWho worked on a day, and who was on leave\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Apply for leave (employees only)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/leaves",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "leaves"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/leaves`\n\n---\n\nApply for leave (employees only)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `201` · `403` owner · `409` overlap",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"category\": \"sick\",\n  \"from\": \"2026-12-20\",\n  \"to\": \"2026-12-21\",\n  \"halfDay\": false,\n  \"reason\": \"Fever\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Leave requests (?scope=all needs staff.manage)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/leaves?scope=mine",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "leaves"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "scope",
+                      "value": "mine"
+                    },
+                    {
+                      "key": "status",
+                      "value": "pending",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/leaves`\n\n---\n\nLeave requests (?scope=all needs staff.manage)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Confirm a leave request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/leaves/{id}/approve",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "leaves",
+                    "{id}",
+                    "approve"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/vendor/leaves/{id}/approve`\n\n---\n\nConfirm a leave request\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200` · `403` own · `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"Get well soon\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Reject a leave request (reason required)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/leaves/{id}/reject",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "leaves",
+                    "{id}",
+                    "reject"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/vendor/leaves/{id}/reject`\n\n---\n\nReject a leave request (reason required)\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200` · `400` · `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Stock audit that day\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Withdraw your own pending leave",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/leaves/{id}/cancel",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "leaves",
+                    "{id}",
+                    "cancel"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/leaves/{id}/cancel`\n\n---\n\nWithdraw your own pending leave\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Your work on a day (orders / billing / restock)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/activity/me",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "activity",
+                    "me"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "date",
+                      "value": "2026-12-14",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/activity/me`\n\n---\n\nYour work on a day (orders / billing / restock)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Every employee’s work on a day",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/team/analytics",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "team",
+                    "analytics"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "date",
+                      "value": "2026-12-14",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/team/analytics`\n\n---\n\nEvery employee’s work on a day\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Page an employee to the cabin (20s ring)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/staff/{id}/summon",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "staff",
+                    "{id}",
+                    "summon"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/staff/{id}/summon`\n\n---\n\nPage an employee to the cabin (20s ring)\n\nSends a `staff_summon` push with `data.alertId` and `data.ringSeconds`.\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `201` · `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Please come to the cabin\",\n  \"location\": \"Cabin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Quick cabin notification (no ring)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/team/notify",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "team",
+                    "notify"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/team/notify`\n\n---\n\nQuick cabin notification (no ring)\n\nLeave `staffIds` out to send to everyone.\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Truck arriving, two people to the back door\",\n  \"location\": \"Back door\",\n  \"staffIds\": [\n    \"<staff user id>\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Summons still ringing for you (last 10 min)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/alerts/active",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "alerts",
+                    "active"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/alerts/active`\n\n---\n\nSummons still ringing for you (last 10 min)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Answer a summon",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/alerts/{id}/respond",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "alerts",
+                    "{id}",
+                    "respond"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/alerts/{id}/respond`\n\n---\n\nAnswer a summon\n\n`on_my_way` | `silenced` | `dismissed`. On my way notifies the sender.\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"response\": \"on_my_way\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Floor Summons & Alert Log",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/alerts",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "alerts"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/alerts`\n\n---\n\nFloor Summons & Alert Log\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Notice board or SOPs",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/notices?kind=notice",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "notices"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "kind",
+                      "value": "notice"
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/notices`\n\n---\n\nNotice board or SOPs\n\n`kind=sop` returns five built-in SOPs (`builtIn: true`) until the store writes its own.\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Post a notice or SOP",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/notices",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "notices"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/notices`\n\n---\n\nPost a notice or SOP\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `201`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"notice\",\n  \"title\": \"Stock audit Friday\",\n  \"body\": \"Everyone stays till 9 pm.\",\n  \"pinned\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Edit or pin a notice / SOP",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/notices/{id}",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "notices",
+                    "{id}"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/vendor/notices/{id}`\n\n---\n\nEdit or pin a notice / SOP\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pinned\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Delete a notice / SOP",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/notices/{id}",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "notices",
+                    "{id}"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `DELETE http://49.13.70.253:9988/api/v1/vendor/notices/{id}`\n\n---\n\nDelete a notice / SOP\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Like / unlike a notice (toggle)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/notices/{id}/like",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "notices",
+                    "{id}",
+                    "like"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/notices/{id}/like`\n\n---\n\nLike / unlike a notice (toggle)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Your floor-chat threads",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/chat/threads",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "chat",
+                    "threads"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/chat/threads`\n\n---\n\nYour floor-chat threads\n\nStore channel (`thread: \"store\"`) + direct threads with unread counts. Live messages also arrive as the `team.message` socket event.\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Store channel messages",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/chat/store/messages",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "chat",
+                    "store",
+                    "messages"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "before",
+                      "value": "2026-12-14T10:00:00.000Z",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/chat/store/messages`\n\n---\n\nStore channel messages\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Post to the store channel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/chat/store/messages",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "chat",
+                    "store",
+                    "messages"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/chat/store/messages`\n\n---\n\nPost to the store channel\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `201`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"Out of carry bags at counter 2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Direct messages with one colleague",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/chat/dm/{userId}/messages",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "chat",
+                    "dm",
+                    "{userId}",
+                    "messages"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/chat/dm/{userId}/messages`\n\n---\n\nDirect messages with one colleague\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Send a direct message",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/chat/dm/{userId}/messages",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "chat",
+                    "dm",
+                    "{userId}",
+                    "messages"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/chat/dm/{userId}/messages`\n\n---\n\nSend a direct message\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `201` · `404` not in this store",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"Can I take my break now?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Request access elevation (employees only)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/access-requests",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "access-requests"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/access-requests`\n\n---\n\nRequest access elevation (employees only)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `201` · `403` owner · `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"permissions\": [\n    \"billing.view\",\n    \"billing.create\"\n  ],\n  \"reason\": \"Covering the counter today\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Access requests (?scope=all needs staff.manage)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/access-requests?scope=mine",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "access-requests"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "scope",
+                      "value": "mine"
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Vendor (store owner) or any active employee of the store\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/access-requests`\n\n---\n\nAccess requests (?scope=all needs staff.manage)\n\n**Auth** — bearer token, role must be `vendor`, `staff`. Any member of the store.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Grant an access request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/access-requests/{id}/approve",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "access-requests",
+                    "{id}",
+                    "approve"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/vendor/access-requests/{id}/approve`\n\n---\n\nGrant an access request\n\nMoves the employee to CUSTOM. You cannot grant what you do not hold (`403`).\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"For today only\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Decline an access request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/access-requests/{id}/reject",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "access-requests",
+                    "{id}",
+                    "reject"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `staff.manage`\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/vendor/access-requests/{id}/reject`\n\n---\n\nDecline an access request\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `staff.manage`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"Ask the owner\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "inventory",
           "item": [
             {
@@ -5682,7 +7007,7 @@
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/me`\n\n---\n\nWho is signed in to this store, and what they may do\n\nPermissions are resolved from the database on this request — the same answer the guard used. The owner holds every permission.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
+                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/vendor/me`\n\n---\n\nWho is signed in to this store, and what they may do\n\nPermissions are resolved from the database on this request — the same answer the guard used. The owner holds every permission.\n\nAlso returns `permissionMatrix` — the same permissions in CRUD shape (`permissionMatrix.orders.view`, `.billing.create`, `.staff.manage` …) for gating tabs.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`"
               },
               "response": []
             }
@@ -6722,10 +8047,10 @@
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/vendor/profile`\n\n---\n\nUpdate the store profile\n\nCommission, approval status, slug and rating are NOT editable here — they are platform decisions. Sending one is a 400, not a silent no-op.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `400`, `403`",
+                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/vendor/profile`\n\n---\n\nUpdate the store profile\n\nCommission, approval status, slug and rating are NOT editable here — they are platform decisions. Sending one is a 400, not a silent no-op.\n\nAlso: `tagline` (≤150), `primaryCategory`, `contact{ownerName, phone, email, whatsapp}`, `gstin`, `fssaiLicense`, `autoAcceptOrders`, address `unit` / `building` / `landmark`. `null` clears an optional field.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `400`, `403`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"storeName\": \"Sharma Fresh Mandi\",\n  \"description\": \"\",\n  \"logoUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"address\": {\n    \"line1\": \"12 Mandi Road\",\n    \"line2\": \"\",\n    \"city\": \"Pune\",\n    \"state\": \"Maharashtra\",\n    \"pincode\": \"411001\"\n  },\n  \"location\": {\n    \"lat\": 18.5204,\n    \"lng\": 73.8567\n  },\n  \"serviceRadiusKm\": 5,\n  \"codEnabled\": true,\n  \"codMaxAmount\": 0\n}",
+                  "raw": "{\n  \"storeName\": \"Sharma Fresh Mandi\",\n  \"tagline\": \"Fresh from the mandi every morning\",\n  \"primaryCategory\": \"Grocery\",\n  \"gstin\": \"27AAPFU0939F1ZV\",\n  \"fssaiLicense\": \"11223344556677\",\n  \"contact\": {\n    \"ownerName\": \"Ramesh Sharma\",\n    \"phone\": \"9876543210\",\n    \"email\": \"orders@sharmafresh.in\",\n    \"whatsapp\": \"9876500000\"\n  },\n  \"autoAcceptOrders\": false,\n  \"address\": {\n    \"line1\": \"MG Road\",\n    \"unit\": \"Shop 4\",\n    \"building\": \"Shivaji Market\",\n    \"landmark\": \"Opposite the bus depot\",\n    \"city\": \"Pune\",\n    \"state\": \"Maharashtra\",\n    \"pincode\": \"411001\"\n  },\n  \"serviceRadiusKm\": 5\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -7388,6 +8713,51 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"hours\": [\n    {\n      \"day\": 0,\n      \"open\": \"07:30\",\n      \"close\": \"22:00\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[VENDOR] Start or end a holiday pause",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/store/vacation",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "store",
+                    "vacation"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff with `store.manage`\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/vendor/store/vacation`\n\n---\n\nStart or end a holiday pause\n\nStarting closes the store; opening it is refused until the pause ends. Ending leaves it closed.\n\n**Auth** — bearer token, role must be `vendor`, `staff`; staff need `store.manage`.\n\n**Responses** — `200` store profile · `400`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"active\": true,\n  \"until\": \"2026-12-31\",\n  \"note\": \"Closed for a family wedding\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -9046,6 +10416,92 @@
                 "description": "**👤 Role:** Customer\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/cart`\n\n---\n\nThe current basket, re-validated against live data\n\nEvery line is compared to the live product and inventory. Per-line `flags` report `price_changed`, `out_of_stock`, `reduced_qty` and `unavailable`. Nothing is silently corrected: a stale cart is the single biggest cause of a failed checkout, and the customer has to be the one who decides what to do about it.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`"
               },
               "response": []
+            },
+            {
+              "name": "[CUSTOMER] Add to the basket (same as POST /cart/items)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/cart",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "cart"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/cart`\n\n---\n\nAdd to the basket (same as POST /cart/items)\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201` · `409` `INSUFFICIENT_STOCK`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vendorId\": \"<store id>\",\n  \"productId\": \"<product id>\",\n  \"qty\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Set a line by product id (qty 0 removes)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/cart",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "cart"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/cart`\n\n---\n\nSet a line by product id (qty 0 removes)\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` cart · `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"<product id>\",\n  \"qty\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
             }
           ]
         },
@@ -9729,6 +11185,86 @@
                   "port": "9988"
                 },
                 "description": "**👤 Role:** Customer\n\n**URL:** `DELETE http://49.13.70.253:9988/api/v1/wishlist/{productId}`\n\n---\n\nUnsave a product (idempotent)\n\nRemoving a product that was never saved is still a 200.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Save a product (same as POST /wishlist/:productId)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/wishlist",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "wishlist"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/wishlist`\n\n---\n\nSave a product (same as POST /wishlist/:productId)\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` · `404` · `409` `WISHLIST_FULL`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"productId\": \"<product id>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Unsave a product (?productId= required)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/wishlist?productId=<product id>",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "wishlist"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "productId",
+                      "value": "<product id>",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `DELETE http://49.13.70.253:9988/api/v1/wishlist`\n\n---\n\nUnsave a product (?productId= required)\n\nNever clears the whole list — without `productId` it is a `400`.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` · `400`"
               },
               "response": []
             }
@@ -10559,6 +12095,49 @@
           ]
         },
         {
+          "name": "support",
+          "item": [
+            {
+              "name": "[PUBLIC] Help-centre questions and answers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/support/faqs?audience=customer",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "support",
+                    "faqs"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "audience",
+                      "value": "customer",
+                      "disabled": false
+                    },
+                    {
+                      "key": "q",
+                      "value": "refund",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/support/faqs`\n\n---\n\nHelp-centre questions and answers\n\n`?audience=customer|delivery|vendor` returns that app’s questions plus the shared ones. `?q=` searches.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200` `[{ id, category, question, answer, audience }]`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "webhooks",
           "item": [
             {
@@ -10691,10 +12270,10 @@
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/auth/me`\n\n---\n\nEdit your own profile\n\nSend only what changes. `name` changes freely.\n\n- **email** needs `currentPassword`.\n- **phone** is never sent directly. Run `POST /auth/register/request-otp` → `POST /auth/register/verify-otp` for the NEW number, then send the returned `registrationToken` here as `phoneToken`, with `currentPassword`. The token works once.\n\nReturns the same shape as `GET /auth/me`. Wrong password → `400` (not 401). Email or phone already used by another account → `409`. Any other field (`role`, `phone`, …) → `400`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` · `400` · `401` · `409`",
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/auth/me`\n\n---\n\nEdit your own profile\n\nSend only what changes. `name` changes freely.\n\n- **email** needs `currentPassword`.\n- **phone** is never sent directly. Run `POST /auth/register/request-otp` → `POST /auth/register/verify-otp` for the NEW number, then send the returned `registrationToken` here as `phoneToken`, with `currentPassword`. The token works once.\n\nReturns the same shape as `GET /auth/me`. Wrong password → `400` (not 401). Email or phone already used by another account → `409`. Any other field (`role`, `phone`, …) → `400`.\n\n`gender` (`male`, `female`, `other`, `prefer_not_to_say`, or `null` to clear) and `language` (`en`, `hi`, `pa`) change freely.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` · `400` · `401` · `409`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"email\": \"aman@example.com\",\n  \"phoneToken\": \"<registrationToken from verify-otp>\",\n  \"currentPassword\": \"\"\n}",
+                  "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"gender\": \"female\",\n  \"language\": \"hi\",\n  \"email\": \"aman@example.com\",\n  \"phoneToken\": \"<registrationToken from verify-otp>\",\n  \"currentPassword\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10950,12 +12529,18 @@
                       "value": "true",
                       "disabled": true,
                       "description": "`true` = only unread. Must be exactly `true` or `false`."
+                    },
+                    {
+                      "key": "category",
+                      "value": "orders",
+                      "disabled": true,
+                      "description": "Inbox tab: `orders`, `offers` or `system`. Leave out for All."
                     }
                   ],
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/notifications`\n\n---\n\nThe caller's notifications, newest first\n\nAdd `?unreadOnly=true` for only the unread ones. The envelope is `{ data, meta: { page, limit, total, pages } }`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/notifications`\n\n---\n\nThe caller's notifications, newest first\n\nAdd `?unreadOnly=true` for only the unread ones. The envelope is `{ data, meta: { page, limit, total, pages } }`.\n\n`?category=orders|offers|system` picks the inbox tab. Order notifications carry `data.orderId`, support ones `data.ticketId`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
               },
               "response": []
             },
@@ -11086,6 +12671,171 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"push\": true,\n  \"orderUpdates\": true,\n  \"offers\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "support",
+          "item": [
+            {
+              "name": "[ANY USER] Your support tickets",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/support/tickets",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "support",
+                    "tickets"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "state",
+                      "value": "open",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/support/tickets`\n\n---\n\nYour support tickets\n\n`?state=open|closed`. Newest activity first. `awaitingYou: true` = support replied last.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` `{ data, meta }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Open a support ticket (start a live chat)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/support/tickets",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "support",
+                    "tickets"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/support/tickets`\n\n---\n\nOpen a support ticket (start a live chat)\n\n`type`: `late` (Where is my order?), `payment`, `refund_request`, `missing_item`, `damaged`, `delivery_failed`, `other`. `orderId` must be your own order (customer, store or rider) — else `404`. Max 10 open tickets (`409`). Lands in the admin ops queue.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `201` ticket with messages · `400` · `404` · `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"late\",\n  \"subject\": \"Where is my order?\",\n  \"message\": \"It said 20 minutes an hour ago.\",\n  \"orderId\": \"<your order id>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] One ticket with the whole chat",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/support/tickets/{id}",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "support",
+                    "tickets",
+                    "{id}"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/support/tickets/{id}`\n\n---\n\nOne ticket with the whole chat\n\nMessages are `{ from: \"me\" | \"support\", body, at }`. Someone else’s ticket is a `404`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` · `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Send a chat message on your ticket",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/support/tickets/{id}/messages",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "support",
+                    "tickets",
+                    "{id}",
+                    "messages"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/support/tickets/{id}/messages`\n\n---\n\nSend a chat message on your ticket\n\nReplying on a resolved ticket reopens it. Closed → `409`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `201` · `404` · `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"Still not delivered.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

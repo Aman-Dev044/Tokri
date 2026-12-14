@@ -49,6 +49,14 @@ export interface Issue {
   customerId?: string | null;
   vendorId?: string | null;
   riderId?: string | null;
+  /**
+   * Who opened it, when that was someone in an app (`POST /support/tickets`).
+   * Both `null` for an issue opened in this console. The role is the API's
+   * own spelling — `customer`, `delivery`, `vendor`, `staff` — kept open for
+   * the same reason `IssueMessage.byRole` is.
+   */
+  raisedByUserId?: string | null;
+  raisedByRole?: string | null;
   type: IssueType;
   priority: IssuePriority;
   status: IssueStatus;
@@ -72,6 +80,12 @@ export interface Issue {
   vendorName?: string;
   riderName?: string;
   assignedToName?: string;
+
+  /* What `GET /admin/ops/issues/:id` actually sends for the linked records
+     (`IssueDetail` in ops-issues.service.ts). The list sends none of them. */
+  order?: { id: string; orderNo: string } | null;
+  customer?: { id: string; name: string } | null;
+  vendor?: { id: string; storeName: string } | null;
 }
 
 export const ISSUE_TYPE_LABEL: Record<IssueType, string> = {
@@ -131,6 +145,8 @@ interface Seed {
   customerName?: string;
   vendorName?: string;
   riderName?: string;
+  /** Only for a ticket opened from an app; absent means opened in this console. */
+  raisedBy?: { userId: string; role: string };
   resolution?: string;
   resolvedAt?: string;
   messages: IssueMessage[];
@@ -190,6 +206,7 @@ const SEEDS: Seed[] = [
     orderNo: 'MND-90388',
     customerName: 'Vikram Shetty',
     vendorName: 'Green Basket Organics',
+    raisedBy: { userId: 'u-cust-812', role: 'customer' },
     messages: [
       {
         byUserId: 'u-cust-812',
@@ -375,6 +392,8 @@ const SEEDS: Seed[] = [
     customerName: 'Aisha Kutty',
     vendorName: 'Green Basket Organics',
     riderName: 'Sathish Kumar M',
+    // The API's role is `delivery`; "rider" is only ever a display word.
+    raisedBy: { userId: 'u-rider-44', role: 'delivery' },
     messages: [
       {
         byUserId: 'u-rider-44',
@@ -527,6 +546,9 @@ export const ISSUES_FIXTURE: Issue[] = SEEDS.map((seed, index) => ({
   customerId: seed.customerName === undefined ? undefined : `cus-${index + 100}`,
   vendorId: seed.vendorName === undefined ? undefined : `ven-${index + 300}`,
   riderId: seed.riderName === undefined ? undefined : `rid-${index + 500}`,
+  // Sent on every row by the API, `null` when the console opened it.
+  raisedByUserId: seed.raisedBy?.userId ?? null,
+  raisedByRole: seed.raisedBy?.role ?? null,
   type: seed.type,
   priority: seed.priority,
   status: seed.status,

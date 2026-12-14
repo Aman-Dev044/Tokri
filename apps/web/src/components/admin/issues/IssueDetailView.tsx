@@ -47,7 +47,14 @@ import shared from '../_shared-pages/pages.module.css';
 import { useNow } from '../_shared-pages/useNow';
 import { safeArray, useSourcedOne } from '../_shared-pages/useSourced';
 import styles from './issues.module.css';
-import { AgeCell, IssueStatusChip, PriorityChip, TypeChip } from './severity';
+import {
+  AgeCell,
+  IssueStatusChip,
+  PriorityChip,
+  SourceChip,
+  TypeChip,
+  raisedByLabel,
+} from './severity';
 import {
   ISSUE_PRIORITY_LABEL,
   ISSUE_STATUS_LABEL,
@@ -239,6 +246,7 @@ export function IssueDetailView({ issueId }: { issueId: string }) {
       ]}
       actions={
         <span className={shared.rowWrap}>
+          <SourceChip role={value.raisedByRole} />
           <TypeChip type={value.type} />
           <PriorityChip priority={value.priority} />
           <IssueStatusChip status={value.status} />
@@ -477,19 +485,19 @@ export function IssueDetailView({ issueId }: { issueId: string }) {
                 <Ref
                   label="Order"
                   href={value.orderId == null ? null : `/admin/orders/${value.orderId}`}
-                  text={value.orderNo ?? value.orderId ?? undefined}
+                  text={value.order?.orderNo ?? value.orderNo ?? value.orderId ?? undefined}
                 />
                 <Ref
                   label="Customer"
                   href={
                     value.customerId == null ? null : `/admin/customers/${value.customerId}`
                   }
-                  text={value.customerName ?? value.customerId ?? undefined}
+                  text={value.customer?.name ?? value.customerName ?? value.customerId ?? undefined}
                 />
                 <Ref
                   label="Vendor"
                   href={value.vendorId == null ? null : `/admin/vendors/${value.vendorId}`}
-                  text={value.vendorName ?? value.vendorId ?? undefined}
+                  text={value.vendor?.storeName ?? value.vendorName ?? value.vendorId ?? undefined}
                 />
                 <Ref
                   label="Rider"
@@ -519,6 +527,15 @@ export function IssueDetailView({ issueId }: { issueId: string }) {
 
                   <dt className={shared.dt}>Raised</dt>
                   <dd className={shared.dd}>{formatDate(value.createdAt, 'long')}</dd>
+
+                  {/* App tickets reach the reporter: a reply here is a chat
+                      message in their app plus a notification. */}
+                  <dt className={shared.dt}>Raised from</dt>
+                  <dd className={shared.dd}>
+                    {value.raisedByRole == null || value.raisedByRole === ''
+                      ? 'This console'
+                      : `The app, by the ${raisedByLabel(value.raisedByRole)}`}
+                  </dd>
 
                   <dt className={shared.dt}>Last touched</dt>
                   <dd className={shared.dd}>{formatDate(value.updatedAt, 'long')}</dd>

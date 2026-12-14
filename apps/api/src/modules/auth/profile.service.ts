@@ -73,7 +73,12 @@ export class ProfileService {
 
   async update(userId: string, dto: UpdateProfileDto): Promise<Me> {
     const changesIdentifier = dto.email !== undefined || dto.phoneToken !== undefined;
-    if (dto.name === undefined && !changesIdentifier) {
+    if (
+      dto.name === undefined &&
+      dto.gender === undefined &&
+      dto.language === undefined &&
+      !changesIdentifier
+    ) {
       throw new BadRequestException('Nothing to update');
     }
 
@@ -91,6 +96,8 @@ export class ProfileService {
       await session.withTransaction(async () => {
         const patch: Record<string, unknown> = {};
         if (dto.name !== undefined) patch.name = dto.name;
+        if (dto.gender !== undefined) patch.gender = dto.gender;
+        if (dto.language !== undefined) patch.language = dto.language;
         if (dto.email !== undefined) patch.email = dto.email;
 
         if (phoneClaim) {

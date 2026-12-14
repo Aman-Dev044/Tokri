@@ -779,6 +779,48 @@
   padding: var(--s-3) var(--s-4);
   border-bottom: 1px solid var(--glass-edge);
 }
+/* The inbox tabs: All / Orders / Offers / System, the API's own categories. */
+.shop-notify__tabs {
+  display: flex;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--glass-edge);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.shop-notify__tabs::-webkit-scrollbar {
+  display: none;
+}
+.shop-notify__tab {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--glass-edge);
+  background: none;
+  color: var(--ink-soft);
+  font-family: var(--body);
+  font-size: var(--t-xs);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease),
+    border-color var(--t-micro) var(--ease);
+}
+.shop-notify__tab:hover {
+  background: var(--glass);
+  color: var(--ink);
+}
+.shop-notify__tab[aria-pressed='true'] {
+  background: var(--gold);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.shop-notify__tab:focus-visible {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 2px;
+}
+.shop-notify__list[aria-busy='true'] {
+  opacity: 0.6;
+}
 .shop-notify__empty {
   padding: var(--s-4);
   color: var(--ink-faint);
@@ -2999,6 +3041,25 @@
   animation: tkr-bob 6s var(--ease) infinite;
 }
 
+/* The owner's one-line pitch, under the store name. */
+.shop-front__tagline {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--t-lg);
+  font-weight: 700;
+  line-height: var(--lh-snug);
+  color: var(--gold-ink);
+}
+
+/* Holiday pause: headline, the owner's note, then the reassurance. */
+.shop-front__holiday {
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.shop-front__holiday .shop-notice__body {
+  margin: 0;
+}
+
 .shop-front__facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
@@ -3599,6 +3660,19 @@
   font-size: var(--t-xs);
   line-height: 1.5;
   color: var(--ink-faint);
+}
+/* "Need help with this order?" — the way into a support ticket. */
+.shop-summary__help {
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--glass-edge);
+  font-size: var(--t-sm);
+  font-weight: 650;
+}
+.shop-summary__help a {
+  color: var(--gold-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .shop-summary__addr {
   display: flex;

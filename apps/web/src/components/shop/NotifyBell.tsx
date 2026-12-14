@@ -4,24 +4,38 @@
  * The bell in the shop header. Same data as the admin one — `useNotifications`
  * — styled for this surface: `shop-*` classes, the same popover pattern
  * `ProfileMenu` already uses (a button, a ref, a click-outside listener).
+ *
+ * All / Orders / Offers / System are the API's own inbox tabs
+ * (`?category=`), not a client-side filter over one page — a filter over
+ * the newest twenty would show an empty Offers tab to anyone with a busy
+ * order history. An item that names an order or a ticket in its `data`
+ * opens it; everything else just marks itself read.
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { formatAgo } from '@/lib/shop/format';
 import { useNotifications } from '@/hooks/useNotifications';
+import {
+  NOTIFICATION_TABS,
+  notificationHref,
+  type NotificationCategory,
+} from '@/lib/notifications';
 
 export function NotifyBell() {
+  const router = useRouter();
   const { isAuthenticated } = useAuth();
   const { unreadCount, items, loading, error, fetchList, markRead, markAllRead } =
     useNotifications();
   const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState<NotificationCategory | null>(null);
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    fetchList(1);
-  }, [open, fetchList]);
+    fetchList(1, category);
+  }, [open, category, fetchList]);
 
   useEffect(() => {
     if (!open) return;
@@ -89,6 +103,22 @@ export function NotifyBell() {
             ) : null}
           </div>
 
+          <div className="shop-notify__tabs" role="group" aria-label="Show">
+            {NOTIFICATION_TABS.map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                className="shop-notify__tab"
+                aria-pressed={category === tab.key}
+                onClick={() => {
+                  setCategory(tab.key);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
           {error !== null ? (
             <p className="shop-notify__empty">{error.friendlyMessage}</p>
           ) : loading && items.length === 0 ? (
@@ -96,7 +126,7 @@ export function NotifyBell() {
           ) : items.length === 0 ? (
             <p className="shop-notify__empty">Nothing here yet.</p>
           ) : (
-            <ul className="shop-notify__list">
+            <ul className="shop-notify__list" aria-busy={loading}>
               {items.map((item) => (
                 <li key={item.id}>
                   <button
@@ -105,6 +135,11 @@ export function NotifyBell() {
                     data-unread={item.readAt === null ? 'true' : undefined}
                     onClick={() => {
                       if (item.readAt === null) markRead(item.id);
+                      const href = notificationHref(item);
+                      if (href !== null) {
+                        setOpen(false);
+                        router.push(href);
+                      }
                     }}
                   >
                     <span className="shop-notify__dot" aria-hidden="true" />

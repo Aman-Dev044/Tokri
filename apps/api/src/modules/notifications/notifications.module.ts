@@ -14,7 +14,10 @@ import {
   DeviceToken,
   DeviceTokenSchema,
 } from '../../database/schemas/device-token.schema';
+import { Order, OrderSchema } from '../../database/schemas/order.schema';
+import { Vendor, VendorSchema } from '../../database/schemas/vendor.schema';
 import { RealtimeModule } from '../../realtime/realtime.module';
+import { OrderNotifierService } from './order-notifier.service';
 import { DevicesController } from './devices.controller';
 import { DevicesService } from './devices.service';
 import { NotificationsController } from './notifications.controller';
@@ -55,6 +58,9 @@ import { FcmPushProvider } from './providers/fcm-push.provider';
       // and writes `notificationPrefs`.
       { name: User.name, schema: UserSchema },
       { name: DeviceToken.name, schema: DeviceTokenSchema },
+      // The order notifier watches orders and resolves each store's team.
+      { name: Order.name, schema: OrderSchema },
+      { name: Vendor.name, schema: VendorSchema },
     ]),
   ],
 
@@ -64,11 +70,12 @@ import { FcmPushProvider } from './providers/fcm-push.provider';
     NotificationsService,
     NotificationOutboxSweeperService,
     DevicesService,
+    OrderNotifierService,
     { provide: EMAIL_PROVIDER, useClass: SendGridEmailProvider },
     { provide: SMS_PROVIDER, useClass: Msg91SmsProvider },
     { provide: PUSH_PROVIDER, useClass: FcmPushProvider },
   ],
 
-  exports: [NotificationsService, DevicesService],
+  exports: [NotificationsService, DevicesService, OrderNotifierService],
 })
 export class NotificationsModule {}

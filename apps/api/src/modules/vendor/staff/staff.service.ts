@@ -18,6 +18,8 @@ import { Role, UserStatus } from '../../../common/constants/roles.enum';
 import {
   ALL_PERMISSIONS,
   Permission,
+  PermissionMatrix,
+  permissionMatrix,
   STAFF_PRESETS,
   StaffRole,
   normalisePermissions,
@@ -62,6 +64,12 @@ export interface StoreMe {
   staffRole: StaffRole | null;
   shiftLabel: string | null;
   permissions: Permission[];
+  /**
+   * The same permissions in the CRUD shape the store app gates its tabs
+   * on (`permissionMatrix.orders.view`, …). Derived, read-only: the list
+   * above is what the server enforces.
+   */
+  permissionMatrix: PermissionMatrix;
   store: {
     id: string;
     name: string;
@@ -168,6 +176,7 @@ export class VendorStaffService {
       shiftLabel: user.staffProfile?.shiftLabel ?? null,
       // The SAME resolution the guard used for this request.
       permissions: [...(actor.permissions ?? [])],
+      permissionMatrix: permissionMatrix(actor.permissions ?? []),
       store: {
         id: vendor._id.toString(),
         name: vendor.storeName,

@@ -1,8 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsBoolean,
+  IsDateString,
+  IsEmail,
   IsInt,
   IsLatitude,
   IsLongitude,
@@ -12,11 +14,24 @@ import {
   Matches,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
 /** 24-hour `HH:mm`, the format `Vendor.openingHours` stores. */
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * The value exactly as sent. The global pipe's implicit conversion would
+ * read the string `"false"` as `true` — for the shop shutter that means
+ * "close the store" opening it.
+ */
+const raw = ({ obj, key }: { obj: Record<string, unknown>; key: string }) => obj[key];
+
+/** Present and not null: validate. `null` clears the field. */
+const unlessNull = ValidateIf((_object: object, value: unknown) => value !== null && value !== undefined);
+
+const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 export class StoreAddressDto {
   @ApiProperty({ example: '12 Mandi Road' })
@@ -45,6 +60,54 @@ export class StoreAddressDto {
   @IsString()
   @Matches(/^\d{6}$/, { message: 'pincode must be 6 digits' })
   pincode: string;
+
+  @ApiPropertyOptional({ example: 'Shop 4, Ground floor', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^.{1,120}$/)
+  unit?: string | null;
+
+  @ApiPropertyOptional({ example: 'Shivaji Market', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^.{1,120}$/)
+  building?: string | null;
+
+  @ApiPropertyOptional({ example: 'Opposite the bus depot', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^.{1,120}$/)
+  landmark?: string | null;
+}
+
+/** Every field optional; `null` clears one. */
+export class StoreContactDto {
+  @ApiPropertyOptional({ example: 'Ramesh Sharma', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^.{2,80}$/)
+  ownerName?: string | null;
+
+  @ApiPropertyOptional({ example: '9876543210', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^\d{10}$/, { message: 'phone must be 10 digits' })
+  phone?: string | null;
+
+  @ApiPropertyOptional({ example: 'orders@sharmafresh.in', nullable: true })
+  @unlessNull
+  @IsEmail()
+  email?: string | null;
+
+  @ApiPropertyOptional({
+    example: '9876500000',
+    nullable: true,
+    description: 'Alternate / WhatsApp dispatch number.',
+  })
+  @unlessNull
+  @IsString()
+  @Matches(/^\d{10}$/, { message: 'whatsapp must be 10 digits' })
+  whatsapp?: string | null;
 }
 
 export class StoreLocationDto {
@@ -116,8 +179,51 @@ export class UpdateStoreProfileDto {
 
   @ApiPropertyOptional({ description: 'Locked decision #3 — per-vendor.' })
   @IsOptional()
+  @Transform(raw)
   @IsBoolean()
   codEnabled?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Accept each order automatically once it is placed (COD) or paid (online).',
+  })
+  @IsOptional()
+  @Transform(raw)
+  @IsBoolean()
+  autoAcceptOrders?: boolean;
+
+  @ApiPropertyOptional({ maxLength: 150, nullable: true, example: 'Fresh from the mandi every morning' })
+  @unlessNull
+  @IsString()
+  @Matches(/^.{1,150}$/s, { message: 'tagline must be at most 150 characters' })
+  tagline?: string | null;
+
+  @ApiPropertyOptional({ example: 'Grocery', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^.{2,60}$/)
+  primaryCategory?: string | null;
+
+  @ApiPropertyOptional({ type: StoreContactDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StoreContactDto)
+  contact?: StoreContactDto;
+
+  @ApiPropertyOptional({ example: '27AAPFU0939F1ZV', nullable: true })
+  @unlessNull
+  @IsString()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @Matches(GSTIN, { message: 'gstin must be a valid 15-character GSTIN' })
+  gstin?: string | null;
+
+  @ApiPropertyOptional({ example: '11223344556677', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^\d{14}$/, { message: 'fssaiLicense must be 14 digits' })
+  fssaiLicense?: string | null;
 
   @ApiPropertyOptional({
     description: 'INTEGER PAISE. Platform ceiling is 200000 (Rs 2,000).',
@@ -133,8 +239,27 @@ export class UpdateStoreProfileDto {
 
 export class UpdateStoreStatusDto {
   @ApiProperty({ description: 'Whether the store is accepting orders now.' })
+  @Transform(raw)
   @IsBoolean()
   isOpen: boolean;
+}
+
+export class UpdateStoreVacationDto {
+  @ApiProperty({ description: 'true pauses the store (it closes at once).' })
+  @Transform(raw)
+  @IsBoolean()
+  active: boolean;
+
+  @ApiPropertyOptional({ example: '2026-12-31', nullable: true, description: 'Expected return date.' })
+  @unlessNull
+  @IsDateString()
+  until?: string | null;
+
+  @ApiPropertyOptional({ example: 'Closed for Diwali', nullable: true })
+  @unlessNull
+  @IsString()
+  @Matches(/^.{1,200}$/s)
+  note?: string | null;
 }
 
 export class OpeningHourDto {
@@ -162,4 +287,16 @@ export class UpdateStoreHoursDto {
   @Type(() => OpeningHourDto)
   @ArrayMaxSize(21)
   hours: OpeningHourDto[];
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 120,
+    description: 'Minutes before closing that new orders stop. Left out = unchanged.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(120)
+  closingBufferMins?: number;
 }

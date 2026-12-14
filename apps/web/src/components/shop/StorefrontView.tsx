@@ -9,7 +9,8 @@
  *
  * ── THREE ENDPOINTS, EACH FOR WHAT IT ACTUALLY RETURNS ──────────────────────
  *   GET /stores/:slug            → StoreDetail: address, hours, delivery fee,
- *                                  free-delivery threshold, productCount
+ *                                  free-delivery threshold, productCount,
+ *                                  tagline, and `holiday` while it is paused
  *   GET /stores/:id/categories   → AisleGroup[]: which of the eight aisles this
  *                                  store really stocks. The tabs come from
  *                                  here. They used to come from `store.aisles`,
@@ -42,6 +43,18 @@ import {
 import type { BasketStore } from './BasketProvider';
 import { ErrorNotice, FixtureBanner } from './notices';
 import { ProductCard, ProductCardSkeleton } from './ProductCard';
+
+/** "Closed for holiday until Mon, 22 Dec" — or no date, when the owner gave none. */
+function holidayHeadline(until: string | null): string {
+  const date = until === null ? null : new Date(until);
+  if (date === null || Number.isNaN(date.getTime())) return 'Closed for a holiday break';
+  const day = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+  return `Closed for holiday until ${day}`;
+}
 
 export function StorefrontView({ slug }: { slug: string }) {
   const { setAisle } = useAisle();
@@ -142,6 +155,7 @@ export function StorefrontView({ slug }: { slug: string }) {
           <Link href="/stores">Stores</Link> · {shop.address.city || shop.city || 'Nearby'}
         </p>
         <h1 className="shop-page__title">{shop.storeName}</h1>
+        {shop.tagline !== null ? <p className="shop-front__tagline">{shop.tagline}</p> : null}
         {shop.description !== null ? <p className="lede">{shop.description}</p> : null}
 
         <dl className="shop-front__facts">
@@ -168,7 +182,19 @@ export function StorefrontView({ slug }: { slug: string }) {
           </div>
         </dl>
 
-        {!shop.isOpen ? (
+        {/* A holiday pause says how long, and why, in the owner's words. It
+            replaces the generic closed notice rather than stacking on it. */}
+        {shop.holiday !== null ? (
+          <div className="shop-notice shop-notice--warn shop-front__holiday" role="status">
+            <p className="shop-notice__title">{holidayHeadline(shop.holiday.until)}</p>
+            {shop.holiday.note !== null ? (
+              <p className="shop-notice__body">{shop.holiday.note}</p>
+            ) : null}
+            <p className="shop-notice__body">
+              You can still look around; orders will be declined until it reopens.
+            </p>
+          </div>
+        ) : !shop.isOpen ? (
           <p className="shop-notice shop-notice--warn" role="status">
             This store is closed at the moment. You can still look around; orders will be
             declined until it opens.

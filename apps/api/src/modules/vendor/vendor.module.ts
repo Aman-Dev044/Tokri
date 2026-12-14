@@ -36,7 +36,30 @@ import {
   PosSaleSchema,
 } from '../../database/schemas/pos-sale.schema';
 
+import {
+  AccessRequest,
+  AccessRequestSchema,
+  StaffAlert,
+  StaffAlertSchema,
+  StaffLeave,
+  StaffLeaveSchema,
+  StaffShift,
+  StaffShiftSchema,
+  StoreNotice,
+  StoreNoticeSchema,
+  TeamMessage,
+  TeamMessageSchema,
+  TeamThreadRead,
+  TeamThreadReadSchema,
+} from '../../database/schemas/store-floor.schema';
+import {
+  AuditLog,
+  AuditLogSchema,
+} from '../../database/schemas/audit-log.schema';
+
 import { PasswordService } from '../../common/utils/password.service';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { RealtimeModule } from '../../realtime/realtime.module';
 import { AdminAuditModule } from '../admin/audit/audit.module';
 import { IdempotencyModule } from '../../common/idempotency.module';
 
@@ -60,6 +83,14 @@ import {
 import { VendorStaffService } from './staff/staff.service';
 import { VendorPosController } from './pos/pos.controller';
 import { VendorPosService } from './pos/pos.service';
+import {
+  VendorFloorAccessController,
+  VendorFloorCommsController,
+  VendorFloorPeopleController,
+} from './floor/floor.controller';
+import { FloorPeopleService } from './floor/people.service';
+import { FloorCommsService } from './floor/comms.service';
+import { FloorAccessService } from './floor/access.service';
 
 /**
  * ════════════════════════════════════════════════════════════════════════
@@ -114,7 +145,22 @@ import { VendorPosService } from './pos/pos.service';
       { name: User.name, schema: UserSchema },
       { name: PosSale.name, schema: PosSaleSchema },
       { name: InvoiceCounter.name, schema: InvoiceCounterSchema },
+      // The store floor: attendance, leave, pager, notices, chat, access.
+      { name: StaffShift.name, schema: StaffShiftSchema },
+      { name: StaffLeave.name, schema: StaffLeaveSchema },
+      { name: StaffAlert.name, schema: StaffAlertSchema },
+      { name: StoreNotice.name, schema: StoreNoticeSchema },
+      { name: TeamMessage.name, schema: TeamMessageSchema },
+      { name: TeamThreadRead.name, schema: TeamThreadReadSchema },
+      { name: AccessRequest.name, schema: AccessRequestSchema },
+      // Read-only here: work analytics count the store's own audit trail.
+      { name: AuditLog.name, schema: AuditLogSchema },
     ]),
+
+    // Floor alerts, leave and access decisions notify people; floor chat
+    // pushes over the socket.
+    NotificationsModule,
+    RealtimeModule,
 
     // Counter sales REQUIRE an Idempotency-Key: a double-tapped Charge
     // button must not sell the basket twice.
@@ -137,6 +183,9 @@ import { VendorPosService } from './pos/pos.service';
     VendorMeController,
     VendorStaffController,
     VendorPosController,
+    VendorFloorPeopleController,
+    VendorFloorCommsController,
+    VendorFloorAccessController,
   ],
 
   providers: [
@@ -149,6 +198,9 @@ import { VendorPosService } from './pos/pos.service';
     VendorEarningsService,
     VendorStaffService,
     VendorPosService,
+    FloorPeopleService,
+    FloorCommsService,
+    FloorAccessService,
     // Rider onboarding hashes a password with argon2id + the environment
     // pepper. Reused, never reimplemented.
     PasswordService,

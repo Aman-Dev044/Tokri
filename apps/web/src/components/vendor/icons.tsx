@@ -260,3 +260,66 @@ export const IconTrash = (props: IconProps) => (
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
   </Glyph>
 );
+
+/* ── the store floor and help ────────────────────────────────────── */
+
+export const IconClock = (props: IconProps) => (
+  <Glyph {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Glyph>
+);
+
+export const IconCalendar = (props: IconProps) => (
+  <Glyph {...props}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4M8 14h3" />
+  </Glyph>
+);
+
+export const IconNotice = (props: IconProps) => (
+  <Glyph {...props}>
+    <path d="M5 4h14v12.5L14.5 21H5V4Z" />
+    <path d="M14.5 21v-4.5H19M8.5 8.5h7M8.5 12h7M8.5 15.5h3" />
+  </Glyph>
+);
+
+export const IconChat = (props: IconProps) => (
+  <Glyph {...props}>
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5v-8Z" />
+    <path d="M8.5 8.5h7M8.5 11.5h4.5" />
+  </Glyph>
+);
+
+export const IconHelp = (props: IconProps) => (
+  <Glyph {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" />
+  </Glyph>
+);
+
+export const IconBell = (props: IconProps) => (
+  <Glyph {...props}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2Z" />
+    <path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Glyph>
+);
+
+export const IconHeart = (props: IconProps) => (
+  <Glyph {...props}>
+    <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" />
+  </Glyph>
+);
+
+export const IconSend = (props: IconProps) => (
+  <Glyph {...props}>
+    <path d="M4 12 20 4l-4.5 16-3.5-6.5L4 12Z" />
+    <path d="m12 13.5 3.5-4" />
+  </Glyph>
+);
+
+export const IconPin = (props: IconProps) => (
+  <Glyph {...props}>
+    <path d="M9 3.5h6l-1 5 3.5 3.5h-11L10 8.5l-1-5ZM12 12v8.5" />
+  </Glyph>
+);

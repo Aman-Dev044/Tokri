@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-09T06:33:00.489Z",
+  "generatedAt": "2026-12-14T05:08:25.383Z",
   "baseUrl": "http://49.13.70.253:9988/api/v1",
-  "endpointCount": 214,
+  "endpointCount": 257,
   "logins": [
     {
       "label": "Super Admin",
@@ -802,6 +802,43 @@
           ]
         },
         {
+          "name": "support",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/support/faqs",
+              "summary": "Help-centre questions and answers",
+              "description": "Public. `?audience=customer|delivery|vendor` returns that app’s questions plus the shared ones; `?q=` searches question and answer text.",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "audience",
+                  "type": "customer | delivery | vendor",
+                  "required": false,
+                  "example": "customer",
+                  "description": "Only the questions for this app (plus the shared ones)."
+                },
+                {
+                  "name": "q",
+                  "type": "string",
+                  "required": false,
+                  "example": "",
+                  "description": "Matches question or answer text."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
+        {
           "name": "webhooks",
           "endpoints": [
             {
@@ -1187,6 +1224,90 @@
               ],
               "body": null,
               "addedAt": null
+            },
+            {
+              "method": "PATCH",
+              "path": "/cart",
+              "summary": "Set a line by product id — same as PATCH /cart/items/:productId",
+              "description": "Body-addressed alias kept for the mobile apps. `qty: 0` removes the line.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "404"
+              ],
+              "body": {
+                "example": {
+                  "productId": "",
+                  "qty": 0
+                },
+                "fields": [
+                  {
+                    "name": "productId",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "qty",
+                    "type": "number",
+                    "required": true,
+                    "description": "0 removes the line."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/cart",
+              "summary": "Add to the basket — same as POST /cart/items",
+              "description": "Body-addressed alias kept for the mobile apps. Identical behaviour.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201"
+              ],
+              "body": {
+                "example": {
+                  "vendorId": "",
+                  "productId": "",
+                  "qty": 1
+                },
+                "fields": [
+                  {
+                    "name": "vendorId",
+                    "type": "string",
+                    "required": true,
+                    "description": "The store this product belongs to."
+                  },
+                  {
+                    "name": "productId",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "qty",
+                    "type": "number",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
             },
             {
               "method": "POST",
@@ -1837,6 +1958,33 @@
           "name": "wishlist",
           "endpoints": [
             {
+              "method": "DELETE",
+              "path": "/wishlist",
+              "summary": "Unsave a product — same as DELETE /wishlist/:productId",
+              "description": "The product goes in `?productId=` (many HTTP clients drop a DELETE body). It is required: this never clears the whole list.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "productId",
+                  "type": "string",
+                  "required": true,
+                  "example": "",
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
               "method": "GET",
               "path": "/wishlist",
               "summary": "Every saved product, newest first, with live data",
@@ -1854,6 +2002,39 @@
               ],
               "body": null,
               "addedAt": "2026-11-04"
+            },
+            {
+              "method": "POST",
+              "path": "/wishlist",
+              "summary": "Save a product — same as POST /wishlist/:productId",
+              "description": "Body-addressed alias kept for the mobile apps. Identical behaviour.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "404",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "productId": ""
+                },
+                "fields": [
+                  {
+                    "name": "productId",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
             },
             {
               "method": "DELETE",
@@ -1914,6 +2095,447 @@
       "title": "Vendor",
       "note": "Token with role `vendor`. Also scoped to the caller's own shop by `VendorScopeGuard` — a vendor cannot reach another vendor's data by changing an id.",
       "groups": [
+        {
+          "name": "access-requests",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/access-requests",
+              "summary": "Access requests",
+              "description": "`?scope=mine` (default) or `?scope=all` (needs staff.manage).",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "scope",
+                  "type": "mine | all",
+                  "required": false,
+                  "example": "mine",
+                  "description": ""
+                },
+                {
+                  "name": "status",
+                  "type": "pending | approved | rejected",
+                  "required": false,
+                  "example": "pending",
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/access-requests",
+              "summary": "Request access elevation",
+              "description": "Employees only. Permissions you already hold are dropped; at most 3 pending.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "permissions": [
+                    "orders.view"
+                  ],
+                  "reason": ""
+                },
+                "fields": [
+                  {
+                    "name": "permissions",
+                    "type": "array",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "PATCH",
+              "path": "/vendor/access-requests/{id}/approve",
+              "summary": "Grant a request",
+              "description": "Moves the employee to CUSTOM with the extra permissions — through the same rules as editing them: you cannot grant what you do not hold.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "note": ""
+                },
+                "fields": [
+                  {
+                    "name": "note",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "PATCH",
+              "path": "/vendor/access-requests/{id}/reject",
+              "summary": "Decline a request",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "note": ""
+                },
+                "fields": [
+                  {
+                    "name": "note",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
+        {
+          "name": "activity",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/activity/me",
+              "summary": "Your work on a day: orders, billing, restock",
+              "description": "Counted from the audit trail every store action writes. `?date=YYYY-MM-DD`.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "date",
+                  "type": "string",
+                  "required": false,
+                  "example": "2026-12-14",
+                  "description": "Defaults to today (IST)."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
+        {
+          "name": "alerts",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/alerts",
+              "summary": "Floor Summons & Alert Log",
+              "description": "Newest first. Kept 30 days.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/alerts/{id}/respond",
+              "summary": "Answer a summon: on my way, silence or dismiss",
+              "description": "`on_my_way` notifies whoever sent it.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404"
+              ],
+              "body": {
+                "example": {
+                  "response": "on_my_way"
+                },
+                "fields": [
+                  {
+                    "name": "response",
+                    "type": "on_my_way | silenced | dismissed",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "GET",
+              "path": "/vendor/alerts/active",
+              "summary": "Summons still ringing for you",
+              "description": "Unanswered summons from the last 10 minutes — the heads-up banner.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
+        {
+          "name": "attendance",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/attendance",
+              "summary": "Who worked on a day, and who was on leave",
+              "description": "`?date=YYYY-MM-DD`, IST.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "date",
+                  "type": "string",
+                  "required": false,
+                  "example": "2026-12-14",
+                  "description": "Defaults to today (IST)."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "GET",
+              "path": "/vendor/attendance/me",
+              "summary": "Your attendance for a month",
+              "description": "The live shift (if any), monthly statistics and a day-by-day timeline. `?month=YYYY-MM`.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "month",
+                  "type": "string",
+                  "required": false,
+                  "example": "2026-12",
+                  "description": "Defaults to this month (IST)."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/attendance/punch-in",
+              "summary": "Punch in and begin your shift",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403",
+                "409"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/attendance/punch-out",
+              "summary": "Punch out and end your shift",
+              "description": "Optional `report` is the end-of-shift activity note.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "report": ""
+                },
+                "fields": [
+                  {
+                    "name": "report",
+                    "type": "string",
+                    "required": false,
+                    "description": "End-of-shift activity note (\"Export & Submit Shift Activity Report\")."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
         {
           "name": "categories",
           "endpoints": [
@@ -2110,6 +2732,182 @@
                 ]
               },
               "addedAt": null
+            }
+          ]
+        },
+        {
+          "name": "chat",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/chat/dm/{userId}/messages",
+              "summary": "Direct messages with one colleague",
+              "description": "`userId` must be the owner or an active employee of this store.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "userId",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "name": "before",
+                  "type": "string",
+                  "required": false,
+                  "example": "",
+                  "description": "ISO time; returns messages older than this (paging back)."
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 50,
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/chat/dm/{userId}/messages",
+              "summary": "Send a direct message to a colleague",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "userId",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403",
+                "404"
+              ],
+              "body": {
+                "example": {
+                  "body": ""
+                },
+                "fields": [
+                  {
+                    "name": "body",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "GET",
+              "path": "/vendor/chat/store/messages",
+              "summary": "Store channel messages, oldest → newest",
+              "description": "`?before=<ISO>` pages back. Reading the latest page marks the thread read.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "before",
+                  "type": "string",
+                  "required": false,
+                  "example": "",
+                  "description": "ISO time; returns messages older than this (paging back)."
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 50,
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/chat/store/messages",
+              "summary": "Post to the store channel",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "body": ""
+                },
+                "fields": [
+                  {
+                    "name": "body",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "GET",
+              "path": "/vendor/chat/threads",
+              "summary": "Your floor-chat threads",
+              "description": "The store channel (`thread: \"store\"`) plus every direct thread you are in, newest activity first, with unread counts. New messages also arrive as `team.message` on the socket.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
             }
           ]
         },
@@ -2851,6 +3649,234 @@
           ]
         },
         {
+          "name": "leaves",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/leaves",
+              "summary": "Leave requests",
+              "description": "`?scope=mine` (default) or `?scope=all` (needs staff.manage); `?status=` filters.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "scope",
+                  "type": "mine | all",
+                  "required": false,
+                  "example": "mine",
+                  "description": "`all` (every employee’s) needs `staff.manage`."
+                },
+                {
+                  "name": "status",
+                  "type": "pending | approved | rejected | cancelled",
+                  "required": false,
+                  "example": "pending",
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/leaves",
+              "summary": "Apply for leave",
+              "description": "Employees only. Overlapping pending/approved leave is a 409. Managers are notified.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "category": "casual",
+                  "from": "2026-12-20",
+                  "to": "2026-12-21",
+                  "halfDay": false,
+                  "reason": ""
+                },
+                "fields": [
+                  {
+                    "name": "category",
+                    "type": "casual | sick | earned | unpaid | other",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "from",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "to",
+                    "type": "string",
+                    "required": true,
+                    "description": "Inclusive. Same as `from` for one day."
+                  },
+                  {
+                    "name": "halfDay",
+                    "type": "boolean",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "PATCH",
+              "path": "/vendor/leaves/{id}/approve",
+              "summary": "Confirm a leave request",
+              "description": "Nobody decides their own leave.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404"
+              ],
+              "body": {
+                "example": {
+                  "note": ""
+                },
+                "fields": [
+                  {
+                    "name": "note",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/leaves/{id}/cancel",
+              "summary": "Withdraw your own pending leave request",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "PATCH",
+              "path": "/vendor/leaves/{id}/reject",
+              "summary": "Reject a leave request",
+              "description": "`reason` is required and shown to the employee.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404"
+              ],
+              "body": {
+                "example": {
+                  "reason": ""
+                },
+                "fields": [
+                  {
+                    "name": "reason",
+                    "type": "string",
+                    "required": true,
+                    "description": "Required — shown to the employee."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
+        {
           "name": "me",
           "endpoints": [
             {
@@ -2873,6 +3899,201 @@
               ],
               "body": null,
               "addedAt": "2026-11-04"
+            }
+          ]
+        },
+        {
+          "name": "notices",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/notices",
+              "summary": "Notice board or SOPs",
+              "description": "`?kind=notice` (default) or `?kind=sop`. Until the store writes its own SOPs, five built-in ones are returned with `builtIn: true`.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "kind",
+                  "type": "notice | sop",
+                  "required": false,
+                  "example": "notice",
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/notices",
+              "summary": "Post a notice or an SOP",
+              "description": "A new notice notifies every employee.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "kind": "notice",
+                  "title": "",
+                  "body": "",
+                  "pinned": false
+                },
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": "notice | sop",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "body",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "pinned",
+                    "type": "boolean",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "DELETE",
+              "path": "/vendor/notices/{id}",
+              "summary": "Delete a notice / SOP",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "PATCH",
+              "path": "/vendor/notices/{id}",
+              "summary": "Edit or pin a notice / SOP",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404"
+              ],
+              "body": {
+                "example": {
+                  "title": "",
+                  "body": "",
+                  "pinned": true
+                },
+                "fields": [
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "body",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "pinned",
+                    "type": "boolean",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/notices/{id}/like",
+              "summary": "Like or unlike a notice (toggle)",
+              "description": "",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
             }
           ]
         },
@@ -3947,7 +5168,10 @@
                     "line2": "",
                     "city": "Pune",
                     "state": "Maharashtra",
-                    "pincode": "411001"
+                    "pincode": "411001",
+                    "unit": "Shop 4, Ground floor",
+                    "building": "Shivaji Market",
+                    "landmark": "Opposite the bus depot"
                   },
                   "location": {
                     "lat": 18.5204,
@@ -3955,6 +5179,17 @@
                   },
                   "serviceRadiusKm": 5,
                   "codEnabled": true,
+                  "autoAcceptOrders": true,
+                  "tagline": "Fresh from the mandi every morning",
+                  "primaryCategory": "Grocery",
+                  "contact": {
+                    "ownerName": "Ramesh Sharma",
+                    "phone": "9876543210",
+                    "email": "orders@sharmafresh.in",
+                    "whatsapp": "9876500000"
+                  },
+                  "gstin": "27AAPFU0939F1ZV",
+                  "fssaiLicense": "11223344556677",
                   "codMaxAmount": 0
                 },
                 "fields": [
@@ -4005,6 +5240,42 @@
                     "type": "boolean",
                     "required": false,
                     "description": "Locked decision #3 — per-vendor."
+                  },
+                  {
+                    "name": "autoAcceptOrders",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Accept each order automatically once it is placed (COD) or paid (online)."
+                  },
+                  {
+                    "name": "tagline",
+                    "type": "object",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "primaryCategory",
+                    "type": "object",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "contact",
+                    "type": "StoreContactDto",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "gstin",
+                    "type": "object",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "fssaiLicense",
+                    "type": "object",
+                    "required": false,
+                    "description": ""
                   },
                   {
                     "name": "codMaxAmount",
@@ -4536,6 +5807,52 @@
               "addedAt": "2026-11-04"
             },
             {
+              "method": "POST",
+              "path": "/vendor/staff/{id}/summon",
+              "summary": "Page an employee to the cabin (20-second ring)",
+              "description": "Sends a `staff_summon` notification (push + in-app). The app rings for `data.ringSeconds` and shows \"I’m On My Way\" / \"Silence\".",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403",
+                "404"
+              ],
+              "body": {
+                "example": {
+                  "message": "Please come to the cabin",
+                  "location": "Cabin"
+                },
+                "fields": [
+                  {
+                    "name": "message",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "location",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
               "method": "GET",
               "path": "/vendor/staff/roles",
               "summary": "The permission catalogue, the presets, and what you may grant",
@@ -4588,7 +5905,8 @@
                       "open": "07:30",
                       "close": "22:00"
                     }
-                  ]
+                  ],
+                  "closingBufferMins": 0
                 },
                 "fields": [
                   {
@@ -4596,6 +5914,12 @@
                     "type": "array",
                     "required": true,
                     "description": ""
+                  },
+                  {
+                    "name": "closingBufferMins",
+                    "type": "number",
+                    "required": false,
+                    "description": "Minutes before closing that new orders stop. Left out = unchanged."
                   }
                 ]
               },
@@ -4634,6 +5958,157 @@
                 ]
               },
               "addedAt": null
+            },
+            {
+              "method": "PUT",
+              "path": "/vendor/store/vacation",
+              "summary": "Start or end a holiday pause",
+              "description": "Starting a pause closes the store at once, and the shutter toggle refuses to open it until the pause ends. Ending the pause leaves the store closed — open it with PATCH /vendor/store/status.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "active": true,
+                  "until": "2026-12-31",
+                  "note": "Closed for Diwali"
+                },
+                "fields": [
+                  {
+                    "name": "active",
+                    "type": "boolean",
+                    "required": true,
+                    "description": "true pauses the store (it closes at once)."
+                  },
+                  {
+                    "name": "until",
+                    "type": "object",
+                    "required": false,
+                    "description": "Expected return date."
+                  },
+                  {
+                    "name": "note",
+                    "type": "object",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
+        {
+          "name": "team",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/vendor/team/analytics",
+              "summary": "Every employee’s work on a day",
+              "description": "Minutes worked plus orders / billing / restock actions, per person. `?date=YYYY-MM-DD`.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "date",
+                  "type": "string",
+                  "required": false,
+                  "example": "2026-12-14",
+                  "description": "Defaults to today (IST)."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "GET",
+              "path": "/vendor/team/directory",
+              "summary": "Everyone in this store — owner and active staff",
+              "description": "For the chat list, Call Owner and the summon picker. `onShift` = punched in now.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/team/notify",
+              "summary": "Quick cabin notification to some or all employees",
+              "description": "No ring. Leave `staffIds` out to send to every active employee.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "message": "",
+                  "location": "Billing counter",
+                  "staffIds": [
+                    ""
+                  ]
+                },
+                "fields": [
+                  {
+                    "name": "message",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "location",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "staffIds",
+                    "type": "array",
+                    "required": false,
+                    "description": "Staff user ids. Leave out to send to every active employee."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
             }
           ]
         }
@@ -8304,6 +9779,68 @@
           ]
         },
         {
+          "name": "support",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/admin/support/faqs",
+              "summary": "Every help-centre question, for every app",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "PUT",
+              "path": "/admin/support/faqs",
+              "summary": "Replace the help-centre questions",
+              "description": "A full replacement, in display order. Until the first save the built-in set is served.",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "faqs": [
+                    {
+                      "category": "orders",
+                      "question": "",
+                      "answer": "",
+                      "audience": "all"
+                    }
+                  ]
+                },
+                "fields": [
+                  {
+                    "name": "faqs",
+                    "type": "array",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            }
+          ]
+        },
+        {
           "name": "users",
           "endpoints": [
             {
@@ -9657,6 +11194,8 @@
               "body": {
                 "example": {
                   "name": "Aman Sharma",
+                  "gender": "male",
+                  "language": "en",
                   "email": "aman@example.com",
                   "phoneToken": "",
                   "currentPassword": ""
@@ -9665,6 +11204,18 @@
                   {
                     "name": "name",
                     "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "gender",
+                    "type": "male | female | other | prefer_not_to_say",
+                    "required": false,
+                    "description": "`null` clears it."
+                  },
+                  {
+                    "name": "language",
+                    "type": "en | hi | pa",
                     "required": false,
                     "description": ""
                   },
@@ -9819,6 +11370,13 @@
                   "required": false,
                   "example": true,
                   "description": "`true` returns only notifications not yet read."
+                },
+                {
+                  "name": "category",
+                  "type": "orders | offers | system",
+                  "required": false,
+                  "example": "orders",
+                  "description": "The inbox tab. Leave out for All."
                 }
               ],
               "headers": [],
@@ -9981,6 +11539,167 @@
               ],
               "body": null,
               "addedAt": null
+            }
+          ]
+        },
+        {
+          "name": "support",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/support/tickets",
+              "summary": "Your support tickets, newest activity first",
+              "description": "`?state=open|closed` filters. `awaitingYou` is true when support replied last.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "state",
+                  "type": "open | closed",
+                  "required": false,
+                  "example": "open",
+                  "description": "`open` = open or in progress; `closed` = resolved or closed."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/support/tickets",
+              "summary": "Open a support ticket (start a live chat)",
+              "description": "`message` is the first chat message. With `orderId`, the order must be yours (as its customer, store or rider) — anyone else’s is a 404. At most 10 open tickets.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "type": "other",
+                  "subject": "Where is my order?",
+                  "message": "It said 20 minutes an hour ago.",
+                  "orderId": ""
+                },
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "delivery_failed | missing_item | damaged | late | payment | refund_request",
+                    "required": false,
+                    "description": "What it is about. The quick replies map as: \"Where is my order?\" → `late`, \"Payment issue\" → `payment`, \"Refund status\" → `refund_request`, \"Change address\" → `other`."
+                  },
+                  {
+                    "name": "subject",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "message",
+                    "type": "string",
+                    "required": true,
+                    "description": "The first message."
+                  },
+                  {
+                    "name": "orderId",
+                    "type": "string",
+                    "required": false,
+                    "description": "An order of yours this is about."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "GET",
+              "path": "/support/tickets/{id}",
+              "summary": "One of your tickets, with the whole conversation",
+              "description": "",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
+            {
+              "method": "POST",
+              "path": "/support/tickets/{id}/messages",
+              "summary": "Send a chat message on your ticket",
+              "description": "Replying on a resolved ticket reopens it. A closed ticket is a 409.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "404",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "body": ""
+                },
+                "fields": [
+                  {
+                    "name": "body",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-14"
             }
           ]
         }

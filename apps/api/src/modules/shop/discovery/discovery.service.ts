@@ -62,7 +62,12 @@ export interface StoreDetail extends StoreRow {
     city: string;
     state: string;
     pincode: string;
+    landmark: string | null;
   };
+  tagline: string | null;
+  primaryCategory: string | null;
+  /** Set while the store is on a holiday pause. */
+  holiday: { until: string | null; note: string | null } | null;
   openingHours: { day: number; open: string; close: string }[];
   /** INTEGER PAISE. */
   codMaxAmount: number;
@@ -168,6 +173,9 @@ interface VendorLean {
   codEnabled: boolean;
   codMaxAmount: number;
   openingHours: { day: number; open: string; close: string }[];
+  tagline?: string | null;
+  primaryCategory?: string | null;
+  vacation?: { active?: boolean; until?: Date | null; note?: string | null } | null;
 }
 
 type VendorNear = VendorLean & { distanceMetres: number };
@@ -979,7 +987,16 @@ export class DiscoveryService {
         city: vendor.address.city,
         state: vendor.address.state,
         pincode: vendor.address.pincode,
+        landmark: (vendor.address as { landmark?: string | null }).landmark ?? null,
       },
+      tagline: vendor.tagline ?? null,
+      primaryCategory: vendor.primaryCategory ?? null,
+      holiday: vendor.vacation?.active
+        ? {
+            until: vendor.vacation.until ? new Date(vendor.vacation.until).toISOString() : null,
+            note: vendor.vacation.note ?? null,
+          }
+        : null,
       openingHours: vendor.openingHours ?? [],
       codMaxAmount: vendor.codMaxAmount,
       deliveryFee: settings.deliveryFeePaise,

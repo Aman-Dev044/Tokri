@@ -55,6 +55,7 @@ import {
   StoreRef,
   toOrderDetail,
 } from '../orders/order-view';
+import { OrderAutoAcceptService } from '../orders/auto-accept.service';
 import { OrderNumberService } from './order-number.service';
 import { PlaceOrderDto, ValidateCheckoutDto } from './dto';
 
@@ -213,6 +214,7 @@ export class CheckoutService {
     private readonly passwords: PasswordService,
     @Inject(PAYMENT_PROVIDER)
     private readonly payments: PaymentProvider,
+    private readonly autoAccept: OrderAutoAcceptService,
   ) {}
 
   // ── Preview ───────────────────────────────────────────────────────────
@@ -425,6 +427,15 @@ export class CheckoutService {
       dto.paymentMethod === PaymentMethod.ONLINE
         ? await this.createGatewayOrder(order)
         : null;
+
+    // COD is real the moment it commits; online waits for the payment
+    // (see PaymentsService.confirmPaidOrder).
+    if (
+      dto.paymentMethod === PaymentMethod.COD &&
+      (await this.autoAccept.run(order._id, order.vendorId))
+    ) {
+      order.status = OrderStatus.ACCEPTED;
+    }
 
     return {
       order: toOrderDetail(order, store as StoreRef | null),

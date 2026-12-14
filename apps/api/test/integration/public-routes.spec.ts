@@ -190,6 +190,11 @@ const EXPECTED_PUBLIC_ROUTES: readonly string[] = [
   // COD ceiling, maintenance mode and ops thresholds are never in it.
   // `public-settings.spec.ts` asserts the exact key set.
   'GET /settings/public',
+  // The help-centre questions and answers an admin writes for the apps.
+  // The same list for every caller, read-only, no personal data — the
+  // Help screen has to work before sign-in ("I cannot log in" is a help
+  // question). Tickets themselves (`/support/tickets`) need a token.
+  'GET /support/faqs',
 ];
 
 interface RouteInfo {

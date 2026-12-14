@@ -22,9 +22,9 @@
  * reach it — and the governance sections are appended, badged, for the one
  * role that owns them.
  *
- *   ADMIN       13 destinations, ops queues at the top
- *   SUPER_ADMIN the same 13, plus Payments, Settlements, Reports, Team,
- *               Settings — 18 in total
+ *   ADMIN       14 destinations, ops queues at the top
+ *   SUPER_ADMIN the same 14, plus Payments, Settlements, Reports, Team,
+ *               Settings — 19 in total
  *
  * ── THE HREFS ARE A CONTRACT ────────────────────────────────────────────────
  * Each one is a folder under `app/admin/`. Changing a path here without moving
@@ -51,6 +51,7 @@ export type NavIconKey =
   | 'coupons'
   | 'reports'
   | 'audit'
+  | 'faqs'
   | 'team'
   | 'settings';
 
@@ -172,6 +173,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Platform',
     items: [
       { href: '/admin/audit', label: 'Audit log', icon: 'audit', hint: 'Every mutation, with before and after' },
+      {
+        // Support content, not governance: the same plain ADMIN who answers
+        // tickets keeps the answers current. `/admin/support/faqs` is ADMIN.
+        href: '/admin/help-centre',
+        label: 'Help centre',
+        icon: 'faqs',
+        hint: 'The questions and answers every app shows',
+      },
       {
         href: '/admin/team',
         label: 'Team',

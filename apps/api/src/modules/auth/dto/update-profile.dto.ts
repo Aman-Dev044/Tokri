@@ -2,12 +2,15 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
 } from 'class-validator';
+
+import { AppLanguage, Gender } from '../../../database/schemas/user.schema';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -36,6 +39,17 @@ export class UpdateProfileDto {
   @IsString()
   @Matches(/^.{2,80}$/, { message: 'name must be 2-80 characters' })
   name?: string;
+
+  @ApiPropertyOptional({ enum: Gender, nullable: true, description: '`null` clears it.' })
+  @IsOptional()
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => obj[key])
+  @IsEnum(Gender)
+  gender?: Gender | null;
+
+  @ApiPropertyOptional({ enum: AppLanguage })
+  @IsOptional()
+  @IsEnum(AppLanguage)
+  language?: AppLanguage;
 
   @ApiPropertyOptional({ example: 'aman@example.com', description: 'Needs currentPassword.' })
   @IsOptional()

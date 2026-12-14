@@ -29,6 +29,7 @@ import {
   UpdateStoreHoursDto,
   UpdateStoreProfileDto,
   UpdateStoreStatusDto,
+  UpdateStoreVacationDto,
 } from './dto';
 
 /**
@@ -94,6 +95,23 @@ export class VendorStoreController {
     @CurrentUser() actor: JwtUser,
   ): Promise<StoreStatus> {
     return this.store.setOpen(scope, dto, actor);
+  }
+
+  @RequirePermission(Permission.STORE_MANAGE)
+  @Put('store/vacation')
+  @ApiOperation({
+    summary: 'Start or end a holiday pause',
+    description:
+      'Starting a pause closes the store at once, and the shutter toggle ' +
+      'refuses to open it until the pause ends. Ending the pause leaves ' +
+      'the store closed — open it with PATCH /vendor/store/status.',
+  })
+  setVacation(
+    @VendorScope() scope: string,
+    @Body() dto: UpdateStoreVacationDto,
+    @CurrentUser() actor: JwtUser,
+  ): Promise<StoreProfile> {
+    return this.store.setVacation(scope, dto, actor);
   }
 
   @RequirePermission(Permission.STORE_MANAGE)

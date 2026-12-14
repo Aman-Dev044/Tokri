@@ -4,20 +4,36 @@
  * Store settings — the screen a vendor touches twice a year, which is exactly
  * why it has to be forgiving.
  *
- * ── ★ TWO ENDPOINTS, NOT ONE ────────────────────────────────────────────────
- * The profile and the opening hours are separate writes, because the API keeps
- * them separate:
+ * ── ★ THREE ENDPOINTS, NOT ONE ──────────────────────────────────────────────
+ * The profile, the opening hours and the holiday pause are separate writes,
+ * because the API keeps them separate:
  *
- *     PUT /vendor/profile      → UpdateStoreProfileDto
- *     PUT /vendor/store/hours  → UpdateStoreHoursDto  ({ hours: [...] })
+ *     PUT /vendor/profile        → UpdateStoreProfileDto
+ *     PUT /vendor/store/hours    → UpdateStoreHoursDto  ({ hours, closingBufferMins? })
+ *     PUT /vendor/store/vacation → UpdateStoreVacationDto ({ active, until?, note? })
  *
- * `UpdateStoreProfileDto` does NOT accept `openingHours`, and with
- * `forbidNonWhitelisted: true` sending it is a 400 that rejects the WHOLE
- * save — address, radius and COD cap included. This screen used to post one
- * combined body and could therefore never save anything at all.
+ * `UpdateStoreProfileDto` does NOT accept `openingHours`, `closingBufferMins`
+ * or `vacation`, and with `forbidNonWhitelisted: true` sending one is a 400
+ * that rejects the WHOLE save. The profile reply carries all three read-only.
  *
  * Hours are a full REPLACEMENT, not a merge: partial hour updates are how a
- * store ends up advertising two overlapping Tuesday windows.
+ * store ends up advertising two overlapping Tuesday windows. The closing
+ * buffer rides along on the same call only when it changed.
+ *
+ * ── ★ ONLY WHAT CHANGED IS SENT ─────────────────────────────────────────────
+ * The profile body is built from the diff, field by field. Two shapes on the
+ * wire matter here:
+ *
+ *   · `address` is a REPLACEMENT on the server — every line, the extras
+ *     (unit, building, landmark) included, is rewritten from the body. So when
+ *     any address field changes the whole address goes, and a blank extra is
+ *     sent as `null`.
+ *   · `contact` is a MERGE — a key left out keeps its value, `null` clears it.
+ *     So only the changed keys go.
+ *
+ * Nullable text (tagline, category, GSTIN, FSSAI, contact) is sent as `null`
+ * when emptied: the validators take 1+ characters or null, and an empty string
+ * is a 400.
  *
  * ── ★ DIRTY-STATE TRACKING ──────────────────────────────────────────────────
  * Nothing saves as you type. The form holds a draft, compares it field by field
@@ -35,6 +51,10 @@
  * `beforeunload` is wired to the same dirty flag, so closing the tab mid-edit
  * asks first.
  *
+ * The holiday pause is NOT part of the draft. It is an action — it closes the
+ * shop the moment it is set — and it is locked while the draft is dirty,
+ * because its reply re-seeds the form and would throw the unsaved edits away.
+ *
  * ── WHAT IS READ-ONLY, AND WHY IT IS SHOWN ANYWAY ───────────────────────────
  * Commission and approval status are set by the platform, not the shop. They
  * are on screen because a vendor who cannot see their commission rate cannot
@@ -49,25 +69,66 @@
 import { useEffect, useMemo, useState } from 'react';
 import { APP_NAME } from '@/config/brand';
 import { useVendorMutation, useVendorQuery } from '@/hooks';
+import { istDay } from '@/lib/vendor/floor';
 import type {
   OpeningHour,
+  VendorContact,
   VendorHoursUpdate,
   VendorProfile,
   VendorProfileUpdate,
+  VendorVacationUpdate,
 } from '@/lib/vendor/types';
+import { formatDate } from '../format';
 import { ConfirmDialog } from '../overlay';
 import { VenPage, VenSection } from '../Page';
-import { Btn, EndpointError, Field, Money, RupeeInput, SkelChart, WriteFailure } from '../primitives';
+import {
+  Btn,
+  EndpointError,
+  Field,
+  Money,
+  Pill,
+  RupeeInput,
+  SkelChart,
+  WriteFailure,
+} from '../primitives';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const TAGLINE_MAX = 150;
+
+/** Suggestions only — the field is free text (2–60 characters). */
+const CATEGORY_SUGGESTIONS = [
+  'Grocery',
+  'Fruits & vegetables',
+  'Dairy & bakery',
+  'Meat & fish',
+  'Pharmacy',
+  'General store',
+  'Sweets & snacks',
+];
+
+/** The same pattern `UpdateStoreProfileDto` checks, after upper-casing. */
+const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const TEN_DIGITS = /^\d{10}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type ContactKey = keyof VendorContact;
 
 /** Exactly the editable slice of the profile, with hours alongside it. */
 interface Draft {
   storeName: string;
+  tagline: string;
   description: string;
+  primaryCategory: string;
+  gstin: string;
+  fssaiLicense: string;
+  contact: Record<ContactKey, string>;
   address: {
     line1: string;
     line2: string;
+    unit: string;
+    building: string;
+    landmark: string;
     city: string;
     state: string;
     pincode: string;
@@ -76,20 +137,35 @@ interface Draft {
   serviceRadiusKm: number;
   codEnabled: boolean;
   codMaxAmount: number;
+  autoAcceptOrders: boolean;
   /** Written through `PUT /vendor/store/hours`, never through the profile. */
   openingHours: OpeningHour[];
+  /** Same endpoint as the hours. */
+  closingBufferMins: number;
 }
 
 function toDraft(profile: VendorProfile): Draft {
   return {
     storeName: profile.storeName,
-    // `description` and `line2` are nullable on the wire and must be strings
-    // in a controlled input — React logs a warning and drops the caret the
-    // moment an input's value goes from null to a string.
+    // Nullable on the wire, strings in a controlled input — React logs a
+    // warning and drops the caret the moment a value goes from null to text.
+    tagline: profile.tagline ?? '',
     description: profile.description ?? '',
+    primaryCategory: profile.primaryCategory ?? '',
+    gstin: profile.gstin ?? '',
+    fssaiLicense: profile.fssaiLicense ?? '',
+    contact: {
+      ownerName: profile.contact.ownerName ?? '',
+      phone: profile.contact.phone ?? '',
+      email: profile.contact.email ?? '',
+      whatsapp: profile.contact.whatsapp ?? '',
+    },
     address: {
       line1: profile.address.line1,
       line2: profile.address.line2 ?? '',
+      unit: profile.address.unit ?? '',
+      building: profile.address.building ?? '',
+      landmark: profile.address.landmark ?? '',
       city: profile.address.city,
       state: profile.address.state,
       pincode: profile.address.pincode,
@@ -98,15 +174,33 @@ function toDraft(profile: VendorProfile): Draft {
     serviceRadiusKm: profile.serviceRadiusKm,
     codEnabled: profile.codEnabled,
     codMaxAmount: profile.codMaxAmount,
+    autoAcceptOrders: profile.autoAcceptOrders,
     openingHours: profile.openingHours.map((hour) => ({ ...hour })),
+    closingBufferMins: profile.closingBufferMins,
   };
 }
+
+const CONTACT_LABEL: Record<ContactKey, string> = {
+  ownerName: 'owner name',
+  phone: 'business phone',
+  email: 'business email',
+  whatsapp: 'WhatsApp number',
+};
+
+const CONTACT_KEYS: readonly ContactKey[] = ['ownerName', 'phone', 'email', 'whatsapp'];
 
 /** The list of what actually differs — so the dock can name it, not just count it. */
 function diffOf(draft: Draft, original: Draft): string[] {
   const changed: string[] = [];
   if (draft.storeName !== original.storeName) changed.push('store name');
+  if (draft.tagline !== original.tagline) changed.push('tagline');
   if (draft.description !== original.description) changed.push('description');
+  if (draft.primaryCategory !== original.primaryCategory) changed.push('category');
+  if (draft.gstin !== original.gstin) changed.push('GSTIN');
+  if (draft.fssaiLicense !== original.fssaiLicense) changed.push('FSSAI licence');
+  for (const key of CONTACT_KEYS) {
+    if (draft.contact[key] !== original.contact[key]) changed.push(CONTACT_LABEL[key]);
+  }
   if (JSON.stringify(draft.address) !== JSON.stringify(original.address)) changed.push('address');
   if (
     draft.location.lat !== original.location.lat ||
@@ -117,34 +211,78 @@ function diffOf(draft: Draft, original: Draft): string[] {
   if (draft.serviceRadiusKm !== original.serviceRadiusKm) changed.push('delivery radius');
   if (draft.codEnabled !== original.codEnabled) changed.push('cash on delivery');
   if (draft.codMaxAmount !== original.codMaxAmount) changed.push('COD cap');
+  if (draft.autoAcceptOrders !== original.autoAcceptOrders) changed.push('auto-accept');
   if (JSON.stringify(draft.openingHours) !== JSON.stringify(original.openingHours)) {
     changed.push('opening hours');
   }
+  if (draft.closingBufferMins !== original.closingBufferMins) changed.push('closing buffer');
   return changed;
 }
 
-/** Everything except the hours — that is a different endpoint. */
-function toProfileBody(draft: Draft): VendorProfileUpdate {
-  return {
-    storeName: draft.storeName.trim(),
-    // The validator is `/^.{0,1000}$/s`, so an empty description is legal —
-    // but `null` is not a string and would be rejected.
-    description: draft.description,
-    address: {
+const HOURS_CHANGES = new Set(['opening hours', 'closing buffer']);
+
+/** Trimmed text, or `null` for a blank — the validators refuse `''`. */
+const orNull = (value: string): string | null => {
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+};
+
+/** Only the profile fields that changed. Hours and the pause go elsewhere. */
+function toProfileBody(draft: Draft, original: Draft): VendorProfileUpdate {
+  const body: VendorProfileUpdate = {};
+  if (draft.storeName !== original.storeName) body.storeName = draft.storeName.trim();
+  if (draft.tagline !== original.tagline) body.tagline = orNull(draft.tagline);
+  // `description` is `/^.{0,1000}$/s` and NOT nullable — an empty string is
+  // the legal way to clear it.
+  if (draft.description !== original.description) body.description = draft.description;
+  if (draft.primaryCategory !== original.primaryCategory) {
+    body.primaryCategory = orNull(draft.primaryCategory);
+  }
+  if (draft.gstin !== original.gstin) {
+    const gstin = orNull(draft.gstin);
+    body.gstin = gstin === null ? null : gstin.toUpperCase();
+  }
+  if (draft.fssaiLicense !== original.fssaiLicense) body.fssaiLicense = orNull(draft.fssaiLicense);
+
+  // A merge on the server: send only the keys that moved.
+  const contact: Partial<VendorContact> = {};
+  for (const key of CONTACT_KEYS) {
+    if (draft.contact[key] !== original.contact[key]) contact[key] = orNull(draft.contact[key]);
+  }
+  if (Object.keys(contact).length > 0) body.contact = contact;
+
+  // A replacement on the server: send every line or lose the ones left out.
+  if (JSON.stringify(draft.address) !== JSON.stringify(original.address)) {
+    body.address = {
       line1: draft.address.line1.trim(),
-      // `line2` is optional; omitted rather than sent blank when there is none.
+      // `line2` is optional and not nullable; omitted rather than sent blank.
       ...(draft.address.line2.trim() === '' ? {} : { line2: draft.address.line2.trim() }),
       city: draft.address.city.trim(),
       state: draft.address.state.trim(),
       pincode: draft.address.pincode.trim(),
-    },
-    location: draft.location,
-    // `serviceRadiusKm` is @IsInt() with min 1 and max 25. A 4.5 km radius is
-    // a 400, so the control below steps in whole kilometres.
-    serviceRadiusKm: Math.min(25, Math.max(1, Math.round(draft.serviceRadiusKm))),
-    codEnabled: draft.codEnabled,
-    codMaxAmount: draft.codMaxAmount,
-  };
+      unit: orNull(draft.address.unit),
+      building: orNull(draft.address.building),
+      landmark: orNull(draft.address.landmark),
+    };
+  }
+
+  if (
+    draft.location.lat !== original.location.lat ||
+    draft.location.lng !== original.location.lng
+  ) {
+    body.location = draft.location;
+  }
+  // `serviceRadiusKm` is @IsInt() with min 1 and max 25. A 4.5 km radius is
+  // a 400, so the control below steps in whole kilometres.
+  if (draft.serviceRadiusKm !== original.serviceRadiusKm) {
+    body.serviceRadiusKm = Math.min(25, Math.max(1, Math.round(draft.serviceRadiusKm)));
+  }
+  if (draft.codEnabled !== original.codEnabled) body.codEnabled = draft.codEnabled;
+  if (draft.codMaxAmount !== original.codMaxAmount) body.codMaxAmount = draft.codMaxAmount;
+  if (draft.autoAcceptOrders !== original.autoAcceptOrders) {
+    body.autoAcceptOrders = draft.autoAcceptOrders;
+  }
+  return body;
 }
 
 export function SettingsView() {
@@ -157,10 +295,16 @@ export function SettingsView() {
     '/vendor/store/hours',
     'PUT',
   );
+  const saveVacation = useVendorMutation<VendorVacationUpdate, VendorProfile>(
+    '/vendor/store/vacation',
+    'PUT',
+  );
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [pause, setPause] = useState<{ until: string; note: string } | null>(null);
+  const [confirmResume, setConfirmResume] = useState(false);
 
   const original = useMemo(() => (profile.data ? toDraft(profile.data) : null), [profile.data]);
 
@@ -215,6 +359,12 @@ export function SettingsView() {
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft({ ...draft, [key]: value });
 
+  const setAddress = (patch: Partial<Draft['address']>) =>
+    setDraft({ ...draft, address: { ...draft.address, ...patch } });
+
+  const setContact = (key: ContactKey, value: string) =>
+    setDraft({ ...draft, contact: { ...draft.contact, [key]: value } });
+
   const setHour = (index: number, patch: Partial<OpeningHour>) => {
     setDraft({
       ...draft,
@@ -255,11 +405,11 @@ export function SettingsView() {
    */
   const onSave = async () => {
     setFailure(null);
-    const profileChanged = changes.some((change) => change !== 'opening hours');
-    const hoursChanged = changes.includes('opening hours');
+    const profileChanged = changes.some((change) => !HOURS_CHANGES.has(change));
+    const hoursChanged = changes.some((change) => HOURS_CHANGES.has(change));
 
     if (profileChanged) {
-      const result = await saveProfile.mutate(toProfileBody(draft), {
+      const result = await saveProfile.mutate(toProfileBody(draft, original), {
         invalidate: ['/vendor/profile', '/vendor/dashboard'],
         onError: (error) => setFailure(error.friendlyMessage),
       });
@@ -268,7 +418,12 @@ export function SettingsView() {
 
     if (hoursChanged) {
       await saveHours.mutate(
-        { hours: draft.openingHours },
+        {
+          hours: draft.openingHours,
+          ...(draft.closingBufferMins !== original.closingBufferMins
+            ? { closingBufferMins: draft.closingBufferMins }
+            : {}),
+        },
         {
           invalidate: ['/vendor/profile', '/vendor/dashboard'],
           onError: (error) =>
@@ -282,10 +437,75 @@ export function SettingsView() {
     }
   };
 
+  const startPause = () => {
+    if (!pause) return;
+    setFailure(null);
+    void saveVacation.mutate(
+      {
+        active: true,
+        ...(pause.until ? { until: pause.until } : {}),
+        ...(pause.note.trim() ? { note: pause.note.trim() } : {}),
+      },
+      {
+        invalidate: ['/vendor/profile', '/vendor/dashboard'],
+        onSuccess: () => setPause(null),
+        onError: (error) => setFailure(error.friendlyMessage),
+      },
+    );
+  };
+
+  const endPause = () => {
+    setFailure(null);
+    void saveVacation.mutate(
+      { active: false },
+      {
+        invalidate: ['/vendor/profile', '/vendor/dashboard'],
+        onSuccess: () => setConfirmResume(false),
+        onError: (error) => {
+          setConfirmResume(false);
+          setFailure(error.friendlyMessage);
+        },
+      },
+    );
+  };
+
+  /* ---- client-side checks, mirroring the DTO ---- */
+  const trimmed = (value: string) => value.trim();
   const pincodeValid = /^\d{6}$/.test(draft.address.pincode);
   const latValid = draft.location.lat >= -90 && draft.location.lat <= 90;
   const lngValid = draft.location.lng >= -180 && draft.location.lng <= 180;
-  const canSave = pincodeValid && latValid && lngValid && draft.storeName.trim().length >= 2;
+  const categoryValid =
+    trimmed(draft.primaryCategory) === '' || trimmed(draft.primaryCategory).length >= 2;
+  const gstinValid =
+    trimmed(draft.gstin) === '' || GSTIN.test(trimmed(draft.gstin).toUpperCase());
+  const fssaiValid = trimmed(draft.fssaiLicense) === '' || /^\d{14}$/.test(trimmed(draft.fssaiLicense));
+  const ownerValid =
+    trimmed(draft.contact.ownerName) === '' || trimmed(draft.contact.ownerName).length >= 2;
+  const phoneValid = trimmed(draft.contact.phone) === '' || TEN_DIGITS.test(trimmed(draft.contact.phone));
+  const whatsappValid =
+    trimmed(draft.contact.whatsapp) === '' || TEN_DIGITS.test(trimmed(draft.contact.whatsapp));
+  const emailValid = trimmed(draft.contact.email) === '' || EMAIL.test(trimmed(draft.contact.email));
+  const bufferValid =
+    Number.isInteger(draft.closingBufferMins) &&
+    draft.closingBufferMins >= 0 &&
+    draft.closingBufferMins <= 120;
+
+  const canSave =
+    pincodeValid &&
+    latValid &&
+    lngValid &&
+    draft.storeName.trim().length >= 2 &&
+    draft.tagline.length <= TAGLINE_MAX &&
+    categoryValid &&
+    gstinValid &&
+    fssaiValid &&
+    ownerValid &&
+    phoneValid &&
+    whatsappValid &&
+    emailValid &&
+    bufferValid;
+
+  const vacation = server.vacation;
 
   return (
     <VenPage
@@ -317,6 +537,22 @@ export function SettingsView() {
               </Field>
 
               <Field
+                label="Tagline"
+                hint={`One line under your name. ${draft.tagline.length}/${TAGLINE_MAX}`}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    className="ven-input"
+                    value={draft.tagline}
+                    placeholder="Fresh from the mandi every morning"
+                    onChange={(event) => set('tagline', event.target.value)}
+                    maxLength={TAGLINE_MAX}
+                  />
+                )}
+              </Field>
+
+              <Field
                 label="Description"
                 hint="One or two lines. This is the first thing a new customer reads about you."
               >
@@ -331,11 +567,104 @@ export function SettingsView() {
                 )}
               </Field>
 
-              {/*
-                There is no shop phone here, and that is not an omission. The
-                store profile carries no phone field — the contact number lives
-                on the owner's User account, which this panel does not edit.
-              */}
+              <Field
+                label="Primary category"
+                hint="What you mostly sell. Pick a suggestion or type your own."
+                error={categoryValid ? undefined : 'At least two characters, or leave it empty.'}
+              >
+                {(id) => (
+                  <>
+                    <input
+                      id={id}
+                      className="ven-input"
+                      list={`${id}-options`}
+                      value={draft.primaryCategory}
+                      onChange={(event) => set('primaryCategory', event.target.value)}
+                      maxLength={60}
+                    />
+                    <datalist id={`${id}-options`}>
+                      {CATEGORY_SUGGESTIONS.map((option) => (
+                        <option key={option} value={option} />
+                      ))}
+                    </datalist>
+                  </>
+                )}
+              </Field>
+            </div>
+          </VenSection>
+
+          {/* ------------------------------------------ contact ---- */}
+          <VenSection
+            title="Contact"
+            description="How customers, riders and support reach the shop. Your sign-in phone is separate and is not changed here."
+          >
+            <div className="ven-form">
+              <Field
+                label="Owner name"
+                error={ownerValid ? undefined : 'At least two characters, or leave it empty.'}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    className="ven-input"
+                    value={draft.contact.ownerName}
+                    onChange={(event) => setContact('ownerName', event.target.value)}
+                    maxLength={80}
+                  />
+                )}
+              </Field>
+              <div className="ven-form__row">
+                <Field
+                  label="Business phone"
+                  error={phoneValid ? undefined : 'Ten digits, no spaces and no country code.'}
+                >
+                  {(id) => (
+                    <input
+                      id={id}
+                      className="ven-input"
+                      data-num="true"
+                      type="tel"
+                      inputMode="numeric"
+                      value={draft.contact.phone}
+                      onChange={(event) => setContact('phone', event.target.value)}
+                      maxLength={10}
+                    />
+                  )}
+                </Field>
+                <Field
+                  label="WhatsApp number"
+                  hint="Optional — for order updates."
+                  error={whatsappValid ? undefined : 'Ten digits, no spaces and no country code.'}
+                >
+                  {(id) => (
+                    <input
+                      id={id}
+                      className="ven-input"
+                      data-num="true"
+                      type="tel"
+                      inputMode="numeric"
+                      value={draft.contact.whatsapp}
+                      onChange={(event) => setContact('whatsapp', event.target.value)}
+                      maxLength={10}
+                    />
+                  )}
+                </Field>
+              </div>
+              <Field
+                label="Business email"
+                error={emailValid ? undefined : 'That does not look like an email address.'}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    className="ven-input"
+                    type="email"
+                    value={draft.contact.email}
+                    onChange={(event) => setContact('email', event.target.value)}
+                    maxLength={160}
+                  />
+                )}
+              </Field>
             </div>
           </VenSection>
 
@@ -345,15 +674,38 @@ export function SettingsView() {
             description="The address is for the rider to read. The coordinates are what the app actually searches on."
           >
             <div className="ven-form">
+              <div className="ven-form__row">
+                <Field label="Shop / unit" hint="Optional, e.g. “Shop 4, Ground floor”.">
+                  {(id) => (
+                    <input
+                      id={id}
+                      className="ven-input"
+                      value={draft.address.unit}
+                      onChange={(event) => setAddress({ unit: event.target.value })}
+                      maxLength={120}
+                    />
+                  )}
+                </Field>
+                <Field label="Building / market" hint="Optional.">
+                  {(id) => (
+                    <input
+                      id={id}
+                      className="ven-input"
+                      value={draft.address.building}
+                      onChange={(event) => setAddress({ building: event.target.value })}
+                      maxLength={120}
+                    />
+                  )}
+                </Field>
+              </div>
+
               <Field label="Address line 1">
                 {(id) => (
                   <input
                     id={id}
                     className="ven-input"
                     value={draft.address.line1}
-                    onChange={(event) =>
-                      set('address', { ...draft.address, line1: event.target.value })
-                    }
+                    onChange={(event) => setAddress({ line1: event.target.value })}
                     maxLength={160}
                   />
                 )}
@@ -365,10 +717,20 @@ export function SettingsView() {
                     id={id}
                     className="ven-input"
                     value={draft.address.line2}
-                    onChange={(event) =>
-                      set('address', { ...draft.address, line2: event.target.value })
-                    }
+                    onChange={(event) => setAddress({ line2: event.target.value })}
                     maxLength={160}
+                  />
+                )}
+              </Field>
+
+              <Field label="Landmark" hint="Optional — what a rider looks for, e.g. “Opposite the bus depot”.">
+                {(id) => (
+                  <input
+                    id={id}
+                    className="ven-input"
+                    value={draft.address.landmark}
+                    onChange={(event) => setAddress({ landmark: event.target.value })}
+                    maxLength={120}
                   />
                 )}
               </Field>
@@ -380,9 +742,7 @@ export function SettingsView() {
                       id={id}
                       className="ven-input"
                       value={draft.address.city}
-                      onChange={(event) =>
-                        set('address', { ...draft.address, city: event.target.value })
-                      }
+                      onChange={(event) => setAddress({ city: event.target.value })}
                       maxLength={80}
                     />
                   )}
@@ -393,9 +753,7 @@ export function SettingsView() {
                       id={id}
                       className="ven-input"
                       value={draft.address.state}
-                      onChange={(event) =>
-                        set('address', { ...draft.address, state: event.target.value })
-                      }
+                      onChange={(event) => setAddress({ state: event.target.value })}
                       maxLength={80}
                     />
                   )}
@@ -408,9 +766,7 @@ export function SettingsView() {
                       data-num="true"
                       inputMode="numeric"
                       value={draft.address.pincode}
-                      onChange={(event) =>
-                        set('address', { ...draft.address, pincode: event.target.value })
-                      }
+                      onChange={(event) => setAddress({ pincode: event.target.value })}
                       maxLength={6}
                     />
                   )}
@@ -535,12 +891,140 @@ export function SettingsView() {
                   ))}
                 </div>
               ) : null}
+
+              <Field
+                label="Stop new orders before closing (minutes)"
+                hint="0 to 120. With 30, a shop that closes at 21:00 takes its last order at 20:30 — time to pack it."
+                error={bufferValid ? undefined : 'A whole number from 0 to 120.'}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    className="ven-input"
+                    data-num="true"
+                    type="number"
+                    min={0}
+                    max={120}
+                    step="5"
+                    value={draft.closingBufferMins}
+                    onChange={(event) =>
+                      set('closingBufferMins', Math.round(Number(event.target.value) || 0))
+                    }
+                  />
+                )}
+              </Field>
             </div>
           </VenSection>
         </div>
 
         {/* ---------------------------------------------- side ---- */}
         <div className="ven-stack">
+          {/* ------------------------------------- holiday pause ---- */}
+          <VenSection
+            title="Holiday pause"
+            description="Going away? A pause closes the shop at once and keeps it closed — the open switch stays locked until you end it here."
+            panel
+          >
+            <div className="ven-panel--pad ven-form">
+              {vacation.active ? (
+                <>
+                  <p className="ven-row">
+                    <Pill tone="warn">Paused</Pill>
+                    <span>
+                      {vacation.until
+                        ? `Back on ${formatDate(vacation.until, 'day')}`
+                        : 'No return date set'}
+                    </span>
+                  </p>
+                  {vacation.note ? <p className="ven-dim">“{vacation.note}”</p> : null}
+                  <div className="ven-row">
+                    <Btn
+                      variant="primary"
+                      disabled={dirty || saveVacation.loading}
+                      title={dirty ? 'Save or discard your changes first.' : undefined}
+                      onClick={() => setConfirmResume(true)}
+                    >
+                      End the pause
+                    </Btn>
+                  </div>
+                </>
+              ) : pause ? (
+                <>
+                  <Field
+                    label="Back on (optional)"
+                    hint="Shown to customers. The pause does not end by itself."
+                  >
+                    {(id) => (
+                      <input
+                        id={id}
+                        className="ven-input"
+                        type="date"
+                        min={istDay()}
+                        value={pause.until}
+                        onChange={(event) => setPause({ ...pause, until: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Note (optional)" hint={`${pause.note.length}/200`}>
+                    {(id) => (
+                      <input
+                        id={id}
+                        className="ven-input"
+                        value={pause.note}
+                        placeholder="Closed for Diwali"
+                        maxLength={200}
+                        onChange={(event) => setPause({ ...pause, note: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <div className="ven-row">
+                    <Btn onClick={() => setPause(null)} disabled={saveVacation.loading}>
+                      Cancel
+                    </Btn>
+                    <Btn variant="danger" onClick={startPause} disabled={saveVacation.loading}>
+                      {saveVacation.loading ? 'Pausing…' : 'Pause and close now'}
+                    </Btn>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="ven-row">
+                    <Pill tone="good">Not paused</Pill>
+                    <span className="ven-dim">Taking orders as your hours allow.</span>
+                  </p>
+                  <div className="ven-row">
+                    <Btn
+                      disabled={dirty}
+                      title={dirty ? 'Save or discard your changes first.' : undefined}
+                      onClick={() => setPause({ until: '', note: '' })}
+                    >
+                      Start a holiday pause
+                    </Btn>
+                  </div>
+                </>
+              )}
+            </div>
+          </VenSection>
+
+          <VenSection title="Taking orders" description="What happens the moment an order lands.">
+            <div className="ven-form">
+              <label className="ven-switch">
+                <input
+                  type="checkbox"
+                  checked={draft.autoAcceptOrders}
+                  onChange={(event) => set('autoAcceptOrders', event.target.checked)}
+                />
+                <span>
+                  <strong>Auto-accept orders</strong>
+                  <span className="ven-field__hint">
+                    Each order is accepted for you once it is placed (cash) or paid (online). You
+                    still pack it — this only skips the Accept tap.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </VenSection>
+
           <VenSection title="Cash on delivery" description="Who carries the risk, and up to what.">
             <div className="ven-form">
               <label className="ven-switch">
@@ -565,6 +1049,47 @@ export function SettingsView() {
                     value={draft.codMaxAmount}
                     onChange={(paise) => set('codMaxAmount', Math.min(200000, Math.max(0, paise)))}
                     disabled={!draft.codEnabled}
+                  />
+                )}
+              </Field>
+            </div>
+          </VenSection>
+
+          <VenSection
+            title="Registration"
+            description="Printed on your invoices. Leave a box empty if you do not have that registration."
+          >
+            <div className="ven-form">
+              <Field
+                label="GSTIN"
+                hint="15 characters, e.g. 27AAPFU0939F1ZV."
+                error={gstinValid ? undefined : 'That is not a valid 15-character GSTIN.'}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    className="ven-input ven-mono"
+                    value={draft.gstin}
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    onChange={(event) => set('gstin', event.target.value.toUpperCase())}
+                    maxLength={15}
+                  />
+                )}
+              </Field>
+              <Field
+                label="FSSAI licence"
+                hint="14 digits."
+                error={fssaiValid ? undefined : 'Exactly 14 digits.'}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    className="ven-input ven-mono"
+                    inputMode="numeric"
+                    value={draft.fssaiLicense}
+                    onChange={(event) => set('fssaiLicense', event.target.value)}
+                    maxLength={14}
                   />
                 )}
               </Field>
@@ -641,6 +1166,21 @@ export function SettingsView() {
           setConfirmDiscard(false);
         }}
         body={<p>{changes.join(', ')} will go back to what the server has.</p>}
+      />
+
+      <ConfirmDialog
+        open={confirmResume}
+        title="End the holiday pause?"
+        confirmLabel="End the pause"
+        loading={saveVacation.loading}
+        onCancel={() => setConfirmResume(false)}
+        onConfirm={endPause}
+        body={
+          <p>
+            The shop stays <strong>closed</strong> — switch it to Open in the top bar when you are
+            ready to take orders, so nothing queues up before you are back behind the counter.
+          </p>
+        }
       />
     </VenPage>
   );
