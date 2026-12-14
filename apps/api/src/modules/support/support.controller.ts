@@ -58,7 +58,7 @@ export class SupportController {
   @Get('tickets')
   @ApiOperation({
     summary: 'Your support tickets, newest activity first',
-    description: '`?state=open|closed` filters. `awaitingYou` is true when support replied last.',
+    description: '`?status=` (or `?state=`) `open|closed` filters. `awaitingYou` is true when support replied last.',
   })
   list(
     @CurrentUser() actor: JwtUser,

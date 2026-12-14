@@ -10,6 +10,7 @@ import {
   IsString,
   Length,
   Matches,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -19,6 +20,9 @@ import { IssueStatus, IssueType } from '../../database/schemas/issue.schema';
 export const FAQ_CATEGORIES = ['orders', 'payments', 'delivery', 'account', 'stores', 'other'] as const;
 export type FaqCategory = (typeof FAQ_CATEGORIES)[number];
 
+export const TICKET_STATUS_FILTERS = ['open', 'closed', 'in_progress', 'resolved'] as const;
+export type TicketStatusFilter = (typeof TICKET_STATUS_FILTERS)[number];
+
 export class ListTicketsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     enum: ['open', 'closed'],
@@ -27,6 +31,16 @@ export class ListTicketsQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(['open', 'closed'])
   state?: 'open' | 'closed';
+
+  @ApiPropertyOptional({
+    enum: TICKET_STATUS_FILTERS,
+    description:
+      'The mobile app’s name for the filter. `open`/`closed` group like ' +
+      '`state`; `in_progress` or `resolved` match that status exactly.',
+  })
+  @IsOptional()
+  @IsIn(TICKET_STATUS_FILTERS)
+  status?: TicketStatusFilter;
 }
 
 export class CreateTicketDto {
@@ -47,15 +61,27 @@ export class CreateTicketDto {
   @Length(3, 160)
   subject: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'It said 20 minutes an hour ago.',
     minLength: 1,
     maxLength: 2000,
-    description: 'The first message.',
+    description: 'The first message. Send this or `description`.',
   })
+  @ValidateIf((o: CreateTicketDto) => o.description === undefined)
   @IsString()
   @Length(1, 2000)
-  message: string;
+  message?: string;
+
+  @ApiPropertyOptional({
+    example: 'It said 20 minutes an hour ago.',
+    minLength: 1,
+    maxLength: 2000,
+    description: 'The mobile app’s name for `message`. Send one of the two.',
+  })
+  @ValidateIf((o: CreateTicketDto) => o.message === undefined)
+  @IsString()
+  @Length(1, 2000)
+  description?: string;
 
   @ApiPropertyOptional({ description: 'An order of yours this is about.' })
   @IsOptional()

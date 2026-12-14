@@ -34,6 +34,10 @@ import {
 } from '../../src/common/constants/order-status.enum';
 import { PasswordService } from '../../src/common/utils/password.service';
 import {
+  PAYMENT_PROVIDER,
+  PaymentProvider,
+} from '../../src/modules/shop/payments/payment-provider';
+import {
   TestContext,
   closeTestApp,
   createTestApp,
@@ -605,6 +609,73 @@ describe('Payments (integration)', () => {
         .send({ providerOrderId, providerPaymentId: 'pay_x', signature: '0'.repeat(64) });
 
       expect(res.status).toBe(404);
+    });
+
+    describe('POST /payments/:orderId/cancel — the customer closed the payment sheet', () => {
+      let provider: PaymentProvider;
+      afterEach(() => jest.restoreAllMocks());
+      beforeAll(() => {
+        provider = ctx.app.get<PaymentProvider>(PAYMENT_PROVIDER);
+      });
+
+      const cancel = (orderId: Types.ObjectId, token = customerToken) =>
+        request(server)
+          .post(`/payments/${orderId.toString()}/cancel`)
+          .set('Authorization', `Bearer ${token}`)
+          .set('X-Forwarded-For', nextIp());
+
+      it('asks the gateway first; unpaid → order cancelled and stock released', async () => {
+        jest.spyOn(provider, 'fetchOrderStatus').mockResolvedValue({ state: 'pending', providerPaymentId: null });
+        const orderId = await seedOnlineOrder(`order_abandon_${Date.now()}`, 2);
+        const before = await inventory.findOne({ productId }).lean().exec();
+
+        const res = await cancel(orderId);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ status: PaymentStatus.FAILED });
+
+        const order = await orders.findById(orderId).lean().exec();
+        expect(order?.status).toBe(OrderStatus.CANCELLED);
+        const after = await inventory.findOne({ productId }).lean().exec();
+        expect(after?.reserved).toBe((before?.reserved ?? 0) - 2);
+        expect(after?.stock).toBe((before?.stock ?? 0) + 2);
+
+        // Repeating it reports the settled state and changes nothing.
+        expect((await cancel(orderId)).body).toEqual({ status: PaymentStatus.FAILED });
+      });
+
+      it('a payment that landed just before the sheet closed confirms the order instead', async () => {
+        const providerOrderId = `order_late_${Date.now()}`;
+        jest
+          .spyOn(provider, 'fetchOrderStatus')
+          .mockResolvedValue({ state: 'paid', providerPaymentId: `pay_late_${Date.now()}` });
+        const orderId = await seedOnlineOrder(providerOrderId, 1);
+
+        const res = await cancel(orderId);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ status: PaymentStatus.PAID });
+        const order = await orders.findById(orderId).lean().exec();
+        expect(order?.status).not.toBe(OrderStatus.CANCELLED);
+      });
+
+      it("404s on someone else's order", async () => {
+        const orderId = await seedOnlineOrder(`order_cancel_notmine_${Date.now()}`, 1);
+        const otherEmail = `cancel-not-owner-${Date.now()}@test.invalid`;
+        await users.create({
+          name: 'Not The Owner',
+          email: otherEmail,
+          phone: '9800000078',
+          passwordHash: await passwords.hash(PASSWORD),
+          role: Role.CUSTOMER,
+          status: UserStatus.ACTIVE,
+        });
+        const login = await request(server)
+          .post('/auth/login')
+          .set('X-Forwarded-For', nextIp())
+          .send({ identifier: otherEmail, password: PASSWORD });
+
+        expect((await cancel(orderId, login.body.accessToken as string)).status).toBe(404);
+        expect((await orders.findById(orderId).lean().exec())?.status).toBe(OrderStatus.PLACED);
+      });
     });
   });
 });

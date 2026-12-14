@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-14T05:08:25.383Z",
+  "generatedAt": "2026-12-14T11:35:10.885Z",
   "baseUrl": "http://49.13.70.253:9988/api/v1",
-  "endpointCount": 257,
+  "endpointCount": 258,
   "logins": [
     {
       "label": "Super Admin",
@@ -1782,6 +1782,31 @@
         {
           "name": "payments",
           "endpoints": [
+            {
+              "method": "POST",
+              "path": "/payments/{orderId}/cancel",
+              "summary": "The customer closed the payment sheet without paying",
+              "description": "Asks the gateway first — a payment that landed confirms the order. Otherwise the order is cancelled and its stock released. Already resolved orders report their state unchanged.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [
+                {
+                  "name": "orderId",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": null,
+              "addedAt": "2026-12-14"
+            },
             {
               "method": "POST",
               "path": "/payments/{orderId}/verify",
@@ -11549,7 +11574,7 @@
               "method": "GET",
               "path": "/support/tickets",
               "summary": "Your support tickets, newest activity first",
-              "description": "`?state=open|closed` filters. `awaitingYou` is true when support replied last.",
+              "description": "`?status=` (or `?state=`) `open|closed` filters. `awaitingYou` is true when support replied last.",
               "public": false,
               "roles": [],
               "tokenVar": "customerToken",
@@ -11582,6 +11607,13 @@
                   "required": false,
                   "example": "open",
                   "description": "`open` = open or in progress; `closed` = resolved or closed."
+                },
+                {
+                  "name": "status",
+                  "type": "open | closed | in_progress | resolved",
+                  "required": false,
+                  "example": "open",
+                  "description": "The mobile app’s name for the filter. `open`/`closed` group like `state`; `in_progress` or `resolved` match that status exactly."
                 }
               ],
               "headers": [],
@@ -11611,6 +11643,7 @@
                   "type": "other",
                   "subject": "Where is my order?",
                   "message": "It said 20 minutes an hour ago.",
+                  "description": "It said 20 minutes an hour ago.",
                   "orderId": ""
                 },
                 "fields": [
@@ -11629,8 +11662,14 @@
                   {
                     "name": "message",
                     "type": "string",
-                    "required": true,
-                    "description": "The first message."
+                    "required": false,
+                    "description": "The first message. Send this or `description`."
+                  },
+                  {
+                    "name": "description",
+                    "type": "string",
+                    "required": false,
+                    "description": "The mobile app’s name for `message`. Send one of the two."
                   },
                   {
                     "name": "orderId",

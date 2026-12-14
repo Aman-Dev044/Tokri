@@ -197,6 +197,31 @@ describe('Handbook features (integration)', () => {
       expect(reopened.body.status).toBe('open');
     });
 
+    it("accepts the mobile app's names: `description` for the first message, `?status=` for the filter", async () => {
+      const shopper = await customer();
+      const opened = await as(shopper.token, 'post', '/support/tickets').send({
+        type: 'payment',
+        subject: 'Payment issue',
+        description: 'Money debited, order not placed.',
+      });
+      expect(opened.status).toBe(201);
+      expect(opened.body.messages).toEqual([
+        expect.objectContaining({ from: 'me', body: 'Money debited, order not placed.' }),
+      ]);
+
+      // Neither field, or a blank one → 400.
+      expect((await as(shopper.token, 'post', '/support/tickets').send({ subject: 'Hello' })).status).toBe(400);
+      expect(
+        (await as(shopper.token, 'post', '/support/tickets').send({ subject: 'Hello', description: '   ' })).status,
+      ).toBe(400);
+
+      const open = await as(shopper.token, 'get', '/support/tickets?status=open&page=1&limit=10');
+      expect(open.status).toBe(200);
+      expect(open.body.meta.total).toBe(1);
+      expect((await as(shopper.token, 'get', '/support/tickets?status=closed')).body.meta.total).toBe(0);
+      expect((await as(shopper.token, 'get', '/support/tickets?status=bogus')).status).toBe(400);
+    });
+
     it('a store employee and the owner can open tickets too', async () => {
       const biller = await hire(alpha, StaffRole.BILLER);
       expect(

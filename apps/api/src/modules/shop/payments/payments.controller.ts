@@ -130,4 +130,22 @@ export class PaymentsController {
   ): Promise<{ status: PaymentStatus }> {
     return this.payments.verifyClientCallback(orderId, dto);
   }
+
+  @Roles(Role.CUSTOMER)
+  @ApiBearerAuth()
+  @Owns({ model: Order.name, param: 'orderId', field: 'customerId' })
+  @Post('payments/:orderId/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'The customer closed the payment sheet without paying',
+    description:
+      'Asks the gateway first — a payment that landed confirms the order. ' +
+      'Otherwise the order is cancelled and its stock released. Already ' +
+      'resolved orders report their state unchanged.',
+  })
+  @ApiOkResponse({ description: '{ status: PaymentStatus } — `failed` once released.' })
+  @ApiConflictResponse({ description: '`NOT_ONLINE_PAYMENT`.' })
+  cancel(@Param('orderId') orderId: string): Promise<{ status: PaymentStatus }> {
+    return this.payments.cancelClientCallback(orderId);
+  }
 }

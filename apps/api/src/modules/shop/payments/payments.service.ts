@@ -286,6 +286,51 @@ export class PaymentsService {
     };
   }
 
+  /**
+   * `POST /payments/:orderId/cancel` — the customer closed the checkout
+   * sheet without paying. Ownership is enforced by `@Owns` before this runs.
+   *
+   * Never a blind cancel: a payment can succeed a moment before the sheet
+   * is dismissed, so this runs the same reconciliation as the sweeper —
+   * the gateway is asked first, a captured payment confirms the order, and
+   * only an unpaid one is released (order cancelled, stock returned).
+   * Already-resolved orders report their state unchanged.
+   */
+  async cancelClientCallback(orderId: string): Promise<{ status: PaymentStatus }> {
+    const order = await this.orders
+      .findById(orderId)
+      .select('payment')
+      .lean<{ _id: Types.ObjectId; payment: Order['payment'] } | null>()
+      .exec();
+    if (!order) throw new NotFoundException('Order not found');
+
+    if (order.payment.method !== PaymentMethod.ONLINE) {
+      throw new ConflictException(
+        problem('NOT_ONLINE_PAYMENT', 'This order is not paid online'),
+      );
+    }
+
+    if (order.payment.status !== PaymentStatus.PENDING) {
+      return { status: order.payment.status };
+    }
+
+    const outcome = await this.reconcileOrder(
+      order._id,
+      order.payment.providerOrderId ?? null,
+      'Payment cancelled by customer',
+      'client',
+    );
+
+    if (outcome === 'confirmed') return { status: PaymentStatus.PAID };
+    if (outcome === 'released') return { status: PaymentStatus.FAILED };
+    const after = await this.orders
+      .findById(orderId)
+      .select('payment.status')
+      .lean<{ payment: { status: PaymentStatus } } | null>()
+      .exec();
+    return { status: after?.payment.status ?? order.payment.status };
+  }
+
   // ══════════════════════════════════════════════════════════════════
   //  3. RECONCILIATION — the gateway is asked directly (§8.3)
   // ══════════════════════════════════════════════════════════════════

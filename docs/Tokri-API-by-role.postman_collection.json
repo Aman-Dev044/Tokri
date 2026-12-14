@@ -10926,6 +10926,44 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "[CUSTOMER] The customer closed the payment sheet without paying",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/payments/{orderId}/cancel",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "{orderId}",
+                    "cancel"
+                  ],
+                  "variable": [
+                    {
+                      "key": "orderId",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "Asks the gateway first — a payment that landed confirms the order. Otherwise the order is cancelled and its stock released. Already resolved orders report their state unchanged. Returns `{ status }` (`failed` once released)."
+              }
             }
           ]
         },

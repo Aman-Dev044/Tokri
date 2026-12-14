@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -102,8 +103,10 @@ export class SupportService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const filter: FilterQuery<IssueDocument> = { raisedByUserId: new Types.ObjectId(actor.sub) };
-    if (query.state === 'open') filter.status = { $in: OPEN_TICKET_STATUSES };
-    if (query.state === 'closed') filter.status = { $nin: OPEN_TICKET_STATUSES };
+    const group = query.status ?? query.state;
+    if (group === 'open') filter.status = { $in: OPEN_TICKET_STATUSES };
+    else if (group === 'closed') filter.status = { $nin: OPEN_TICKET_STATUSES };
+    else if (group) filter.status = group;
 
     const [rows, total] = await Promise.all([
       this.issues
@@ -132,6 +135,11 @@ export class SupportService {
 
   async create(actor: JwtUser, dto: CreateTicketDto): Promise<TicketDetail> {
     const me = new Types.ObjectId(actor.sub);
+    // The web sends `message`, the mobile app `description`; same field.
+    const firstMessage = (dto.message ?? dto.description ?? '').trim();
+    if (!firstMessage) {
+      throw new BadRequestException('Describe the problem in a few words');
+    }
 
     const open = await this.issues
       .countDocuments({ raisedByUserId: me, status: { $in: OPEN_TICKET_STATUSES } })
@@ -159,12 +167,12 @@ export class SupportService {
         status: IssueStatus.OPEN,
         priorityRank: ISSUE_PRIORITY_RANK[IssuePriority.NORMAL],
         subject: dto.subject.trim(),
-        description: dto.message.trim(),
+        description: firstMessage,
         assignedToUserId: null,
         resolution: null,
         resolvedAt: null,
         resolvedBy: null,
-        messages: [{ byUserId: me, byRole: actor.role, body: dto.message.trim(), at: now }],
+        messages: [{ byUserId: me, byRole: actor.role, body: firstMessage, at: now }],
         raisedByUserId: me,
         raisedByRole: actor.role,
         isDemo: false,

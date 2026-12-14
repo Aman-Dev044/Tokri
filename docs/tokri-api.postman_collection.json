@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Tokri API",
-    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 21 of those out of 257.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
+    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 21 of those out of 258.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -1909,6 +1909,38 @@
                     }
                   }
                 }
+              },
+              "response": []
+            },
+            {
+              "name": "The customer closed the payment sheet without paying",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/payments/{orderId}/cancel",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "payments",
+                    "{orderId}",
+                    "cancel"
+                  ],
+                  "variable": [
+                    {
+                      "key": "orderId",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "The customer closed the payment sheet without paying\n\nAsks the gateway first — a payment that landed confirms the order. Otherwise the order is cancelled and its stock released. Already resolved orders report their state unchanged.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `409`"
               },
               "response": []
             }
@@ -11165,7 +11197,7 @@
                 "description": "Open a support ticket (start a live chat)\n\n`message` is the first chat message. With `orderId`, the order must be yours (as its customer, store or rider) — anyone else’s is a 404. At most 10 open tickets.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `201`, `409`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"other\",\n  \"subject\": \"Where is my order?\",\n  \"message\": \"It said 20 minutes an hour ago.\",\n  \"orderId\": \"\"\n}",
+                  "raw": "{\n  \"type\": \"other\",\n  \"subject\": \"Where is my order?\",\n  \"message\": \"It said 20 minutes an hour ago.\",\n  \"description\": \"It said 20 minutes an hour ago.\",\n  \"orderId\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -11264,10 +11296,16 @@
                       "value": "open",
                       "description": "`open` = open or in progress; `closed` = resolved or closed.",
                       "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "open",
+                      "description": "The mobile app’s name for the filter. `open`/`closed` group like `state`; `in_progress` or `resolved` match that status exactly.",
+                      "disabled": true
                     }
                   ]
                 },
-                "description": "Your support tickets, newest activity first\n\n`?state=open|closed` filters. `awaitingYou` is true when support replied last.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
+                "description": "Your support tickets, newest activity first\n\n`?status=` (or `?state=`) `open|closed` filters. `awaitingYou` is true when support replied last.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`"
               },
               "response": []
             }
