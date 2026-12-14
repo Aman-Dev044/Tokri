@@ -44,11 +44,11 @@ const manifest: MetadataRoute.Manifest = {
   orientation: 'portrait',
   // `theme_color`/`background_color` are read by the OS before any stylesheet
   // loads, so they cannot reference a custom property — kept in lockstep with
-  // "Forest Gold"'s `--ground` (#0b1d13) by hand. Only one value is possible
-  // here (the manifest has no media-query form), and dark forest is the
+  // "Market Green"'s `--ground` (#ffffff) by hand. Only one value is possible
+  // here (the manifest has no media-query form), and the white page is the
   // theme's default for everyone anyway.
-  background_color: '#0b1d13',
-  theme_color: '#0b1d13',
+  background_color: '#ffffff',
+  theme_color: '#ffffff',
   categories: ['business', 'productivity'],
   dir: 'ltr',
   lang: 'en-IN',

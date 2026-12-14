@@ -215,15 +215,16 @@ main {
 .tkr-mega {
   font-family: var(--display);
   font-size: var(--t-mega);
-  font-weight: 800;
-  line-height: 0.92;
+  /* Poppins Bold in sentence case — the client app sets no headline in
+     capitals, and there is no 800 face loaded. */
+  font-weight: 700;
+  line-height: 1.08;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .tkr-mega em,
 .tkr-mega .tkr-mega__soft {
   font-style: normal;
-  color: color-mix(in oklab, var(--ink) 55%, var(--mint));
+  color: var(--gold-ink);
 }
 
 /* A cream circle holding an icon — the badge on every feature pill. */

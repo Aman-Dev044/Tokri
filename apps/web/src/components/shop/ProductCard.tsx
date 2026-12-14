@@ -1,11 +1,13 @@
 'use client';
 
 /**
- * PILLAR 5 — EDITORIAL PRODUCT CARDS.
+ * PILLAR 5 — THE PRODUCT CARD, as the client's mobile app draws it.
  *
- * Magazine, not spreadsheet. Large photography, generous air, hairline rules
- * instead of boxes inside boxes, the price set in Azeret Mono with tabular
- * figures, and the aisle hue on the edge rather than smeared across the tile.
+ * A pale grey tile with 20px corners and no border: a heart top-right, the
+ * product photo contained (never cropped) on the tile, a two-line name, the
+ * pack size in grey, then the bold price with the MRP struck through beside
+ * it and a small green "Add" in the corner. The same card fills the home
+ * rails, the grids and the similar-products row on a product page.
  *
  * TWO-ACROSS ON MOBILE, NOT THREE (plan §2.2). Fewer products visible, each one
  * desirable. That is the whole argument against the competitor grid and it is
@@ -206,9 +208,6 @@ export function ProductCard({ product, store, aisleKey, priority = false }: Prod
                 add(product, store, 1, addRef.current);
               }}
             >
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                <path d="M8 3.5 V12.5 M3.5 8 H12.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
               Add
               <span className="mnd-visually-hidden"> {product.name} to basket</span>
             </button>

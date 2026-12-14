@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import localFont from 'next/font/local';
-import { Lora, Space_Mono } from 'next/font/google';
+import { Poppins, Space_Mono } from 'next/font/google';
 import { THEME_INIT_SCRIPT } from '@mandi/design-system';
 
 import '@mandi/design-system/tokens.css';
@@ -19,66 +18,29 @@ import {
 } from '@/config/brand';
 
 /* ---------------------------------------------------------------------------
-   Type — "Bento Pop"
+   Type — "Market Green"
 
-     display   Cabinet Grotesk   chunky, wide, high-impact headings
-     body      General Sans      warm, legible running text
-     data      Space Mono        every number, with tabular figures
+     sans   Poppins      every heading and every line of running text, in
+                         the four weights the client's mobile app ships:
+                         Regular, Medium, SemiBold, Bold
+     data   Space Mono   tabular figures in the consoles' tables
 
-   Cabinet Grotesk and General Sans are Fontshare faces, not Google ones, so
-   they cannot come from next/font/google. They are VENDORED as woff2 under
-   src/fonts and loaded with next/font/local: self-hosted, zero layout shift,
-   no runtime request to a third party, and the CSP stays `font-src 'self'`.
-   Linking Fontshare's CDN instead would have meant a render-blocking request
-   to a host the CSP would then have to admit.
+   One family for display AND body, because that is what the app does: its
+   headings are Poppins Bold, its labels Poppins Medium. `--display` and
+   `--body` in tokens.css both read `--font-sans`, so the consoles pick the
+   face up without a line of their CSS changing.
 
-   Every face declares a real fallback stack, so the page stays legible in the
-   moment before the woff2 lands, and on a network that never delivers it.
+   next/font self-hosts the subset at build time: no runtime request to a
+   third party, and the CSP stays `font-src 'self'`. Every face declares a
+   real fallback stack, so the page stays legible before the woff2 lands.
 --------------------------------------------------------------------------- */
 
-const display = localFont({
-  src: [
-    { path: '../fonts/CabinetGrotesk-Bold.woff2', weight: '700', style: 'normal' },
-    { path: '../fonts/CabinetGrotesk-Extrabold.woff2', weight: '800', style: 'normal' },
-  ],
-  display: 'swap',
-  variable: '--font-display',
-  fallback: ['Arial Black', 'Trebuchet MS', 'Segoe UI', 'sans-serif'],
-  // Cabinet Grotesk is far wider than the fallback; letting Next synthesise
-  // metric overrides from Arial makes the swap jump badly.
-  adjustFontFallback: false,
-});
-
-const body = localFont({
-  src: [
-    { path: '../fonts/GeneralSans-Regular.woff2', weight: '400', style: 'normal' },
-    { path: '../fonts/GeneralSans-Medium.woff2', weight: '500', style: 'normal' },
-    { path: '../fonts/GeneralSans-Semibold.woff2', weight: '600', style: 'normal' },
-  ],
-  display: 'swap',
-  variable: '--font-body',
-  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-});
-
-/**
- * The marketing serif.
- *
- * Only the landing page uses it, and only for display sizes. A grocery
- * front door is selling freshness and provenance, and a serif — especially
- * its italic — carries that in a way a grotesque cannot. The consoles stay
- * on the grotesque, because a vendor reading a table of orders needs a face
- * that disappears, not one with an opinion.
- *
- * Both weights and the italic are loaded because the headline uses upright
- * and italic in the SAME line; a synthesised oblique would shear the serifs.
- */
-const serif = Lora({
+const sans = Poppins({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  style: ['normal', 'italic'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
-  variable: '--font-serif',
-  fallback: ['Georgia', 'Times New Roman', 'serif'],
+  variable: '--font-sans',
+  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
 });
 
 const data = Space_Mono({
@@ -144,8 +106,8 @@ export const viewport: Viewport = {
   // address bar and the area behind an overscroll with them, so a stale
   // value shows as a band of the PREVIOUS design system above the page.
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0b1d13' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b1d13' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#ffffff' },
   ],
 };
 
@@ -155,7 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // that one attribute is expected to differ from the server render.
     <html
       lang="en-IN"
-      className={`${display.variable} ${body.variable} ${serif.variable} ${data.variable}`}
+      className={`${sans.variable} ${data.variable}`}
       suppressHydrationWarning
     >
       <head>

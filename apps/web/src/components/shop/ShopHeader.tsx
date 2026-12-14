@@ -3,6 +3,16 @@
 /**
  * The shop shell's head: where you are, what you are looking for, who you are.
  *
+ * ── THE LOOK ────────────────────────────────────────────────────────────────
+ * The client app's home header, on every shop route: a green band with a
+ * 36px curve under it on a phone, the delivery address top-left beside a
+ * map pin in a translucent disc, a white round basket button with a red
+ * count, and a white search field beside a white square "categories"
+ * button. On a desktop the same band runs full width as a top bar, with the
+ * aisle rail under it. On a phone the PRODUCT page swaps the band for the
+ * app's white "Item Details" bar — back, title, basket — because that screen
+ * is about one item, not about finding one.
+ *
  * The location control is the one that matters. Refusing the browser prompt is
  * a completely reasonable thing to do and half the people who have it denied do
  * not know it — so the denial path is a fork, never a wall: type a PIN code and
@@ -31,12 +41,14 @@
  */
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { APP_NAME } from '@/config/brand';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { AisleRail } from './AisleRail';
+import { useBasket } from './BasketProvider';
+import { ShopIcon } from './icons';
 import { NotifyBell } from './NotifyBell';
 import { SearchBox } from './SearchBox';
 
@@ -64,9 +76,14 @@ export function ShopHeader() {
   }, [geo.status]);
 
   const label = geo.location?.label ?? 'Set your location';
+  const pathname = usePathname() ?? '';
+  const isDetail = pathname.startsWith('/product/');
 
   return (
-    <header className="shop-head">
+    <header className="shop-head" data-variant={isDetail ? 'detail' : 'home'}>
+      {/* Phones only (CSS): the product page's own white bar. */}
+      {isDetail ? <DetailBar /> : null}
+
       <div className="shop-head__bar shell">
         <Link href="/" className="shop-brand" aria-label={`${APP_NAME}, home`}>
           <span className="shop-brand__mark" aria-hidden="true">
@@ -93,16 +110,16 @@ export function ShopHeader() {
         {/* ── location ─────────────────────────────────────────────────── */}
         <details className="shop-loc" ref={locationDetails}>
           <summary className="shop-loc__summary">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-              <path
-                d="M8 14.5s5-4.6 5-8a5 5 0 1 0-10 0c0 3.4 5 8 5 8Z"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-              />
-              <circle cx="8" cy="6.4" r="1.9" fill="currentColor" />
-            </svg>
-            <span className="shop-loc__label">{geo.ready ? label : 'Locating…'}</span>
+            <span className="shop-loc__disc" aria-hidden="true">
+              <ShopIcon name="pin" size={18} />
+            </span>
+            <span className="shop-loc__text">
+              <span className="shop-loc__title">
+                Deliver to
+                <ShopIcon name="chevron-down" size={18} className="shop-loc__chev" />
+              </span>
+              <span className="shop-loc__label">{geo.ready ? label : 'Locating…'}</span>
+            </span>
           </summary>
 
           <div className="shop-loc__panel">
@@ -164,11 +181,20 @@ export function ShopHeader() {
           </div>
         </details>
 
-        {/* ── search — the box and its recent/popular suggestions ──────── */}
-        <SearchBox />
+        {/* ── search — the box and its recent/popular suggestions, with the
+            app's square filter button beside it. That button opens the
+            category grid on the home page, which is the filter the
+            catalogue actually has. ───────────────────────────────────── */}
+        <div className="shop-head__find">
+          <SearchBox />
+          <Link href="/shop#categories" className="shop-head__filter" aria-label="Browse by category">
+            <ShopIcon name="sliders" size={18} />
+          </Link>
+        </div>
 
         <div className="shop-head__actions">
           <NotifyBell />
+          <CartButton />
           <ProfileMenu />
         </div>
       </div>
@@ -177,6 +203,65 @@ export function ShopHeader() {
         <AisleRail />
       </div>
     </header>
+  );
+}
+
+/* ════════════════════════ the basket button ═════════════════════════════ */
+
+/**
+ * The app's white round basket with the red count on its shoulder. The
+ * count is the basket's own (`BasketProvider`); it is only shown once the
+ * basket has hydrated from storage, so the server render and the first
+ * client render agree on an empty button.
+ */
+function CartButton() {
+  const { count, hydrated } = useBasket();
+  const shown = hydrated ? count : 0;
+
+  return (
+    <Link
+      href="/cart"
+      className="shop-cartbtn"
+      aria-label={shown === 0 ? 'Basket, empty' : `Basket, ${shown} ${shown === 1 ? 'item' : 'items'}`}
+    >
+      <ShopIcon name="bag" size={20} />
+      {shown > 0 ? (
+        // Keyed on the count, so the pop replays on every change.
+        <span key={shown} className="shop-cartbtn__badge" aria-hidden="true">
+          {shown > 99 ? '99+' : shown}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/* ═══════════════════════ the product page's phone bar ════════════════════ */
+
+/**
+ * Back, "Item Details", basket — the app's product header. Back walks the
+ * history when there is some, and otherwise goes to the shop: a product page
+ * opened from a shared link has nothing behind it, and `router.back()` there
+ * would leave the site.
+ */
+function DetailBar() {
+  const router = useRouter();
+
+  return (
+    <div className="shop-head__detail">
+      <button
+        type="button"
+        className="shop-head__back"
+        aria-label="Back"
+        onClick={() => {
+          if (window.history.length > 1) router.back();
+          else router.push('/shop');
+        }}
+      >
+        <ShopIcon name="chevron-left" size={24} />
+      </button>
+      <p className="shop-head__detail-title">Item Details</p>
+      <CartButton />
+    </div>
   );
 }
 

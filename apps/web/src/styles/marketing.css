@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   MARKETING SURFACE · "FOREST GOLD"
+   MARKETING SURFACE · "MARKET GREEN"
 
-   Deep forest ground, cream type, ONE loud accent: the sunflower pill. The
+   The client app's look on the front door: a white page, Poppins, pale
+   grey tiles, and ONE green that is spent on the things you press. The
    vocabulary (`.tkr-glass`, `.tkr-cta`, `.tkr-mega`, `.tkr-orbit`,
    `.tkr-pill-row`, `.tkr-reveal`, …) lives in design-system/forest.css;
    this file composes it into the landing page and adds what only this page
@@ -19,8 +20,8 @@
      · Nothing that holds a `position: fixed` child (the top bar holds the
        mobile drawer) is given a transform, filter or backdrop-filter. The
        top bar's glass lives on a pseudo-element for exactly that reason.
-     · Text in the accent colour uses `--gold-ink`, never `--gold`: yellow
-       type is unreadable on the light variant.
+     · Text in the accent colour uses `--gold-ink`, never `--gold`: the
+       fill green is 2:1 on white. Text ON the green is `--on-accent`.
      · Everything that loops, or is driven by scroll, is switched off under
        `prefers-reduced-motion` in the block at the foot of the file.
 
@@ -28,7 +29,7 @@
    that carry aisle identity — the hero's ambient light, the reading-progress
    rule, the aisle cards, the shelf, the ticker dots, the closer's underlines
    — so hovering an aisle in the menu still visibly retints the page, while
-   every button stays the one sunflower yellow.
+   every button stays the one green.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -39,7 +40,7 @@
   --mk-gutter: clamp(16px, 4vw, 40px);
   --mk-sec-pad: clamp(56px, 7vw, 112px);
   /* The softer second word of a poster headline. */
-  --mk-soft: color-mix(in oklab, var(--ink) 55%, var(--mint));
+  --mk-soft: var(--gold-ink);
   /* A faint gold hairline, for the top edge of glass panels. */
   --mk-edge-glow: linear-gradient(90deg, transparent, var(--orbit), transparent);
   /* The halftone dot used by the globe and the panel corners. */
@@ -113,11 +114,10 @@
 .mk-title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(1.85rem, 1.1rem + 2.7vw, 3.4rem);
   line-height: 1.02;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
   text-wrap: balance;
 }
 .mk-title em {
@@ -661,6 +661,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* A portrait illustration in a circle: keep the face and the bag. */
+  object-position: 50% 22%;
   display: block;
   transition: scale var(--t-slow) var(--ease-out);
 }
@@ -807,7 +809,7 @@
   display: block;
   font-family: var(--display);
   font-size: var(--t-lg);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--gold-ink);
 }
@@ -955,7 +957,7 @@
 .mk-hero__tag {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(1.45rem, 0.85rem + 2.6vw, 3rem);
   line-height: 1;
   letter-spacing: var(--track-display);
@@ -1237,7 +1239,7 @@
   height: 100%;
   font-family: var(--display);
   font-size: 2.5rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--aisle-ink);
 }
 .mk-prod__off {
@@ -1386,9 +1388,8 @@
 }
 .mk-aisle__name {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--t-h3);
-  text-transform: uppercase;
   letter-spacing: var(--track-display);
 }
 .mk-aisle__hi {
@@ -1426,9 +1427,8 @@
   flex-wrap: wrap;
   gap: var(--s-3);
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--t-h2);
-  text-transform: uppercase;
   letter-spacing: var(--track-display);
 }
 .mk-detail__hi {
@@ -1502,7 +1502,7 @@
   width: fit-content;
   font-family: var(--display);
   font-size: clamp(2.6rem, 2rem + 1.6vw, 3.4rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.9;
   letter-spacing: var(--track-display);
   color: transparent;
@@ -1520,7 +1520,7 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   line-height: var(--lh-snug);
 }
 .mk-step__body,
@@ -1687,7 +1687,7 @@
   display: inline-block;
   font-family: var(--display);
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--t-h2);
   color: var(--mint-ink);
   text-shadow: 0 0 22px color-mix(in oklab, var(--mint) 45%, transparent);
@@ -1784,7 +1784,7 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
 }
 .mk-otp {
   margin: 0;
@@ -1857,11 +1857,10 @@
   gap: 0.35em 0.6em;
   max-width: 62rem;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(1.7rem, 0.9rem + 3.2vw, 4rem);
   line-height: 1.05;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .mk-closer__word {
   position: relative;
@@ -2453,10 +2452,9 @@
   align-items: baseline;
   gap: 0.4em;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.2rem;
   letter-spacing: var(--track-tight);
-  text-transform: uppercase;
 }
 .mk-brand__word span[aria-hidden] {
   font-family: var(--body);
@@ -2675,9 +2673,8 @@
 .mk-drawer__title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--t-h3);
-  text-transform: uppercase;
   letter-spacing: var(--track-display);
 }
 .mk-drawer__nav {
@@ -2787,9 +2784,8 @@
   align-items: baseline;
   gap: 0.5em;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.6rem;
-  text-transform: uppercase;
   letter-spacing: var(--track-display);
 }
 .mk-foot__mark-hi {
@@ -2865,12 +2861,11 @@
 .mk-foot__giant {
   margin: var(--s-7) 0 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(4rem, 19vw, 16rem);
   line-height: 0.8;
   letter-spacing: -0.05em;
   text-align: center;
-  text-transform: uppercase;
   color: transparent;
   background: linear-gradient(
     180deg,

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { AuthPanel } from '@/components/auth/AuthPanel';
+import { AuthWelcome } from '@/components/auth/AuthWelcome';
 import { APP_NAME } from '@/config/brand';
 
 export const metadata: Metadata = {
@@ -17,6 +18,8 @@ export default function LoginPage() {
   return (
     <div className="authsplit">
       <section className="authsplit__form">
+        <AuthWelcome line="Fresh groceries, snacks and daily needs from the stores near you, at your door." />
+
         {/* LoginForm reads ?next= through useSearchParams, which needs a
             Suspense boundary so the rest of the page can still be static. */}
         <Suspense
@@ -34,8 +37,8 @@ export default function LoginPage() {
       </section>
 
       <AuthPanel
-        kicker="Pillar one · chromatic aisles"
-        line="Eight crates, eight colours. Whichever one you reach for, the whole app follows you into it."
+        kicker="From the shop down the road"
+        line="We deliver groceries to your doorstep — packed by the stores you already know."
       />
     </div>
   );

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   HELP, PRIVACY AND TERMS · "FOREST GOLD" — long-form reading inside the
+   HELP, PRIVACY AND TERMS · "MARKET GREEN" — long-form reading inside the
    shop shell.
 
    Imported by `components/help/InfoPage.tsx`, so it ships only with the three
@@ -20,7 +20,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .hlp {
-  --hlp-soft: color-mix(in oklab, var(--ink) 55%, var(--mint));
+  --hlp-soft: var(--gold-ink);
 
   display: flex;
   flex-direction: column;
@@ -74,11 +74,10 @@
 }
 .hlp .shop-page__title {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(2rem, 1.2rem + 3.4vw, 4rem);
   line-height: 0.98;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
   text-wrap: balance;
 }
 .hlp__lede {
@@ -167,7 +166,7 @@
   animation: tkr-fade-up var(--t-enter) var(--ease-out) 240ms backwards;
 }
 .hlp__notice strong {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* A slot the legal entity has to fill in. Loud on purpose. */
@@ -213,7 +212,6 @@
   font-size: var(--t-2xs);
   font-weight: 700;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--gold-ink);
 }
 .hlp__toc ol {
@@ -306,10 +304,9 @@
   padding-top: var(--s-4);
   font-family: var(--display);
   font-size: var(--t-h2);
-  font-weight: 800;
+  font-weight: 700;
   line-height: var(--lh-snug);
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .hlp__section h2::before {
   content: '';
@@ -330,7 +327,7 @@
   margin: var(--s-2) 0 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   line-height: var(--lh-snug);
   color: var(--hlp-soft);
 }

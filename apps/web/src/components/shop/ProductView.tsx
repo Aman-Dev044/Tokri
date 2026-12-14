@@ -1,55 +1,80 @@
 'use client';
 
 /**
- * One product, given room.
+ * One product, given room — laid out as the client app's "Item Details".
  *
- * Large photography, the price set in Azeret Mono with tabular figures, the
- * pack size stated plainly next to it, a stepper, and an Add that arcs the item
- * into the basket. The aisle the product belongs to tints the page while you
- * are on it — walking into a product is walking into its aisle.
+ * Top to bottom: the photo carousel on white with its angle label and dots;
+ * the name with a round favourite button beside it; the price, the struck
+ * MRP, an "x% OFF" chip and a rating pill; the description with Read More;
+ * the "Shop" card for the store that sells it; reviews; similar products,
+ * two across; and a bar pinned to the bottom of a phone with an outlined
+ * "Add to Cart" and a filled "Buy Now". On a desktop the bar sits in the
+ * column under the price instead of floating. The aisle the product belongs
+ * to still tints the page while you are on it.
  *
  * ── THE GALLERY ─────────────────────────────────────────────────────────────
- * `images` is an ARRAY on every product response and this page used to render
- * `images[0]` alone, stretched into one frame — so a store that photographed
- * its stock from four angles showed three of them nowhere. `ProductGallery`
- * below is a real gallery: a main stage plus a thumbnail strip, arrow-key
- * navigable, with the count stated so you can tell "one photo" from "the
- * others have not loaded".
+ * `images` is an ARRAY on every product response, so `ProductGallery` below
+ * is a real gallery: a main stage plus a row of dots, arrow-key navigable,
+ * with the frame stated on the stage ("Photo 2 of 4") so you can tell "one
+ * photo" from "the others have not loaded".
  *
- * Every frame carries an EXPLICIT aspect ratio (the stage) or explicit
- * width/height (the thumbnails), so the page reserves its space before a
- * single byte of image arrives. Without that, a product page reflows under the
- * reader's thumb exactly as they reach for Add — the specific layout shift
- * that makes people tap the wrong control.
+ * The stage carries an EXPLICIT aspect ratio, so the page reserves its space
+ * before a single byte of image arrives. Without that, a product page reflows
+ * under the reader's thumb exactly as they reach for Add — the specific layout
+ * shift that makes people tap the wrong control.
  *
  * ── AND WHEN THERE ARE NO IMAGES AT ALL ─────────────────────────────────────
- * Which is the live state today: the catalogue carries real products with
- * empty `images`. The gallery draws `ProductMedia`'s aisle-tinted plate and
- * says so in one line. A stock photo of someone else's mango would be a
- * fabrication, and a grey box with a broken-image glyph reads as a bug.
+ * The gallery draws `ProductMedia`'s aisle-tinted plate and says so in one
+ * line. A stock photo of someone else's mango would be a fabrication, and a
+ * grey box with a broken-image glyph reads as a bug.
+ *
+ * ── SIMILAR PRODUCTS ────────────────────────────────────────────────────────
+ * The same market-wide `GET /products` the shop home reads, narrowed to this
+ * product's aisle and the customer's location — the endpoint and its reader
+ * are shared, nothing new is asked of the API. Hidden, not apologised for,
+ * when the aisle has nothing else in it.
  */
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatPaise, getAisle, useAisle } from '@mandi/design-system';
+import { useGeolocation, marketLocationQuery } from '@/hooks/useGeolocation';
 import { useShopQuery } from '@/hooks/useShopQuery';
 import { formatPackSize } from '@/lib/shop/format';
-import { readProductDetail, type ProductDetail } from '@/lib/shop/types';
+import {
+  readMarketProduct,
+  readPaged,
+  readProductDetail,
+  type MarketProduct,
+  type Paged,
+  type ProductDetail,
+} from '@/lib/shop/types';
 import { MAX_QTY_PER_LINE, useBasket, type BasketStore } from './BasketProvider';
+import { ShopIcon } from './icons';
 import { ErrorNotice, FixtureBanner } from './notices';
-import { ProductMedia } from './ProductCard';
+import { ProductCard, ProductMedia } from './ProductCard';
 import { ProductReviews } from './ProductReviews';
 import { QuantityStepper } from './QuantityStepper';
-import { Stars } from './Stars';
 import { WishlistHeart } from './WishlistProvider';
 import { formatRating } from '@/lib/shop/engagement';
 
+/** How many similar products the two-across grid shows. */
+const SIMILAR_COUNT = 4;
+
+/** A description longer than this opens folded, with Read More. */
+const DESC_FOLD = 180;
+
 export function ProductView({ productId }: { productId: string }) {
+  const router = useRouter();
+  const geo = useGeolocation();
   const { setAisle } = useAisle();
   const { add, qtyOf, setQty } = useBasket();
   const [draftQty, setDraftQty] = useState(1);
+  const [descOpen, setDescOpen] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
+  const buyRef = useRef<HTMLButtonElement | null>(null);
 
   /* `GET /products/:id` → ProductDetail: the ONLY product response that
      carries its store. That store is what the basket is keyed on. */
@@ -72,14 +97,44 @@ export function ProductView({ productId }: { productId: string }) {
     };
   }, [aisleKey, setAisle]);
 
+  /* A different product (client-side navigation from "Similar products")
+     starts folded and at one again. */
+  useEffect(() => {
+    setDescOpen(false);
+    setDraftQty(1);
+  }, [productId]);
+
+  /* Similar products — see the header. One extra row is asked for, because
+     the product itself is usually among them and is filtered out. */
+  const similarParams = useMemo(
+    () => ({
+      aisleKey: aisleKey ?? undefined,
+      ...marketLocationQuery(geo.location),
+      limit: SIMILAR_COUNT + 1,
+    }),
+    [aisleKey, geo.location],
+  );
+  const similar = useShopQuery<Paged<MarketProduct>>('/products', similarParams, {
+    anonymous: true,
+    enabled: geo.ready && aisleKey !== null,
+    read: useCallback((raw: unknown) => readPaged(raw, readMarketProduct), []),
+  });
+  const similarRows = useMemo(
+    () =>
+      (similar.data?.data ?? []).filter((row) => row.id !== productId).slice(0, SIMILAR_COUNT),
+    [similar.data, productId],
+  );
+
   if (query.loading && !query.hasLoadedOnce) {
     return (
-      <div className="shell shop-page shop-product">
-        <span className="shop-skel shop-skel--block shop-product__media" />
-        <div className="shop-product__body">
-          <span className="shop-skel shop-skel--line" style={{ width: '70%', height: '2.2rem' }} />
-          <span className="shop-skel shop-skel--line shop-skel--small" style={{ width: '35%' }} />
-          <span className="shop-skel shop-skel--line" style={{ width: '45%', height: '1.8rem' }} />
+      <div className="shell shop-page shop-pdp">
+        <div className="shop-product">
+          <span className="shop-skel shop-skel--block shop-product__media" />
+          <div className="shop-product__body">
+            <span className="shop-skel shop-skel--line" style={{ width: '70%', height: '1.6rem' }} />
+            <span className="shop-skel shop-skel--line shop-skel--small" style={{ width: '35%' }} />
+            <span className="shop-skel shop-skel--line" style={{ width: '45%', height: '1.6rem' }} />
+          </div>
         </div>
       </div>
     );
@@ -117,9 +172,11 @@ export function ProductView({ productId }: { productId: string }) {
     storeName: product.store.storeName,
     storeSlug: product.store.slug,
   };
+  const description = product.description;
+  const folds = description !== null && description.length > DESC_FOLD;
 
   return (
-    <div className="shell shop-page">
+    <div className="shell shop-page shop-pdp" data-buyable={product.inStock ? 'true' : 'false'}>
       {query.isFixture ? <FixtureBanner endpoint={`GET /products/${productId}`} /> : null}
 
       <nav className="eyebrow shop-product__crumbs" aria-label="Breadcrumb">
@@ -137,7 +194,7 @@ export function ProductView({ productId }: { productId: string }) {
       </nav>
 
       <div className="shop-product">
-        <ProductGallery product={product} discount={discount} />
+        <ProductGallery product={product} />
 
         <div className="shop-product__body">
           <div className="shop-product__titlerow">
@@ -145,41 +202,44 @@ export function ProductView({ productId }: { productId: string }) {
             <WishlistHeart productId={product.id} name={product.name} className="shop-heart--lg" />
           </div>
 
-          {product.ratingCount > 0 ? (
-            <p className="shop-product__rating">
-              <Stars value={product.ratingAvg} />
-              <span className="mono">{formatRating(product.ratingAvg)}</span>
-              <a href="#reviews">
-                {product.ratingCount} {product.ratingCount === 1 ? 'review' : 'reviews'}
-              </a>
-            </p>
-          ) : null}
-
           <p className="shop-product__meta">
             {/* The PACK SIZE, not the bare unit. "kg" does not say whether
                 you are buying one kilo or five — which is the number that
                 decides whether this price is good. */}
-            <span className="mono">{packSize}</span>
+            {packSize}
             {product.brand !== null ? <> · {product.brand}</> : null}
-            {' · from '}
-            <Link href={`/stores/${encodeURIComponent(product.store.slug)}`}>
-              <strong>{product.store.storeName}</strong>
-            </Link>
-            {!product.store.isOpen ? <> · closed right now</> : null}
           </p>
 
-          <p className="shop-product__price">
-            <span className="price">{formatPaise(product.price)}</span>
-            {product.mrp > product.price ? (
-              <s className="shop-product__mrp">{formatPaise(product.mrp)}</s>
+          <div className="shop-product__pricerow">
+            <p className="shop-product__price">
+              <span className="price">{formatPaise(product.price)}</span>
+              {product.mrp > product.price ? (
+                <s className="shop-product__mrp">
+                  <span className="mnd-visually-hidden">MRP </span>
+                  {formatPaise(product.mrp)}
+                </s>
+              ) : null}
+              {discount !== null ? <span className="shop-product__off">{discount}% OFF</span> : null}
+            </p>
+
+            {/* Only once somebody has reviewed it: "0.0" reads as a bad
+                product, when it means nobody has said anything yet. */}
+            {product.ratingCount > 0 ? (
+              <a href="#reviews" className="shop-pill-rating">
+                <ShopIcon name="star" size={15} />
+                <span aria-hidden="true">{formatRating(product.ratingAvg)} Rating</span>
+                <span className="mnd-visually-hidden">
+                  Rated {formatRating(product.ratingAvg)} out of 5 from {product.ratingCount}{' '}
+                  {product.ratingCount === 1 ? 'review' : 'reviews'} — read them
+                </span>
+              </a>
             ) : null}
-            <span className="shop-product__per">per {packSize}</span>
-          </p>
+          </div>
 
           {discount !== null ? (
             <p className="shop-product__saving" role="status">
-              You save <strong>{formatPaise(product.mrp - product.price)}</strong> — {discount}% off
-              the MRP of {formatPaise(product.mrp)}.
+              You save <strong>{formatPaise(product.mrp - product.price)}</strong> on the MRP, per{' '}
+              {packSize}.
             </p>
           ) : null}
 
@@ -192,26 +252,72 @@ export function ProductView({ productId }: { productId: string }) {
               : 'Out of stock right now'}
           </p>
 
-          {product.inStock ? (
-            <div className="shop-product__buy">
-              <QuantityStepper
-                value={draftQty}
-                min={1}
-                max={ceiling}
-                label={product.name}
-                onChange={setDraftQty}
-              />
-              <button
-                ref={addRef}
-                type="button"
-                className="mnd-btn mnd-btn--solid mnd-btn--lg"
-                onClick={() => {
-                  add(product, basketStore, draftQty, addRef.current);
-                }}
-              >
-                Add {draftQty > 1 ? `${draftQty} ` : ''}to basket
-              </button>
+          {description !== null ? (
+            <div className="shop-product__desc">
+              <p id="shop-product-desc" data-open={!folds || descOpen ? 'true' : 'false'}>
+                {description}
+              </p>
+              {folds ? (
+                <button
+                  type="button"
+                  className="shop-product__more"
+                  aria-expanded={descOpen}
+                  aria-controls="shop-product-desc"
+                  onClick={() => {
+                    setDescOpen((open) => !open);
+                  }}
+                >
+                  {descOpen ? 'Read Less' : 'Read More'}
+                </button>
+              ) : null}
             </div>
+          ) : null}
+
+          {product.inStock ? (
+            <>
+              <div className="shop-product__qty">
+                <span className="shop-product__qty-label" id="shop-product-qty">
+                  Quantity
+                </span>
+                <QuantityStepper
+                  value={draftQty}
+                  min={1}
+                  max={ceiling}
+                  label={product.name}
+                  onChange={setDraftQty}
+                />
+              </div>
+
+              {/* The app's bottom bar. Pinned above the tab bar on a phone,
+                  in the column on a desktop (shop.css). */}
+              <div className="shop-buybar" role="group" aria-label="Buy">
+                <button
+                  ref={addRef}
+                  type="button"
+                  className="shop-buybar__add"
+                  onClick={() => {
+                    add(product, basketStore, draftQty, addRef.current);
+                  }}
+                >
+                  <ShopIcon name="bag" size={18} />
+                  Add to Cart
+                  {draftQty > 1 ? <span className="shop-buybar__qty">×{draftQty}</span> : null}
+                </button>
+                <button
+                  ref={buyRef}
+                  type="button"
+                  className="shop-buybar__buy"
+                  onClick={() => {
+                    // Already in the basket: Buy Now is "take me there", not
+                    // "add another lot".
+                    if (inBasket === 0) add(product, basketStore, draftQty, buyRef.current);
+                    router.push('/cart');
+                  }}
+                >
+                  Buy Now
+                </button>
+              </div>
+            </>
           ) : (
             <p className="shop-notice shop-notice--warn" role="status">
               This one is out of stock. The store updates its count as it packs, so it may
@@ -235,17 +341,41 @@ export function ProductView({ productId }: { productId: string }) {
             </p>
           ) : null}
 
-          {product.description !== null ? (
-            <div className="shop-product__desc tkr-reveal">
-              <h2 className="shop-product__desc-title">About this</h2>
-              <p>{product.description}</p>
-            </div>
-          ) : null}
+          {/* ── the shop ─────────────────────────────────────────────────── */}
+          <section className="shop-product__section" aria-labelledby="shop-product-store">
+            <h2 className="shop-product__section-title" id="shop-product-store">
+              Shop
+            </h2>
+            <Link
+              href={`/stores/${encodeURIComponent(product.store.slug)}`}
+              className="shop-sellercard"
+            >
+              <span className="shop-sellercard__icon" aria-hidden="true">
+                <ShopIcon name="bag" size={20} />
+              </span>
+              <span className="shop-sellercard__info">
+                <span className="shop-sellercard__name">{product.store.storeName}</span>
+                <span className="shop-sellercard__sub">
+                  {product.store.isOpen ? 'Open now' : 'Closed right now'}
+                  {product.category !== null ? <> • {product.category.name}</> : null}
+                </span>
+              </span>
+              {product.store.rating > 0 ? (
+                <span className="shop-pill-rating">
+                  <ShopIcon name="star" size={15} />
+                  <span aria-hidden="true">{formatRating(product.store.rating)} Rating</span>
+                  <span className="mnd-visually-hidden">
+                    Store rated {formatRating(product.store.rating)} out of 5
+                  </span>
+                </span>
+              ) : null}
+            </Link>
+          </section>
 
           <dl className="shop-product__spec tkr-reveal">
             <div>
               <dt>Pack size</dt>
-              <dd className="mono">{packSize}</dd>
+              <dd>{packSize}</dd>
             </div>
             {product.category !== null ? (
               <div>
@@ -276,6 +406,35 @@ export function ProductView({ productId }: { productId: string }) {
       </div>
 
       <ProductReviews productId={product.id} />
+
+      {similarRows.length > 0 ? (
+        <section className="shop-similar" aria-labelledby="shop-similar-title">
+          <div className="shop-rowhead">
+            <h2 className="shop-rowhead__title" id="shop-similar-title">
+              Similar Products
+            </h2>
+            {aisle !== null ? (
+              <Link href={`/shop?aisleKey=${aisle.key}`} className="shop-rowhead__more">
+                See All
+                <span className="mnd-visually-hidden"> in {aisle.name}</span>
+              </Link>
+            ) : null}
+          </div>
+          <div className="shop-similar__grid">
+            {similarRows.map((row) => (
+              <ProductCard
+                key={row.id}
+                product={row}
+                store={{
+                  vendorId: row.store.id,
+                  storeName: row.store.storeName,
+                  storeSlug: row.store.slug,
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -288,32 +447,19 @@ function isLocal(src: string): boolean {
 }
 
 /**
- * A main stage plus a thumbnail strip — the product page's own media, not the
- * card's one-image treatment reused at four times the size.
+ * The app's carousel: one photo on white, contained, with a small label on
+ * the stage saying which frame this is, and a row of dots under it — the
+ * current one stretched into a dash.
  *
- * ── DIMENSIONS ARE EXPLICIT, EVERYWHERE ─────────────────────────────────────
- * The stage inherits a fixed `aspect-ratio` from `.shop-product__media`, and
- * every thumbnail carries literal `width`/`height`. Nothing here is sized by
- * its content, so the whole gallery's footprint is known at first paint and
- * images drop into space already reserved for them. A product page that
- * reflows as photos arrive moves the Add button out from under the reader's
- * thumb at precisely the wrong moment.
- *
- * ── THE STRIP IS BUTTONS, NOT A CAROUSEL ────────────────────────────────────
- * No auto-advance, no swipe-only affordance. Each thumbnail is a real button
- * with a real label, arrow keys move between them, and `aria-current` says
- * which one is showing — so this works on a keyboard and reads correctly to a
- * screen reader, which an image carousel almost never does.
+ * ── THE DOTS ARE BUTTONS, NOT A CAROUSEL ────────────────────────────────────
+ * No auto-advance, no swipe-only affordance. Each dot is a real button with a
+ * real label, arrow keys move between them, and `aria-current` says which one
+ * is showing — so this works on a keyboard and reads correctly to a screen
+ * reader, which an image carousel almost never does.
  */
-function ProductGallery({
-  product,
-  discount,
-}: {
-  product: ProductDetail;
-  discount: number | null;
-}) {
+function ProductGallery({ product }: { product: ProductDetail }) {
   const [index, setIndex] = useState(0);
-  const strip = useRef<HTMLDivElement | null>(null);
+  const dots = useRef<HTMLDivElement | null>(null);
 
   // A different product (client-side navigation between two detail pages)
   // must not keep the previous one's selected frame.
@@ -331,8 +477,8 @@ function ProductGallery({
     const next = (current + delta + count) % count;
     setIndex(next);
     // Follow the selection with focus, so arrow-keying does not leave the
-    // ring behind on a thumbnail that is no longer the one being shown.
-    const buttons = strip.current?.querySelectorAll('button');
+    // ring behind on a dot that is no longer the one being shown.
+    const buttons = dots.current?.querySelectorAll('button');
     buttons?.[next]?.focus();
   };
 
@@ -364,15 +510,17 @@ function ProductGallery({
           <ProductMedia product={product} sizes="(min-width: 900px) 46vw, 92vw" priority />
         )}
 
-        {discount !== null ? (
-          <figcaption className="shop-product__save">−{discount}%</figcaption>
-        ) : null}
+        {/* The app's angle label. Ours says what we actually know: which of
+            the store's own photos this is. */}
+        <figcaption className="shop-gallery__label">
+          {count === 0 ? 'No photo yet' : count === 1 ? 'Store photo' : `Photo ${current + 1} of ${count}`}
+        </figcaption>
       </figure>
 
       {count > 1 ? (
         <div
-          className="shop-gallery__strip tkr-scroll-x"
-          ref={strip}
+          className="shop-gallery__dots"
+          ref={dots}
           role="group"
           aria-label={`${product.name}, ${count} photos`}
           onKeyDown={(event) => {
@@ -389,42 +537,24 @@ function ProductGallery({
             <button
               key={image}
               type="button"
-              className="shop-gallery__thumb"
+              className="shop-gallery__dot"
               data-active={i === current ? 'true' : 'false'}
               aria-current={i === current ? 'true' : undefined}
+              aria-label={`Show photo ${i + 1} of ${count}`}
               onClick={() => {
                 setIndex(i);
               }}
-            >
-              {isLocal(image) ? (
-                <Image src={image} alt="" width={72} height={72} className="shop-gallery__img" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element -- as above
-                <img
-                  src={image}
-                  alt=""
-                  width={72}
-                  height={72}
-                  loading="lazy"
-                  decoding="async"
-                  className="shop-gallery__img"
-                />
-              )}
-              <span className="mnd-visually-hidden">
-                Show photo {i + 1} of {count}
-              </span>
-            </button>
+            />
           ))}
         </div>
       ) : null}
 
-      <p className="shop-gallery__note">
-        {count === 0
-          ? 'This store has not photographed this item yet — the mark above is drawn, not a stock photo of something else.'
-          : count === 1
-            ? 'One photo from this store.'
-            : `Photo ${current + 1} of ${count}, from this store.`}
-      </p>
+      {count === 0 ? (
+        <p className="shop-gallery__note">
+          This store has not photographed this item yet — the mark above is drawn, not a stock
+          photo of something else.
+        </p>
+      ) : null}
     </div>
   );
 }

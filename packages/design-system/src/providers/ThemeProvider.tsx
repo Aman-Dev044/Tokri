@@ -4,9 +4,10 @@
  * Light / dark / system.
  *
  * "system" means: remove `data-theme` entirely and get the default, which in
- * "Forest Gold" is the dark forest theme on every machine. An explicit choice
- * stamps `data-theme="light"` or `data-theme="dark"`; only light restates
- * values in tokens.css, because dark IS the default.
+ * "Market Green" is the white app on every machine — it mirrors a mobile app
+ * that is white. An explicit choice stamps `data-theme="light"` or
+ * `data-theme="dark"`; only dark restates values in tokens.css, because light
+ * IS the default.
  *
  * Persistence is localStorage, wrapped in try/catch: private windows, blocked
  * site data and thumbnail capture contexts all throw on access, and a theme
@@ -74,7 +75,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     if (theme === 'system') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', theme);
 
-    setResolved(theme === 'light' ? 'light' : 'dark');
+    setResolved(theme === 'dark' ? 'dark' : 'light');
   }, [theme]);
 
   const setTheme = useCallback((t: ThemeChoice) => {

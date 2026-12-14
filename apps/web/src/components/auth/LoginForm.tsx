@@ -121,15 +121,12 @@ export function LoginForm() {
 
   return (
     <form className="authform" onSubmit={onSubmit} noValidate>
+      {/* The page's <h1> is the welcome above this card (`AuthWelcome`);
+          the card titles itself, as the app's "Login" does. */}
       <header className="authform__head">
-        <p className="auth-eyebrow">Welcome back</p>
-        <h1 className="authform__title">
-          The market is
-          <br />
-          <span className="authform__title-accent">already open.</span>
-        </h1>
+        <h2 className="authform__title">Sign in</h2>
         <p className="authform__sub">
-          Sign in with the email or mobile number on your account.
+          Use the email or mobile number on your account.
         </p>
       </header>
 
@@ -210,6 +207,11 @@ export function LoginForm() {
 
       <p className="authform__foot">
         New to {APP_NAME}? <Link href="/signup">Create an account</Link>
+      </p>
+
+      <p className="authform__terms">
+        By continuing, you agree to our <Link href="/terms">Terms of Service</Link> and{' '}
+        <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </form>
   );

@@ -83,7 +83,11 @@ const FEATS: ReadonlyArray<{ label: string; sub: string; icon: React.ReactNode }
 ];
 
 /** The photograph on the plate. */
-const LEAD = { src: '/products/mango.jpg', alt: 'Alphonso mangoes on the branch' };
+/* The client app's first onboarding illustration: the grocer, the bag. */
+const LEAD = {
+  src: '/brand/onboarding-1.jpg',
+  alt: 'A grocer in a green cap carrying a paper bag of bread, milk and greens',
+};
 
 function Feat({ feat }: { feat: (typeof FEATS)[number] }) {
   return (
@@ -183,8 +187,8 @@ export function Hero() {
               <Image
                 src={LEAD.src}
                 alt={LEAD.alt}
-                width={760}
-                height={760}
+                width={790}
+                height={1031}
                 className="mk-arch__img"
                 priority
                 sizes="(max-width: 900px) 70vw, 380px"

@@ -1,36 +1,40 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   AUTH SURFACE · "FOREST GOLD"
+   AUTH SURFACE · "MARKET GREEN"
 
-   A glass card on the forest ground, with the landing page's gold orbit and
-   a little drifting produce behind it. On wide screens the card shares the
-   row with a decorative shelf of floating aisle crates; on a phone it is
-   the card alone, centred.
+   The client app's login screen: a pale mint ground with two soft green
+   circles and grocery packs drifting down behind everything at half
+   opacity; a green disc with the bag in it, "Welcome to …" in Poppins Bold
+   and a grey line of promise; then a white card holding the form, a
+   full-width green button and the terms. On a phone that card is the app's
+   bottom sheet — full width, 36px corners on top only, running to the foot
+   of the screen. On a desktop the form shares the row with the app's
+   onboarding illustration.
 
    Every value is a token from @mandi/design-system/tokens.css, or a
-   `color-mix` of them — there is not one raw colour below. Text in the
-   accent colour reads `--gold-ink`, never `--gold`, so the light variant
-   stays legible.
+   `color-mix` of them — there is not one raw colour below. Green TEXT reads
+   `--gold-ink`; text on the green fill is `--on-accent` (deep green), never
+   white, which is 2:1 on that green.
 
-   Motion: the card zooms in, fields glow gold on focus, an invalid field
-   shakes once, the submit pill breathes. Press feedback is `filter`, never
-   a transform — the crate shelf is a 3D tilt rig. The card's entrance
-   fills `backwards` only, so once it has landed no `scale` lingers on a
-   form that might one day hold a fixed child. Loops stop under
-   `prefers-reduced-motion` in the block at the foot of the file.
+   Motion: the card rises in, fields ring on focus, an invalid field shakes
+   once, the submit button breathes, the packs fall. Press feedback is
+   `filter`, never a transform. Loops stop under `prefers-reduced-motion` in
+   the block at the foot of the file.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .auth {
   /* Text in the muted second line of a title. */
-  --auth-soft: color-mix(in oklab, var(--ink) 55%, var(--mint));
+  --auth-soft: var(--gold-ink);
   /* A focused field's ring — a paint, spent in a box-shadow colour slot. */
   --auth-ring: color-mix(in oklab, var(--gold) 32%, transparent);
+  /* The side padding of the split, shared with the phone's full-bleed card. */
+  --auth-pad: clamp(16px, 4vw, 40px);
 
   position: relative;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  /* Transparent: the body's drifting forest light is the ground. */
-  background: transparent;
+  /* The app's login ground: pale mint. */
+  background: var(--gold-wash);
   color: var(--ink);
   overflow-x: clip;
 }
@@ -43,47 +47,52 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(
-      40% 46% at 30% 50%,
-      color-mix(in oklab, var(--aisle) 16%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      30% 36% at 78% 40%,
-      color-mix(in oklab, var(--gold) 8%, transparent),
-      transparent 70%
-    );
 }
-.auth__orbit {
-  inset: 18% -10% 10% -10%;
-}
-.auth__orbit--b {
-  inset: 30% 8% 20% 30%;
-  border-width: 1px;
-  rotate: 16deg;
-  scale: 1 0.3;
-  animation-delay: -3s;
-}
-.auth__bit {
+/* The app's two pale circles, breathing slowly. */
+.auth__circle {
   position: absolute;
-  font-size: clamp(1.6rem, 1rem + 2vw, 2.6rem);
-  line-height: 1;
-  opacity: 0.85;
-  filter: drop-shadow(0 10px 18px color-mix(in oklab, var(--void) 55%, transparent));
-  animation: tkr-bob-tilt 8s var(--ease) infinite;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--gold) 15%, transparent);
+  animation: auth-breathe 4s var(--ease) infinite alternate;
 }
-.auth__bit--a { top: 16%; left: 6%; }
-.auth__bit--b { bottom: 14%; left: 12%; animation-duration: 10s; animation-delay: -3s; }
-.auth__bit--c { top: 22%; right: 7%; animation-name: auth-bob-tilt-r; animation-delay: -5s; }
-@keyframes auth-bob-tilt-r {
-  0%, 100% { translate: 0 0; rotate: 6deg; }
-  50% { translate: 0 -12px; rotate: 2deg; }
+.auth__circle--a {
+  top: -16vmin;
+  right: -8vmin;
+  width: 72vmin;
+  height: 72vmin;
 }
-@media (max-width: 620px) {
-  .auth__bit--b { display: none; }
-  .auth__bit--a { top: 10%; left: 4%; }
-  .auth__bit--c { top: 9%; right: 4%; }
+.auth__circle--b {
+  top: 30vh;
+  left: -18vmin;
+  width: 54vmin;
+  height: 54vmin;
+  background: color-mix(in oklab, var(--gold) 10%, transparent);
+  animation-delay: -2s;
+}
+@keyframes auth-breathe {
+  to { scale: 1.1; }
+}
+
+/* The grocery rain: each pack falls in its own lane at its own pace, at
+   half opacity, and fades out before it reaches the form's foot. */
+.auth__float {
+  position: absolute;
+  top: 0;
+  width: 72px;
+  height: auto;
+  opacity: 0;
+  animation: auth-fall 14s linear infinite;
+}
+.auth__float--1 { left: 12%; width: 70px; rotate: 15deg; animation-duration: 12s; }
+.auth__float--2 { left: 82%; width: 80px; rotate: -20deg; animation-duration: 15s; animation-delay: -4s; }
+.auth__float--3 { left: 32%; width: 84px; rotate: 10deg; animation-duration: 13.5s; animation-delay: -8s; }
+.auth__float--4 { left: 66%; width: 66px; rotate: -10deg; animation-duration: 18s; animation-delay: -2s; }
+.auth__float--5 { left: 48%; width: 56px; rotate: 5deg; animation-duration: 16.5s; animation-delay: -11s; }
+@keyframes auth-fall {
+  0% { translate: 0 -140px; opacity: 0; }
+  10% { opacity: 0.5; }
+  70% { opacity: 0.5; }
+  100% { translate: 0 62vh; opacity: 0; }
 }
 
 .auth__shell {
@@ -148,10 +157,9 @@
 }
 .auth__wordmark {
   font-family: var(--display);
-  font-weight: 800;
-  font-size: 1.2rem;
+  font-weight: 700;
+  font-size: 1.25rem;
   letter-spacing: var(--track-tight);
-  text-transform: uppercase;
 }
 
 .auth__back {
@@ -160,12 +168,11 @@
   gap: 0.2em;
   padding: 0.55rem 1rem;
   border-radius: var(--r-pill);
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
-  backdrop-filter: blur(var(--blur));
-  -webkit-backdrop-filter: blur(var(--blur));
+  background: var(--raised);
+  border: 1px solid transparent;
+  box-shadow: var(--lift-1);
   font-size: var(--t-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-soft);
   text-decoration: none;
   transition:
@@ -180,8 +187,7 @@
 }
 .auth__back:hover {
   color: var(--ink);
-  background: var(--glass-strong);
-  border-color: color-mix(in oklab, var(--gold) 45%, transparent);
+  box-shadow: var(--lift-2);
 }
 .auth__back:hover .auth__back-arrow {
   transform: translateX(-4px);
@@ -207,7 +213,7 @@
   width: 100%;
   max-width: 1120px;
   margin-inline: auto;
-  padding: var(--s-3) clamp(16px, 4vw, 40px) var(--s-8);
+  padding: var(--s-3) var(--auth-pad) var(--s-8);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -236,20 +242,41 @@
 }
 
 .authsplit__form {
-  /* Above the crate panel: its orbit ring overhangs to the left and is
-     later in source order, so without this it drew across the form. */
+  /* Above the illustration panel, which is later in source order. */
   position: relative;
   z-index: 2;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: center;
+  gap: var(--s-5);
   width: 100%;
   max-width: 520px;
   min-width: 0;
 }
-/* The crate panel is taller than the form. Centring the form against it
-   pushed the Sign in button below the fold on a laptop, so the form stays
-   at the top and rides along while the crates scroll. */
+/* The app's bottom sheet: on a phone the split loses its foot padding and
+   the card runs edge to edge, rounded on top only, down to the screen's
+   foot — the welcome sits on the mint above it. */
+@media (max-width: 619.98px) {
+  .authsplit {
+    padding-bottom: 0;
+    align-items: stretch;
+  }
+  .authsplit__form {
+    justify-content: space-between;
+  }
+  .authsplit__form > .authform {
+    margin-top: auto;
+    margin-inline: calc(var(--auth-pad) * -1);
+    width: auto;
+    border-radius: var(--r-hero) var(--r-hero) 0 0;
+    padding-bottom: max(var(--s-6), env(safe-area-inset-bottom));
+    box-shadow: var(--lift-up);
+  }
+}
+/* The illustration panel is taller than the form. Centring the form
+   against it pushed the Sign in button below the fold on a laptop, so the
+   form stays at the top and rides along. */
 @media (min-width: 900px) {
   .authsplit__form {
     align-self: start;
@@ -258,37 +285,23 @@
   }
 }
 
-/* ── the glass card ───────────────────────────────────────────────────── */
+/* ── the white card ───────────────────────────────────────────────────── */
 
+@keyframes auth-sheet-in {
+  from { opacity: 0; translate: 0 40px; }
+  to { opacity: 1; translate: 0 0; }
+}
 .authform {
   position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--s-5);
-  padding: clamp(24px, 3.6vw, 44px);
+  padding: clamp(24px, 3.6vw, 40px) clamp(24px, 3.6vw, 40px) clamp(24px, 3.6vw, 40px);
   border-radius: var(--r-2xl);
-  background:
-    radial-gradient(
-      90% 60% at 100% 0%,
-      color-mix(in oklab, var(--gold) 9%, transparent),
-      transparent 60%
-    ),
-    var(--glass-strong);
-  border: 1px solid var(--glass-edge);
-  backdrop-filter: blur(var(--blur)) saturate(1.25);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.25);
-  box-shadow: var(--lift-4);
-  animation: tkr-zoom-in var(--t-slow) var(--spring-soft) backwards;
-}
-/* A gold hairline catching the top edge. */
-.authform::before {
-  content: '';
-  position: absolute;
-  inset: 0 14% auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--orbit), transparent);
-  pointer-events: none;
+  background: var(--raised);
+  box-shadow: var(--lift-3);
+  animation: auth-sheet-in var(--t-slow) var(--spring-soft) backwards;
 }
 /* The card's contents rise in one after another. */
 .authform > * {
@@ -325,23 +338,21 @@
   gap: var(--s-3);
 }
 
-/* The eyebrow: a small glass pill with a live dot. */
+/* The eyebrow: a small mint pill with a live dot. */
 .auth-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.6em;
   width: fit-content;
   margin: 0;
-  padding: 0.4rem 0.85rem;
+  padding: 0.35rem 0.8rem;
   border-radius: var(--r-pill);
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
-  font-family: var(--data);
+  background: var(--gold-wash);
+  font-family: var(--body);
   font-size: var(--t-2xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--gold-ink);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--deep);
 }
 .auth-eyebrow::before {
   content: '';
@@ -358,15 +369,15 @@
   50% { opacity: 0.45; }
 }
 
-/* A small poster: heavy, uppercase, the second line in the softer green. */
+/* The app's form title: Poppins Bold, sentence case; a second line, where
+   a form has one, in the green. */
 .authform__title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
-  font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem);
-  line-height: 0.98;
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: var(--track-tight);
   text-wrap: balance;
 }
 .authform__title-accent {
@@ -375,10 +386,50 @@
 
 .authform__sub {
   margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--t-lg);
+  color: var(--ink-faint);
+  font-size: var(--t-md);
   line-height: var(--lh-body);
   max-width: 42ch;
+}
+
+/* ── the welcome above the card ─────────────────────────────────────────── */
+
+.authhero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-6) var(--s-4) var(--s-2);
+  text-align: center;
+  animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
+}
+.authhero__badge {
+  display: grid;
+  place-items: center;
+  width: 90px;
+  height: 90px;
+  margin-bottom: var(--s-2);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-accent);
+  box-shadow: var(--halo-lg);
+  animation: tkr-zoom-in var(--t-slow) var(--spring) backwards;
+}
+.authhero__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: var(--track-tight);
+  color: var(--ink);
+}
+.authhero__sub {
+  margin: 0;
+  max-width: 32ch;
+  font-size: var(--t-md);
+  line-height: var(--lh-body);
+  color: var(--ink-faint);
 }
 .authform__sub strong {
   color: var(--ink);
@@ -480,6 +531,20 @@
   outline-offset: 2px;
 }
 
+/* The app's terms line, under the button. */
+.authform__terms {
+  margin: calc(var(--s-2) * -1) 0 0;
+  font-size: var(--t-xs);
+  line-height: 1.55;
+  text-align: center;
+  color: var(--ink-faint);
+}
+.authform__terms a {
+  color: var(--gold-ink);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
 .authform__foot {
   margin: 0;
   text-align: center;
@@ -526,7 +591,7 @@
   color: var(--ink-faint);
 }
 
-/* ── field: dark glass, 14px corners, a gold ring on focus ────────────── */
+/* ── field: the app's white box, a grey rule, a green ring on focus ──── */
 
 .authfield {
   display: flex;
@@ -536,7 +601,7 @@
 
 .authfield__label {
   font-size: var(--t-sm);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink-soft);
   transition: color var(--t-micro) var(--ease);
 }
@@ -548,8 +613,8 @@
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  background: color-mix(in oklab, var(--void) 55%, transparent);
-  border: 1px solid var(--glass-edge);
+  background: var(--raised);
+  border: 1.5px solid var(--hairline-bright);
   border-radius: var(--r-md);
   padding-inline: var(--s-4);
   transition:
@@ -558,12 +623,13 @@
     background-color var(--t-move) var(--ease);
 }
 .authfield__shell:hover {
-  border-color: color-mix(in oklab, var(--gold) 35%, var(--glass-edge));
+  border-color: color-mix(in oklab, var(--gold) 55%, var(--hairline-bright));
 }
+/* The ring is the app's green; the border goes the deeper green, so the
+   focused field clears the 3:1 a focus indicator needs on white. */
 .authfield__shell:focus-within {
-  border-color: var(--gold);
-  background: color-mix(in oklab, var(--void) 72%, transparent);
-  box-shadow: 0 0 0 4px var(--auth-ring), var(--halo-sm);
+  border-color: var(--accent-ink);
+  box-shadow: 0 0 0 4px var(--auth-ring);
 }
 /* An invalid field turns coral and shakes once as the error lands. */
 .authfield[data-invalid='true'] .authfield__shell {
@@ -603,7 +669,7 @@
 .authfield__input:-webkit-autofill,
 .authfield__input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--ink);
-  box-shadow: 0 0 0 1000px var(--void) inset;
+  box-shadow: 0 0 0 1000px var(--raised) inset;
   caret-color: var(--ink);
 }
 /* The rider's vehicle picker: `appearance: none` took the native arrow, so
@@ -744,8 +810,8 @@ select.authfield__input option {
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  border: 1px solid transparent;
-  border-radius: var(--r-pill);
+  border: 1.5px solid transparent;
+  border-radius: var(--r-lg);
   font-family: var(--body);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -765,7 +831,7 @@ select.authfield__input option {
 .authbtn--lg {
   padding: 1rem 1.9rem;
   font-size: var(--t-lg);
-  min-height: 56px;
+  min-height: 55px;
 }
 .authbtn--block {
   display: flex;
@@ -774,18 +840,18 @@ select.authfield__input option {
 .authbtn--outline {
   align-self: flex-start;
   padding: 0.9rem 1.6rem;
-  background: var(--glass);
-  color: var(--ink);
-  border-color: var(--glass-edge);
+  background: var(--raised);
+  color: var(--gold-ink);
+  border-color: var(--gold);
 }
 .authbtn--outline:hover {
   transform: translateY(-2px);
-  background: var(--glass-strong);
-  border-color: color-mix(in oklab, var(--gold) 50%, transparent);
+  background: var(--gold-wash);
   box-shadow: var(--halo-sm);
 }
 
-/* The sunflower submit pill: a light sweep and an arrow nudge on hover. */
+/* The app's green submit, with its soft green glow: a light sweep and an
+   arrow nudge on hover. */
 .authbtn--solid {
   background: var(--gold);
   color: var(--on-accent);
@@ -868,17 +934,17 @@ select.authfield__input option {
   40% { translate: 0 -5px; opacity: 1; }
 }
 
-/* ── the decorative crate shelf ────────────────────────────────────────── */
+/* ── the illustration panel ─────────────────────────────────────────────── */
 
-/* No box: the crates float on the forest ground inside their own orbit. */
+/* The app's onboarding art on its own mint, with one line under it. */
 .authpanel {
   position: relative;
   display: none;
   flex-direction: column;
   justify-content: center;
-  gap: var(--s-7);
+  gap: var(--s-5);
   width: 100%;
-  padding: clamp(24px, 3vw, 44px) var(--s-4);
+  padding: var(--s-4);
   animation: tkr-fade-in var(--t-slow) var(--ease) 160ms backwards;
 }
 @media (min-width: 900px) {
@@ -886,156 +952,20 @@ select.authfield__input option {
     display: flex;
   }
 }
-
-.authpanel__wash {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    50% 46% at 50% 42%,
-    color-mix(in oklab, var(--aisle) 20%, transparent),
-    transparent 72%
-  );
-}
-/* The orbit round the shelf. */
-.authpanel__wash::after {
-  content: '';
-  position: absolute;
-  inset: 12% -8% 34%;
-  border-radius: 50%;
-  border: 2px solid var(--orbit);
-  box-shadow: var(--halo-sm);
-  rotate: -14deg;
-  scale: 1 0.5;
-  animation: tkr-orbit-breathe 6s var(--ease) infinite;
-}
-
-.authpanel__rig {
-  position: relative;
-  flex: 1 1 auto;
-}
-
-.authpanel__shelf {
-  position: relative;
-  height: 100%;
-  min-height: 300px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: center;
-  gap: var(--s-4) var(--s-5);
-  transform-style: preserve-3d;
-}
-
-/* The shelf's plank: a gold line of light. */
-.authpanel__plank {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: -18px;
-  height: 2px;
-  border-radius: var(--r-pill);
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
-  box-shadow: var(--halo-sm);
-  transform: translateZ(var(--z-1));
-}
-
-/* Each crate arrives on a zoom, then bobs on its own beat. Both move
-   `scale`/`translate`, which compose with the depth layer's transform. */
-.crate {
-  animation:
-    tkr-zoom-in var(--t-enter) var(--spring-soft) backwards,
-    tkr-bob 6s var(--ease) infinite;
-  animation-delay:
-    calc(var(--i, 0) * 70ms + 200ms),
-    calc(var(--i, 0) * -0.8s);
-}
-
-.crate__body {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--s-2);
-  aspect-ratio: 1.3;
-  padding: var(--s-3);
-  border-radius: var(--r-lg);
-  background:
-    radial-gradient(
-      90% 80% at 100% 0%,
-      color-mix(in oklab, var(--w) 34%, transparent),
-      transparent 70%
-    ),
-    var(--glass-strong);
-  border: 1px solid color-mix(in oklab, var(--w) 40%, transparent);
-  box-shadow: var(--lift-3);
-  cursor: default;
+.authpanel__art {
   overflow: hidden;
-  transform: rotate(-3deg);
-  transition:
-    box-shadow var(--t-move) var(--ease),
-    transform var(--t-move) var(--spring),
-    border-color var(--t-move) var(--ease);
+  border-radius: var(--r-2xl);
+  background: var(--raised);
+  box-shadow: var(--lift-3);
+  animation: tkr-zoom-in var(--t-slow) var(--spring-soft) 200ms backwards;
 }
-.crate:nth-child(even) .crate__body {
-  transform: rotate(3deg);
-}
-.crate__body:hover,
-.crate:nth-child(even) .crate__body:hover {
-  transform: rotate(0deg) translateY(-6px) scale(1.04);
-  box-shadow: var(--lift-3), 0 0 28px -6px color-mix(in oklab, var(--w) 70%, transparent);
-}
-.crate__body[data-on='true'] {
-  border-color: var(--w);
-  box-shadow:
-    var(--lift-3),
-    0 0 0 2px color-mix(in oklab, var(--w) 60%, transparent),
-    0 0 30px -6px color-mix(in oklab, var(--w) 70%, transparent);
-}
-
-.crate__slats {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0,
-    transparent 9px,
-    color-mix(in oklab, var(--w) 16%, transparent) 9px,
-    color-mix(in oklab, var(--w) 16%, transparent) 11px
-  );
-  opacity: 0.6;
-}
-
-.crate__heap {
-  position: absolute;
-  top: -30%;
-  left: 10%;
-  right: 10%;
-  height: 60%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 50% 30%,
-    color-mix(in oklab, var(--w) 80%, var(--sheen)),
-    var(--w) 60%,
-    transparent 75%
-  );
-  filter: blur(1px);
-  transition: translate var(--t-move) var(--spring);
-}
-.crate__body:hover .crate__heap {
-  translate: 0 6%;
-}
-
-.crate__label {
-  position: relative;
-  width: fit-content;
-  padding: 3px 9px;
-  border-radius: var(--r-pill);
-  background: color-mix(in oklab, var(--void) 55%, transparent);
-  font-family: var(--data);
-  font-size: var(--t-2xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ink);
+.authpanel__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 62vh;
+  object-fit: cover;
+  object-position: 50% 20%;
 }
 
 .authpanel__quote {
@@ -1052,11 +982,10 @@ select.authfield__input option {
 .authpanel__line {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
-  font-size: clamp(1.3rem, 0.9rem + 1.1vw, 1.9rem);
-  letter-spacing: var(--track-display);
-  line-height: 1.08;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: clamp(1.15rem, 0.9rem + 0.8vw, 1.5rem);
+  letter-spacing: var(--track-tight);
+  line-height: 1.3;
   text-wrap: balance;
   color: var(--ink);
 }
@@ -1208,7 +1137,7 @@ select.authfield__input option {
   background: var(--warn);
   color: var(--on-accent);
   font-family: var(--data);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-label);
   text-transform: uppercase;
   font-size: 0.65rem;
@@ -1304,11 +1233,10 @@ select.authfield__input option {
 .authwait__title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
-  font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.5rem);
-  letter-spacing: var(--track-display);
-  line-height: 1;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: clamp(1.4rem, 1.2rem + 1vw, 1.9rem);
+  letter-spacing: var(--track-tight);
+  line-height: 1.25;
 }
 .authwait__body {
   margin: 0;
@@ -1324,7 +1252,9 @@ select.authfield__input option {
 
 @media (prefers-reduced-motion: reduce) {
   .auth__bar,
-  .auth__bit,
+  .auth__circle,
+  .authhero,
+  .authhero__badge,
   .authform,
   .authform > *,
   .authform__skel,
@@ -1334,8 +1264,7 @@ select.authfield__input option {
   .authfield__msg--error,
   .authcheck__box,
   .authpanel,
-  .authpanel__wash::after,
-  .crate,
+  .authpanel__art,
   .authtabs,
   .authbtn--glow,
   .authbtn__spin span,
@@ -1343,9 +1272,13 @@ select.authfield__input option {
   .authwait__mark::after {
     animation: none !important;
   }
-  .authbtn:hover:not(:disabled),
-  .crate__body:hover,
-  .crate:nth-child(even) .crate__body:hover {
+  .authbtn:hover:not(:disabled) {
     transform: none;
+  }
+  /* The rain stops; the packs rest where they would be mid-fall. */
+  .auth__float {
+    animation: none !important;
+    opacity: 0.35;
+    translate: 0 18vh;
   }
 }

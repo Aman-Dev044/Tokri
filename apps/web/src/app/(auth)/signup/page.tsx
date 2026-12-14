@@ -15,8 +15,8 @@ export default function SignupPage() {
   return (
     <div className="authsplit authsplit--mirror">
       <AuthPanel
-        kicker="Pillar two · circadian ground"
-        line={`The store at 7am does not look like the store at 11pm. ${APP_NAME} shifts the light with your day.`}
+        kicker="All your kitchen needs"
+        line={`Fruit, dairy, staples and snacks from the stores near you — in one ${APP_NAME} basket.`}
       />
 
       <section className="authsplit__form">

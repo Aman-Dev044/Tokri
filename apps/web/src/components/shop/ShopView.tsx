@@ -28,6 +28,17 @@
  * A category you cannot link to, cannot come back to with the back button and
  * cannot send to someone else is a filter that only half exists.
  *
+ * ── THE LOOK: THE CLIENT APP'S HOME ─────────────────────────────────────────
+ * Under the green header (`ShopHeader`): "Shop By Category" as a four-across
+ * grid of pale tiles, each an aisle glyph and a two-line name; then the app's
+ * horizontal rails — "Best Deal" and "Near by you" — and finally the whole
+ * shelf as a grid. The rails are cut from the SAME `GET /products` page the
+ * grid shows, never a second request: Best Deal is the rows the API marks
+ * down (`mrp > price`), deepest first; Near by you is the rows with a
+ * distance, nearest first, and only exists once a location is set. The app's
+ * third rail, "Order Again", needs the customer's order history, which this
+ * page does not load — reordering stays on /orders, where that data lives.
+ *
  * ── AN EMPTY AISLE IS A REAL ANSWER ─────────────────────────────────────────
  * `electronics` exists as an aisle and as a category and has NO products in
  * it, deliberately — the demo catalogue was wiped and inventing rows would put
@@ -40,7 +51,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AISLES, getAisle, isAisleKey, type AisleKey } from '@mandi/design-system';
-import { useAuth } from '@/components/auth/AuthProvider';
+import { AisleGlyph } from '@/components/marketing/AisleGlyph';
 import { APP_NAME } from '@/config/brand';
 import { useGeolocation, marketLocationQuery } from '@/hooks/useGeolocation';
 import { useShopQuery } from '@/hooks/useShopQuery';
@@ -56,6 +67,9 @@ import { ProductCard, ProductCardSkeleton } from './ProductCard';
 
 /** One screenful. Deep paging on a catalogue browse is a scroll, not a page. */
 const PAGE_SIZE = 24;
+
+/** How many cards a home rail carries before it says "See All". */
+const RAIL_SIZE = 10;
 
 export function ShopView() {
   const router = useRouter();
@@ -94,7 +108,7 @@ export function ShopView() {
     read: useCallback((raw: unknown) => readPaged(raw, readMarketProduct), []),
   });
 
-  const rows = products.data?.data ?? [];
+  const rows = useMemo(() => products.data?.data ?? [], [products.data]);
   const meta = products.data?.meta ?? null;
   const hasMore = meta !== null && rows.length < meta.total;
 
@@ -116,21 +130,43 @@ export function ShopView() {
 
   const aisle = aisleKey === null ? null : getAisle(aisleKey);
   /* The plain landing state — no category, no search — is the only one that
-     gets the poster headline and the promo banner. A filtered grid is a
-     working screen and should get to its products quickly. */
+     gets the rails. A filtered grid is a working screen and should get to
+     its products quickly. */
   const isHome = query === '' && aisle === null;
+
+  /* The two rails, cut from the rows already on screen (see the header). */
+  const deals = useMemo(
+    () =>
+      rows
+        .filter((row) => row.inStock && row.mrp > row.price)
+        .sort((a, b) => b.discountPct - a.discountPct)
+        .slice(0, RAIL_SIZE),
+    [rows],
+  );
+  const nearby = useMemo(
+    () =>
+      rows
+        .filter((row) => row.inStock && row.store.distanceKm !== null)
+        .sort((a, b) => (a.store.distanceKm ?? 0) - (b.store.distanceKm ?? 0))
+        .slice(0, RAIL_SIZE),
+    [rows],
+  );
 
   return (
     <div className="shell shop-page shop-home">
-      <header className="shop-page__head shop-home__head">
-        <ShopGreeting />
+      {/* The app's home has no title under its header; the page still owns
+          one for assistive tech and for the tab, so on the plain home it is
+          visually hidden rather than removed. */}
+      <header
+        className={
+          isHome
+            ? 'shop-page__head shop-home__head mnd-visually-hidden'
+            : 'shop-page__head shop-home__head'
+        }
+      >
         <p className="eyebrow">Shop</p>
-        <h1 className={isHome ? 'shop-page__title shop-page__title--mega' : 'shop-page__title'}>
-          {query !== ''
-            ? `“${query}”`
-            : aisle !== null
-              ? aisle.name
-              : `Everything on ${APP_NAME}`}
+        <h1 className="shop-page__title">
+          {query !== '' ? `“${query}”` : aisle !== null ? aisle.name : `Shop on ${APP_NAME}`}
         </h1>
         <p className="lede">
           {query !== '' ? (
@@ -153,66 +189,57 @@ export function ShopView() {
         </p>
       </header>
 
-      {/* ── the category rail ────────────────────────────────────────────
+      {/* ── shop by category ──────────────────────────────────────────────
           All nine aisles, always — including the ones with nothing in them.
           Hiding an empty category would make the catalogue look complete
           when it is not, and a customer cannot ask for electronics from a
-          rail that does not admit the aisle exists. */}
-      {isHome ? <PromoBanner /> : null}
-
-      <section className="shop-aisles" aria-labelledby="shop-aisles-title">
-        <div className="shop-rowhead tkr-reveal">
+          grid that does not admit the aisle exists. The header's filter
+          button lands here (`#categories`). */}
+      <section id="categories" className="shop-aisles" aria-labelledby="shop-aisles-title">
+        <div className="shop-rowhead">
           <h2 id="shop-aisles-title" className="shop-rowhead__title">
-            Aisles
+            Shop By Category
           </h2>
           <Link href="/stores" className="shop-rowhead__more">
-            See all stores
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path
-                d="M3.5 8 H12 M8.5 4.5 L12 8 L8.5 11.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            All stores
           </Link>
         </div>
 
-        <nav className="shop-tabs shop-tabs--tiles tkr-scroll-x" aria-label="Categories">
+        <nav className="shop-cats" aria-label="Categories">
           <button
             type="button"
-            className="shop-tab"
+            className="shop-cat"
             data-active={aisleKey === null ? 'true' : 'false'}
             aria-pressed={aisleKey === null}
             onClick={() => {
               setParam('aisleKey', null);
             }}
           >
-            <span className="shop-tab__swatch" data-key="all" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22">
+            <span className="shop-cat__tile" data-key="all" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30" className="shop-cat__glyph">
                 <rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor" />
-                <rect x="13" y="4" width="7" height="7" rx="2" fill="currentColor" opacity="0.6" />
-                <rect x="4" y="13" width="7" height="7" rx="2" fill="currentColor" opacity="0.6" />
+                <rect x="13" y="4" width="7" height="7" rx="2" fill="currentColor" opacity="0.55" />
+                <rect x="4" y="13" width="7" height="7" rx="2" fill="currentColor" opacity="0.55" />
                 <rect x="13" y="13" width="7" height="7" rx="2" fill="currentColor" />
               </svg>
             </span>
-            <span className="shop-tab__name">All categories</span>
+            <span className="shop-cat__name">All categories</span>
           </button>
           {AISLES.map((entry) => (
             <button
               key={entry.key}
               type="button"
-              className="shop-tab"
+              className="shop-cat"
               data-active={aisleKey === entry.key ? 'true' : 'false'}
               aria-pressed={aisleKey === entry.key}
               onClick={() => {
                 setParam('aisleKey', aisleKey === entry.key ? null : entry.key);
               }}
             >
-              <span className="shop-tab__swatch" data-key={entry.key} aria-hidden="true" />
-              <span className="shop-tab__name">{entry.name}</span>
+              <span className="shop-cat__tile" data-key={entry.key} aria-hidden="true">
+                <AisleGlyph aisleKey={entry.key} className="shop-cat__glyph" />
+              </span>
+              <span className="shop-cat__name">{entry.name}</span>
             </button>
           ))}
         </nav>
@@ -262,10 +289,17 @@ export function ShopView() {
         <ErrorNotice error={products.error} onRetry={products.refetch} what="the catalogue" />
       ) : null}
 
+      {/* ── the rails ───────────────────────────────────────────────────── */}
+      {isHome && deals.length > 0 ? <ProductStrip id="deals" title="Best Deal" rows={deals} /> : null}
+      {isHome && nearby.length > 0 ? (
+        <ProductStrip id="nearby" title="Near by you" rows={nearby} />
+      ) : null}
+
+      {/* ── the whole shelf ─────────────────────────────────────────────── */}
       {products.loading || rows.length > 0 ? (
-        <div className="shop-rowhead tkr-reveal">
+        <div className="shop-rowhead tkr-reveal" id="shelf">
           <h2 className="shop-rowhead__title">
-            {query !== '' ? 'Results' : aisle !== null ? aisle.name : 'On the shelves'}
+            {query !== '' ? 'Results' : aisle !== null ? aisle.name : 'All products'}
           </h2>
           {meta !== null && rows.length > 0 ? (
             <span className="shop-rowhead__count mono">{meta.total}</span>
@@ -323,127 +357,40 @@ export function ShopView() {
   );
 }
 
-/* ═══════════════════════════ the greeting ═══════════════════════════════ */
+/* ═════════════════════════════ a home rail ══════════════════════════════ */
 
 /**
- * "Good morning, Asha" — the first line of the home screen.
- *
- * The part of the day is read in an effect, never during render: the server
- * renders this in its own timezone, and a greeting computed there would
- * disagree with the browser's and trip a hydration mismatch. Until the effect
- * runs it says a neutral "Hello".
+ * One of the app's horizontal rails: a bold title, a green "See All", and a
+ * row of cards that scrolls INSIDE itself — the page body never scrolls
+ * sideways. "See All" drops to the full grid below, which holds every row
+ * the rail was cut from.
  */
-function ShopGreeting() {
-  const { user, isAuthenticated } = useAuth();
-  const [part, setPart] = useState<string | null>(null);
-
-  useEffect(() => {
-    const hour = new Date().getHours();
-    setPart(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
-  }, []);
-
-  const name = isAuthenticated && user !== null ? user.name.trim() : '';
-  const first = name === '' ? null : (name.split(/\s+/)[0] ?? null);
-  const initials =
-    name === ''
-      ? null
-      : name
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((word) => word.charAt(0).toUpperCase())
-          .join('');
-
+function ProductStrip({ id, title, rows }: { id: string; title: string; rows: MarketProduct[] }) {
+  const titleId = `shop-strip-${id}`;
   return (
-    <div className="shop-greet">
-      <span className="shop-greet__avatar" aria-hidden="true">
-        {initials ?? (
-          <svg viewBox="0 0 32 32" width="20" height="20">
-            <path
-              d="M4 11 H28 L25 27 H7 Z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M11 11 C11 6 13.2 4 16 4 C18.8 4 21 6 21 11"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
-      </span>
-      <p className="shop-greet__text">
-        <span className="shop-greet__hello">{part ?? 'Hello'},</span>{' '}
-        <strong className="shop-greet__name">{first ?? `welcome to ${APP_NAME}`}</strong>
-      </p>
-    </div>
-  );
-}
-
-/* ═════════════════════════════ the promo ════════════════════════════════ */
-
-/**
- * The one loud yellow card on the home screen. It promises nothing the app
- * does not do — no discount, no free delivery — it points at the stores list,
- * which is the honest "see more" for a catalogue this size. The art is
- * decorative and hidden from assistive tech.
- */
-function PromoBanner() {
-  return (
-    <section className="shop-promo" aria-labelledby="shop-promo-title">
-      <div className="shop-promo__copy">
-        <p className="shop-promo__eyebrow">One basket · one rider</p>
-        <h2 id="shop-promo-title" className="shop-promo__title">
-          Your street&rsquo;s shelves, in one basket
+    <section className="shop-strip" aria-labelledby={titleId}>
+      <div className="shop-rowhead tkr-reveal">
+        <h2 id={titleId} className="shop-rowhead__title">
+          {title}
         </h2>
-        <p className="shop-promo__body">
-          The kirana, the dairy and the bakery near you — live stock and an honest delivery
-          estimate.
-        </p>
-        <Link href="/stores" className="shop-promo__go">
-          <span>Browse stores</span>
-          <span className="shop-promo__arrow" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="16" height="16">
-              <path
-                d="M3.5 8 H12 M8.5 4.5 L12 8 L8.5 11.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-        </Link>
+        <a href="#shelf" className="shop-rowhead__more">
+          See All
+          <span className="mnd-visually-hidden"> products</span>
+        </a>
       </div>
-
-      <div className="shop-promo__art" aria-hidden="true">
-        <span className="tkr-orbit shop-promo__orbit" />
-        <span className="tkr-orbit shop-promo__orbit shop-promo__orbit--far" />
-        <span className="shop-promo__float tkr-float tkr-float--tilt">
-          <svg viewBox="0 0 120 120" className="shop-promo__basket">
-            <ellipse cx="60" cy="104" rx="34" ry="6" className="shop-promo__shadow" />
-            <circle cx="44" cy="44" r="14" className="shop-promo__fruit" />
-            <circle cx="66" cy="38" r="16" className="shop-promo__fruit shop-promo__fruit--b" />
-            <circle cx="80" cy="50" r="11" className="shop-promo__fruit" />
-            <path
-              d="M18 52 H102 L92 96 A6 6 0 0 1 86 101 H34 A6 6 0 0 1 28 96 Z"
-              className="shop-promo__body-shape"
+      <div className="shop-strip__track">
+        {rows.map((product) => (
+          <div key={product.id} className="shop-strip__cell">
+            <ProductCard
+              product={product}
+              store={{
+                vendorId: product.store.id,
+                storeName: product.store.storeName,
+                storeSlug: product.store.slug,
+              }}
             />
-            <path
-              d="M40 52 C40 30 50 20 60 20 C70 20 80 30 80 52"
-              fill="none"
-              className="shop-promo__handle"
-            />
-            <path d="M44 64 L47 90 M60 64 V90 M76 64 L73 90" className="shop-promo__weave" />
-          </svg>
-        </span>
-        <span className="shop-promo__bit shop-promo__bit--a tkr-float tkr-float--delay" />
-        <span className="shop-promo__bit shop-promo__bit--b tkr-float tkr-float--slow" />
+          </div>
+        ))}
       </div>
     </section>
   );

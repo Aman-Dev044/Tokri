@@ -1,17 +1,20 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   TOKRI — THE CUSTOMER SHOP, in "Forest Gold".
+   TOKRI — THE CUSTOMER SHOP, in "Market Green".
 
-   Deep forest ground, cream type, glass cards with a pale rim, and ONE loud
-   accent: the sunflower-yellow pill. Headlines are heavy, the hero headline
-   is poster type, and soft gold light is allowed to glow behind the things
-   worth looking at. Every value is read from `tokens.css` or derived from it
-   with `color-mix()` — there is not one literal colour in this file.
+   The client's mobile app, on the web: a white page, pale grey tiles with
+   15–20px corners, Poppins, near-black ink, and ONE green that is spent on
+   the things you press. The home header is a green band with a 36px curve;
+   the phone gets the app's bottom tab bar; the product page gets the app's
+   pinned Add to Cart / Buy Now bar. Every value is read from `tokens.css` or
+   derived from it with `color-mix()` — there is not one literal colour in
+   this file.
 
-   ── WHERE THE YELLOW GOES ───────────────────────────────────────────────────
-   `--gold` is a FILL: solid buttons, the Add pill, the active tab, the step
-   chips, the promo card. Text that should read "accent" uses `--gold-ink`
-   (`--accent-ink`), which goes forest on the light variant — yellow type on
-   a pale ground is unreadable. Text ON a yellow fill is `--on-accent`.
+   ── WHERE THE GREEN GOES ────────────────────────────────────────────────────
+   `--gold` (the accent family's historical name — it holds the green now) is
+   a FILL: solid buttons, Add, the active tab, the step chips, the header
+   band. Green TEXT uses `--gold-ink` (`--accent-ink`), a deeper green that
+   passes AA on white; the fill green is 2:1 there. Text ON the green fill is
+   `--on-accent`, the app's deep green — never white, which also fails.
 
    ── WHERE THE AISLE HUE GOES ────────────────────────────────────────────────
    The nine aisle hues are DATA — orange means fruit. They stay on swatches,
@@ -160,43 +163,53 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .shop {
-  /* The active fill — yellow, everywhere, regardless of aisle. Also read by
+  /* The active fill — green, everywhere, regardless of aisle. Also read by
      help.css, so the shape stays: a paint and the paint that sits on it. */
   --shop-fill: var(--gold);
   --shop-on-fill: var(--on-accent);
   --shop-vivid: var(--aisle);
 
-  /* The aisle as a TINT over glass — translucent, so it sits on the forest
-     ground rather than replacing it. */
+  /* The app's gutter: 16px on a phone. Restated here because the root's
+     `--gutter` is unlayered and would beat the compat layer's phone value. */
+  --gutter: var(--s-4);
+  /* The app sets every number in Poppins too — prices, counts, PIN codes —
+     so inside the shop the data face is the body face. */
+  --data: var(--body);
+
+  /* The aisle as a TINT — translucent, so it sits on the ground rather than
+     replacing it. */
   --shop-wash: color-mix(in oklab, var(--aisle) 12%, transparent);
   --shop-wash-deep: color-mix(in oklab, var(--aisle) 22%, transparent);
   --shop-edge: color-mix(in oklab, var(--aisle) 45%, transparent);
   --shop-edge-soft: color-mix(in oklab, var(--aisle) 24%, var(--glass-edge));
   --shop-glow: color-mix(in oklab, var(--aisle) 48%, transparent);
 
-  /* Glass, the shop's card material: a translucent surface, a lit top edge
-     and the pale rim. `--shop-panel` is the body, `--shop-sheen-top` the
-     light catching its upper edge. */
-  --shop-panel: color-mix(in oklab, var(--surface) 64%, transparent);
-  --shop-panel-strong: color-mix(in oklab, var(--raised) 86%, transparent);
-  --shop-sheen-top: linear-gradient(168deg, var(--glass-strong), transparent 58%);
+  /* The card material is the app's: a flat pale tile, no glass. The sheen
+     layer is kept (callers stack it over the panel) but paints nothing. */
+  --shop-panel: var(--surface);
+  --shop-panel-strong: var(--raised);
+  --shop-sheen-top: linear-gradient(transparent, transparent);
   --shop-gold-edge: color-mix(in oklab, var(--accent) 48%, transparent);
   --shop-gold-wash: color-mix(in oklab, var(--accent) 14%, transparent);
 
-  --shop-head-h: 126px;
+  --shop-head-h: 0px;
   --shop-dock-h: 84px;
+  /* The app's tab bar, and the product page's buy bar that rides on it. */
+  --shop-tabbar-h: 64px;
+  --shop-buybar-h: 75px;
 
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  /* No background of its own: the body paints the drifting forest light,
-     and an opaque shop would hide it. */
+  background: var(--ground);
   color: var(--ink);
   font-family: var(--body);
 }
 @media (min-width: 720px) {
   .shop {
-    --shop-head-h: 138px;
+    --gutter: var(--s-6);
+    /* The head is sticky from here up; sticky things below clear it. */
+    --shop-head-h: 132px;
   }
 }
 
@@ -223,7 +236,7 @@
 .shop-page {
   display: flex;
   flex-direction: column;
-  gap: var(--s-6);
+  gap: var(--s-5);
   min-width: 0;
   padding-bottom: calc(var(--shop-dock-h) + var(--s-6));
 }
@@ -263,23 +276,18 @@
 .shop-page__title {
   font-family: var(--display);
   font-size: var(--t-h1);
-  font-weight: 800;
+  font-weight: 700;
   line-height: var(--lh-tight);
   letter-spacing: var(--track-tight);
   margin: 0;
   overflow-wrap: anywhere;
 }
 /* Inside a shop page (not the help pages, which borrow the class) the title
-   is a poster line: heavy, uppercase, tight. */
+   is the app's screen title: Poppins Bold, sentence case. */
 .shop-page .shop-page__title {
-  font-size: clamp(2rem, 1.35rem + 3vw, 3.5rem);
-  line-height: 0.96;
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
-}
-.shop-page .shop-page__title--mega {
-  font-size: clamp(2.4rem, 1.1rem + 5.6vw, 5.5rem);
-  line-height: 0.9;
+  font-size: var(--t-h1);
+  line-height: 1.2;
+  letter-spacing: var(--track-tight);
 }
 .shop-page .lede {
   color: var(--ink-soft);
@@ -303,11 +311,10 @@
 .shop-section__title {
   margin: 0;
   font-family: var(--display);
-  font-size: var(--t-h2);
-  font-weight: 800;
+  font-size: 1.125rem;
+  font-weight: 700;
   line-height: var(--lh-snug);
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 .shop-cart__cta {
   margin: var(--s-2) 0 0;
@@ -322,7 +329,7 @@
   background: none;
   font: inherit;
   color: var(--gold-ink);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -349,28 +356,29 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    2 · BUTTONS + FIELDS
 
-   `.mnd-btn--solid` is already the yellow pill (forest.css). The shop only
-   rounds every variant into a pill and gives outline/ghost the glass look.
+   `.mnd-btn--solid` is already the green fill (forest.css). The shop gives
+   every variant the app's 12px corners, makes outline the app's green
+   outline, and gives fields the app's white box with a grey rule.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .shop .mnd-btn {
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   font-family: var(--body);
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .shop .mnd-btn--outline {
-  background: var(--glass);
-  color: var(--ink);
-  border-color: var(--glass-edge);
+  background: var(--raised);
+  color: var(--gold-ink);
+  border-color: var(--gold);
 }
 .shop .mnd-btn--outline:hover:not(:disabled) {
-  background: var(--glass-strong);
-  border-color: var(--shop-gold-edge);
+  background: var(--gold-wash);
+  border-color: var(--gold);
   color: var(--gold-ink);
 }
 .shop .mnd-btn--ghost:hover:not(:disabled) {
-  background: var(--glass);
+  background: var(--surface);
   color: var(--ink);
 }
 .shop .mnd-btn--block {
@@ -386,67 +394,89 @@
 .shop .mnd-field__input {
   font-family: var(--body);
   border-radius: var(--r-md);
-  background: color-mix(in oklab, var(--void) 55%, transparent);
-  border-color: var(--glass-edge);
+  background: var(--raised);
+  border-color: var(--hairline-bright);
   transition: border-color var(--t-micro) var(--ease), box-shadow var(--t-micro) var(--ease),
     background-color var(--t-micro) var(--ease);
 }
 .shop .mnd-field__input:focus,
 .shop .mnd-field__input:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   box-shadow: 0 0 0 4px var(--focus-halo);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3 · THE HEAD — sticky glass bar: where you are, what you want, who you are
+   3 · THE HEAD — the app's green band: where you are, what you want, the basket
 
-   Sticky, with a static backdrop blur and NO animated transform or filter:
-   it is the containing block for its popovers, and a moving one would drag
-   them along.
+   On a phone it is the app's home header exactly: green, a 36px curve
+   underneath, location top-left, the round white basket top-right, then a
+   white search field beside a white square filter button. It scrolls away
+   with the page, as the app's does. From a tablet up it becomes a sticky
+   top bar in the same language, with the aisle rail under it.
+
+   Text and icons ON the green are `--on-accent` (deep green, 6.1:1) — white
+   on the fill green is 2:1 and fails at every size. For the same reason the focus
+   ring inside the band is deep green, not the page's `--focus`.
+
+   It is the containing block for its popovers, so it never animates a
+   transform or a filter.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .shop-head {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 60;
-  background: color-mix(in oklab, var(--ground) 78%, transparent);
-  backdrop-filter: blur(var(--blur)) saturate(1.3);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3);
-  border-bottom: 1px solid var(--glass-edge);
-  box-shadow: var(--lift-2);
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 0 0 var(--r-hero) var(--r-hero);
+  box-shadow: var(--halo);
+}
+@media (min-width: 720px) {
+  .shop-head {
+    position: sticky;
+    top: 0;
+    border-radius: 0 0 var(--r-2xl) var(--r-2xl);
+  }
 }
 .shop-head--placeholder {
   min-height: var(--shop-head-h);
 }
+.shop-head :focus-visible {
+  outline-color: var(--on-accent);
+}
 
 .shop-head__bar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'brand loc profile' 'search search search';
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'loc actions' 'find find';
   align-items: center;
-  gap: var(--s-2) var(--s-3);
-  padding-block: var(--s-3);
+  gap: var(--s-4) var(--s-3);
+  padding-block: var(--s-4) var(--s-5);
 }
 @media (min-width: 900px) {
   .shop-head__bar {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'brand loc search profile';
-    gap: var(--s-4);
+    grid-template-areas: 'brand loc find actions';
+    gap: var(--s-5);
+    padding-block: var(--s-3);
   }
 }
 
 .shop-brand {
   grid-area: brand;
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: var(--s-2);
-  color: var(--ink);
+  color: var(--on-accent);
   text-decoration: none;
   font-family: var(--display);
-  font-weight: 800;
-  font-size: 1.35rem;
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 1.375rem;
+  letter-spacing: var(--track-tight);
+}
+@media (min-width: 900px) {
+  .shop-brand {
+    display: inline-flex;
+  }
 }
 .shop-brand__mark {
   display: grid;
@@ -454,25 +484,16 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--gold);
-  color: var(--on-accent);
-  box-shadow: var(--halo-sm);
-  transition: transform var(--t-move) var(--spring), box-shadow var(--t-enter) var(--ease);
+  background: var(--raised);
+  color: var(--gold-ink);
+  box-shadow: var(--lift-2);
+  transition: transform var(--t-move) var(--spring);
 }
 .shop-brand:hover .shop-brand__mark {
   transform: rotate(-12deg) scale(1.08);
-  box-shadow: var(--halo);
-}
-.shop-brand__word {
-  display: none;
-}
-@media (min-width: 520px) {
-  .shop-brand__word {
-    display: inline;
-  }
 }
 
-/* ── location ───────────────────────────────────────────────────────────── */
+/* ── location — "Deliver to ▾" over the address, a pin in a pale disc ──── */
 
 .shop-loc {
   grid-area: loc;
@@ -482,59 +503,78 @@
   max-width: 100%;
 }
 .shop-loc__summary {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: 10px;
   max-width: 100%;
-  padding: 0.3rem 0.85rem 0.3rem 0.3rem;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge);
-  background: var(--glass);
-  color: var(--ink);
-  font-size: var(--t-sm);
-  font-weight: 620;
+  padding: 2px 4px 2px 0;
+  border-radius: var(--r-lg);
+  color: var(--on-accent);
   cursor: pointer;
   list-style: none;
-  transition: border-color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease),
-    transform var(--t-micro) var(--spring);
 }
 .shop-loc__summary::-webkit-details-marker {
   display: none;
 }
-.shop-loc__summary:hover {
-  border-color: var(--shop-gold-edge);
-  background: var(--glass-strong);
-  transform: translateY(-1px);
-}
-.shop-loc__summary svg {
+.shop-loc__disc {
   flex: 0 0 auto;
-  box-sizing: content-box;
-  padding: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--ground);
+  background: color-mix(in oklab, var(--raised) 24%, transparent);
+  transition: background-color var(--t-micro) var(--ease);
 }
-.shop-loc[open] .shop-loc__summary {
-  border-color: var(--shop-gold-edge);
-  background: var(--glass-strong);
+.shop-loc__summary:hover .shop-loc__disc,
+.shop-loc[open] .shop-loc__disc {
+  background: color-mix(in oklab, var(--raised) 40%, transparent);
+}
+.shop-loc__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.shop-loc__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.shop-loc__chev {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  transition: rotate var(--t-move) var(--spring);
+}
+.shop-loc[open] .shop-loc__chev {
+  rotate: 180deg;
 }
 .shop-loc__label {
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 11rem;
+  font-size: var(--t-xs);
+  font-weight: 400;
+}
+@media (min-width: 900px) {
+  .shop-loc__label {
+    max-width: 14rem;
+  }
 }
 
-/* The three header popovers share one material and one entrance. */
+/* The header popovers share one material and one entrance: an opaque white
+   sheet. They live inside the green band, so each restates the ink. */
 .shop-loc__panel,
 .shop-notify__panel,
 .shop-profile__panel,
 .shop-suggest {
-  background: var(--shop-panel-strong);
-  backdrop-filter: blur(var(--blur)) saturate(1.2);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.2);
-  border: 1px solid var(--glass-edge);
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
   border-radius: var(--r-xl);
   box-shadow: var(--lift-4);
   transform-origin: top center;
@@ -551,8 +591,8 @@
   gap: var(--s-3);
   padding: var(--s-5);
 }
-/* On a phone the location pill sits mid-bar, so a left-anchored 22rem panel
-   would run off the right edge. There it hangs from the whole bar instead. */
+/* On a phone a left-anchored 22rem panel would run off the right edge, so
+   it hangs from the whole bar instead. */
 @media (max-width: 559px) {
   .shop-head__bar {
     position: relative;
@@ -564,29 +604,21 @@
     left: var(--s-3);
     right: var(--s-3);
     width: auto;
-    top: calc(100% - var(--s-1));
+    top: calc(100% - var(--s-4));
   }
-}
-.shop-loc__pin {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--glass-edge);
 }
 .shop-loc__pin-row {
   display: flex;
   gap: var(--s-2);
 }
 .shop-loc__pin-input {
-  font-family: var(--data);
   letter-spacing: 0.12em;
   min-width: 0;
 }
 .shop-loc__pin-label {
   display: block;
   font-size: var(--t-xs);
-  font-weight: 620;
+  font-weight: 600;
   color: var(--ink-soft);
 }
 .shop-loc__error {
@@ -616,33 +648,47 @@
 .shop-loc__clear:hover {
   color: var(--crit-ink);
 }
+/* The PIN form sits on a rule inside the panel. */
+.shop-loc__pin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--hairline);
+}
 
-/* ── search — the rounded field ────────────────────────────────────────── */
+/* ── search — the white field and the white square filter button ───────── */
 
-.shop-search {
-  grid-area: search;
-  position: relative;
+.shop-head__find {
+  grid-area: find;
   display: flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: var(--s-3);
   min-width: 0;
-  padding: 0 0.5rem 0 1rem;
-  border-radius: var(--r-pill);
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
-  transition: border-color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease),
-    box-shadow var(--t-move) var(--ease);
 }
-.shop-search:hover {
-  background: var(--glass-strong);
+.shop-search {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 50px;
+  padding: 0 var(--s-2) 0 15px;
+  border-radius: var(--r-lg);
+  border: 1.5px solid transparent;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--lift-2);
+  transition: border-color var(--t-micro) var(--ease), box-shadow var(--t-move) var(--ease);
 }
 .shop-search:focus-within {
-  background: color-mix(in oklab, var(--surface) 80%, transparent);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--focus-halo), var(--halo-sm);
+  border-color: var(--on-accent);
 }
 .shop-search svg {
   flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
   color: var(--ink-faint);
   transition: color var(--t-micro) var(--ease);
 }
@@ -652,15 +698,14 @@
 .shop-search__input {
   flex: 1 1 auto;
   min-width: 0;
+  height: 100%;
   appearance: none;
   border: 0;
   background: none;
   outline: none;
   color: var(--ink);
   font-family: var(--body);
-  font-size: var(--t-md);
-  padding-block: 0.7rem;
-  min-height: 46px;
+  font-size: 0.9375rem;
 }
 .shop-search__input::placeholder {
   color: var(--ink-faint);
@@ -668,96 +713,176 @@
 .shop-search__input::-webkit-search-cancel-button {
   appearance: none;
 }
+.shop-head__filter {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  color: var(--gold-ink);
+  box-shadow: var(--lift-2);
+  transition: box-shadow var(--t-move) var(--ease);
+}
+.shop-head__filter:hover {
+  box-shadow: var(--lift-3);
+}
+.shop-head__filter:active {
+  filter: brightness(0.95);
+}
 
-/* ── profile ────────────────────────────────────────────────────────────── */
+/* ── actions — the bell, the basket, the account ────────────────────────── */
 
+.shop-head__actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
 .shop-head__links {
-  grid-area: profile;
   display: flex;
   align-items: center;
   gap: var(--s-1);
 }
 .shop-head__link {
-  padding: 0.5rem 0.9rem;
-  border-radius: var(--r-pill);
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--r-md);
   font-size: var(--t-sm);
-  font-weight: 650;
-  color: var(--ink);
+  font-weight: 600;
+  color: var(--on-accent);
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease);
+  transition: background-color var(--t-micro) var(--ease);
 }
 .shop-head__link:hover {
-  background: var(--glass);
-  color: var(--gold-ink);
+  background: color-mix(in oklab, var(--raised) 24%, transparent);
 }
 .shop-head__link:last-child {
-  background: var(--gold);
-  color: var(--on-accent);
-  box-shadow: var(--halo-sm);
+  background: var(--raised);
+  color: var(--gold-ink);
+  box-shadow: var(--lift-2);
 }
 .shop-head__link:last-child:hover {
-  background: var(--gold);
-  color: var(--on-accent);
-  box-shadow: var(--halo);
+  background: var(--raised);
+  box-shadow: var(--lift-3);
+}
+/* On a phone the tab bar already reaches Orders; the band keeps Sign in. */
+@media (max-width: 719.98px) {
+  .shop-head__link:not(:last-child) {
+    display: none;
+  }
 }
 
-.shop-head__actions {
-  grid-area: profile;
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-
-.shop-profile {
-  position: relative;
-}
-
-/* ── notifications ──────────────────────────────────────────────────────── */
-
-.shop-notify {
-  position: relative;
-}
+/* The round white buttons on the band: the basket and the bell. */
+.shop-cartbtn,
 .shop-notify__button {
   position: relative;
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  border: 0;
   border-radius: 50%;
-  border: 1px solid var(--glass-edge);
-  background: var(--glass);
+  background: var(--raised);
   color: var(--ink);
+  box-shadow: var(--lift-2);
+  text-decoration: none;
   cursor: pointer;
-  transition: border-color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease),
-    transform var(--t-micro) var(--spring);
+  transition: box-shadow var(--t-move) var(--ease), transform var(--t-micro) var(--spring);
 }
+.shop-cartbtn:hover,
 .shop-notify__button:hover {
-  border-color: var(--shop-gold-edge);
-  background: var(--glass-strong);
-  transform: translateY(-1px) rotate(-8deg);
+  box-shadow: var(--lift-3);
+  transform: translateY(-1px);
 }
+.shop-cartbtn:active,
 .shop-notify__button:active {
-  filter: brightness(0.9);
+  filter: brightness(0.94);
 }
+/* The app's red count, ringed in white so it lifts off the button. */
+.shop-cartbtn__badge,
 .shop-notify__count {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: -3px;
+  right: -3px;
   display: grid;
   place-items: center;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
   border-radius: var(--r-pill);
-  background: var(--gold);
-  color: var(--on-accent);
-  box-shadow: 0 0 0 2px var(--ground);
-  font-family: var(--data);
-  font-size: 0.62rem;
+  background: var(--crit);
+  color: var(--on-crit);
+  box-shadow: 0 0 0 1.5px var(--raised);
+  font-family: var(--body);
+  font-size: 0.625rem;
   font-weight: 700;
   line-height: 1;
+  pointer-events: none;
   animation: tkr-count-pop var(--t-enter) var(--spring) both;
+}
+
+.shop-profile {
+  position: relative;
+}
+
+/* ── the product page's phone bar — back, "Item Details", basket ────────── */
+
+.shop-head__detail {
+  display: none;
+}
+@media (max-width: 719.98px) {
+  .shop-head[data-variant='detail'] {
+    position: sticky;
+    top: 0;
+    background: color-mix(in oklab, var(--ground) 94%, transparent);
+    backdrop-filter: blur(var(--blur));
+    -webkit-backdrop-filter: blur(var(--blur));
+    color: var(--ink);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .shop-head[data-variant='detail'] .shop-head__bar,
+  .shop-head[data-variant='detail'] .shop-head__rail {
+    display: none;
+  }
+  .shop-head[data-variant='detail'] .shop-head__detail {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--gutter);
+  }
+}
+.shop-head__back {
+  display: grid;
+  place-items: center start;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.shop-head__back:active {
+  filter: brightness(0.9);
+}
+.shop-head__detail-title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ── notifications ──────────────────────────────────────────────────────── */
+
+.shop-notify {
+  position: relative;
 }
 .shop-notify__panel {
   position: absolute;
@@ -777,14 +902,14 @@
   justify-content: space-between;
   gap: var(--s-2);
   padding: var(--s-3) var(--s-4);
-  border-bottom: 1px solid var(--glass-edge);
+  border-bottom: 1px solid var(--hairline);
 }
 /* The inbox tabs: All / Orders / Offers / System, the API's own categories. */
 .shop-notify__tabs {
   display: flex;
   gap: var(--s-1);
   padding: var(--s-2) var(--s-3);
-  border-bottom: 1px solid var(--glass-edge);
+  border-bottom: 1px solid var(--hairline);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -795,18 +920,18 @@
   flex: 0 0 auto;
   padding: 0.25rem 0.7rem;
   border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge);
+  border: 1px solid var(--hairline);
   background: none;
   color: var(--ink-soft);
   font-family: var(--body);
   font-size: var(--t-xs);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease),
     border-color var(--t-micro) var(--ease);
 }
 .shop-notify__tab:hover {
-  background: var(--glass);
+  background: var(--surface);
   color: var(--ink);
 }
 .shop-notify__tab[aria-pressed='true'] {
@@ -815,7 +940,7 @@
   color: var(--on-accent);
 }
 .shop-notify__tab:focus-visible {
-  outline: 2px solid var(--gold-ink);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .shop-notify__list[aria-busy='true'] {
@@ -852,7 +977,7 @@
   transition: background-color var(--t-micro) var(--ease);
 }
 .shop-notify__item:hover {
-  background: var(--glass);
+  background: var(--surface);
 }
 .shop-notify__dot {
   position: relative;
@@ -884,54 +1009,65 @@
   font-size: var(--t-sm);
 }
 .shop-notify__text strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 .shop-notify__time {
   color: var(--ink-faint);
   font-size: var(--t-2xs);
 }
 
+/* ── the account menu ───────────────────────────────────────────────────── */
+
 .shop-profile__button {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  padding: 0.25rem 0.7rem 0.25rem 0.25rem;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
   border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge);
-  background: var(--glass);
+  background: var(--raised);
   color: var(--ink);
+  box-shadow: var(--lift-2);
   font-size: var(--t-sm);
-  font-weight: 620;
+  font-weight: 600;
   cursor: pointer;
-  transition: border-color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease),
-    transform var(--t-micro) var(--spring);
+  transition: box-shadow var(--t-move) var(--ease);
+}
+@media (min-width: 640px) {
+  .shop-profile__button {
+    padding-right: 0.8rem;
+  }
 }
 .shop-profile__button:hover {
-  border-color: var(--shop-gold-edge);
-  background: var(--glass-strong);
-  transform: translateY(-1px);
+  box-shadow: var(--lift-3);
 }
 .shop-profile__button:active {
-  filter: brightness(0.9);
+  filter: brightness(0.94);
 }
-.shop-profile__button svg {
+.shop-profile__button > svg {
+  display: none;
   transition: rotate var(--t-move) var(--spring);
 }
-.shop-profile__button[aria-expanded='true'] svg {
+@media (min-width: 640px) {
+  .shop-profile__button > svg {
+    display: block;
+  }
+}
+.shop-profile__button[aria-expanded='true'] > svg {
   rotate: 180deg;
 }
 .shop-profile__initials {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: var(--gold);
-  color: var(--on-accent);
-  font-family: var(--data);
-  font-size: var(--t-2xs);
+  background: var(--gold-wash);
+  color: var(--deep);
+  font-size: var(--t-xs);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 .shop-profile__name {
   display: none;
@@ -962,15 +1098,13 @@
   flex-direction: column;
   gap: var(--s-1);
   padding: var(--s-2) var(--s-3) var(--s-3);
-  border-bottom: 1px solid var(--glass-edge);
+  border-bottom: 1px solid var(--hairline);
   margin-bottom: var(--s-2);
 }
 .shop-profile__who {
   margin: 0;
-  font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--t-lg);
-  letter-spacing: var(--track-tight);
 }
 .shop-profile__contact {
   margin: 0;
@@ -983,8 +1117,8 @@
   margin-top: var(--s-1);
   padding: 0.15rem 0.55rem;
   border-radius: var(--r-pill);
-  background: var(--shop-gold-wash);
-  color: var(--gold-ink);
+  background: var(--deep-wash);
+  color: var(--deep);
   font-size: var(--t-2xs);
   font-weight: 700;
   letter-spacing: var(--track-label);
@@ -1002,27 +1136,27 @@
   color: var(--ink);
   font: inherit;
   font-size: var(--t-sm);
-  font-weight: 620;
+  font-weight: 500;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
   transition: background-color var(--t-micro) var(--ease), transform var(--t-micro) var(--spring);
 }
 .shop-profile__item:hover {
-  background: var(--glass);
+  background: var(--surface);
   transform: translateX(3px);
 }
 .shop-profile__item svg {
   box-sizing: content-box;
   padding: 5px;
   border-radius: 50%;
-  background: var(--glass-strong);
+  background: var(--surface);
   color: var(--ink-soft);
   transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease);
 }
 .shop-profile__item:hover svg {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--gold-wash);
+  color: var(--gold-ink);
 }
 .shop-profile__item--danger {
   color: var(--crit-ink);
@@ -1044,18 +1178,25 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4 · THE AISLE RAIL — glass pills under the header
+   4 · THE AISLE RAIL — white pills on the green band (tablet and up)
 
    `.tkr-rail` (design system) is the snap-scrolling strip; this styles the
-   pills. Hovering one still previews that aisle's tint across the page.
+   pills. Hovering one still previews that aisle's tint across the page. On
+   a phone the rail is not shown: the home's "Shop By Category" grid is the
+   way into an aisle there, as it is in the app.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .shop-head__rail {
-  padding-bottom: var(--s-2);
+  padding-bottom: var(--s-3);
+}
+@media (max-width: 719.98px) {
+  .shop-head__rail {
+    display: none;
+  }
 }
 .shop-head__rail .tkr-rail {
   gap: var(--s-2);
-  padding-block: var(--s-1) var(--s-2);
+  padding-block: var(--s-1) var(--s-1);
 }
 /* The pills deal in from the right once, on first load — the header lives
    in the layout, so this does not replay on every navigation. The items
@@ -1078,32 +1219,28 @@
   gap: var(--s-2);
   padding: 0.3rem 0.85rem 0.3rem 0.3rem;
   border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge);
-  background: var(--glass);
-  color: var(--ink-soft);
+  background: var(--raised);
+  color: var(--ink);
   font-size: var(--t-sm);
-  font-weight: 620;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: border-color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease),
-    color var(--t-micro) var(--ease), transform var(--t-micro) var(--spring),
-    box-shadow var(--t-move) var(--ease);
+  box-shadow: var(--lift-1);
+  transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease),
+    transform var(--t-micro) var(--spring), box-shadow var(--t-move) var(--ease);
 }
 .shop-rail__item:hover,
 .shop-rail__item:focus-visible {
   transform: translateY(-2px);
-  border-color: var(--shop-edge);
-  background: var(--glass-strong);
-  color: var(--ink);
+  box-shadow: var(--lift-3);
 }
 .shop-rail__item:active {
-  filter: brightness(0.9);
+  filter: brightness(0.94);
 }
+/* Where you are: the deep green pill, white type (12:1). */
 .shop-rail__item[aria-current='page'] {
-  background: var(--gold);
-  border-color: transparent;
-  color: var(--on-accent);
-  box-shadow: var(--halo-sm);
+  background: var(--on-accent);
+  color: var(--raised);
 }
 
 .shop-rail__swatch {
@@ -1112,8 +1249,6 @@
   height: 24px;
   border-radius: 50%;
   background: var(--ink-faint);
-  box-shadow: inset 0 -3px 6px color-mix(in oklab, var(--void) 30%, transparent),
-    inset 0 2px 3px var(--sheen);
   transition: transform var(--t-move) var(--spring);
 }
 .shop-rail__item:hover .shop-rail__swatch,
@@ -1132,333 +1267,215 @@
 
 .shop-rail__hindi {
   font-size: var(--t-xs);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--ink-faint);
 }
 .shop-rail__item[aria-current='page'] .shop-rail__hindi {
-  color: color-mix(in oklab, var(--on-accent) 70%, transparent);
+  color: color-mix(in oklab, var(--raised) 78%, transparent);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   5 · THE HOME — greeting, promo card, row heads, aisle tiles
+   5 · THE HOME — row heads, "Shop By Category", the product rails
+
+   Section titles are the app's: Poppins Bold at 18px, with a green
+   "See All" at the other end of the line. The category grid is four
+   across on a phone — a 70px pale tile holding the aisle's own glyph in
+   the aisle's own hue, and a two-line name under it.
    ═══════════════════════════════════════════════════════════════════════════ */
-
-.shop-greet {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-width: 0;
-}
-.shop-greet__avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--ground);
-  font-family: var(--display);
-  font-size: var(--t-md);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  box-shadow: 0 0 0 3px var(--ground), 0 0 0 4px var(--shop-gold-edge), var(--halo-sm);
-}
-.shop-greet__text {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-.shop-greet__hello {
-  font-size: var(--t-sm);
-  color: var(--ink-faint);
-}
-.shop-greet__name {
-  font-family: var(--display);
-  font-size: var(--t-h3);
-  font-weight: 800;
-  letter-spacing: var(--track-tight);
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ── the promo — the one yellow card ──────────────────────────────────── */
-
-.shop-promo {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 15rem;
-  padding: var(--s-5);
-  border-radius: var(--r-2xl);
-  background: radial-gradient(120% 90% at 85% 15%, var(--sheen), transparent 55%), var(--gold);
-  color: var(--on-accent);
-  box-shadow: var(--lift-3), var(--halo);
-  animation: tkr-zoom-in var(--t-slow) var(--spring-soft) 120ms backwards;
-}
-@media (min-width: 640px) {
-  .shop-promo {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: center;
-    padding: var(--s-6) var(--s-7);
-  }
-}
-.shop-promo__copy {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s-3);
-  max-width: 30rem;
-  /* Leaves room on a phone for the art, which sits behind the copy's right
-     edge rather than under it. */
-  padding-right: min(34%, 8rem);
-}
-@media (min-width: 640px) {
-  .shop-promo__copy {
-    padding-right: 0;
-  }
-}
-.shop-promo__eyebrow {
-  margin: 0;
-  padding: 0.2rem 0.65rem;
-  border-radius: var(--r-pill);
-  background: color-mix(in oklab, var(--on-accent) 12%, transparent);
-  font-family: var(--data);
-  font-size: var(--t-2xs);
-  font-weight: 700;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-}
-.shop-promo__title {
-  margin: 0;
-  font-family: var(--display);
-  font-size: clamp(1.6rem, 1.1rem + 2.4vw, 2.75rem);
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
-  color: var(--on-accent);
-}
-.shop-promo__body {
-  margin: 0;
-  max-width: 34ch;
-  font-size: var(--t-sm);
-  line-height: 1.5;
-  color: color-mix(in oklab, var(--on-accent) 78%, transparent);
-}
-.shop-promo__go {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-  margin-top: var(--s-1);
-  padding: 0.35rem 0.35rem 0.35rem 1.1rem;
-  border-radius: var(--r-pill);
-  background: var(--on-accent);
-  color: var(--gold);
-  font-weight: 700;
-  font-size: var(--t-sm);
-  text-decoration: none;
-  box-shadow: var(--lift-2);
-  transition: transform var(--t-move) var(--spring), box-shadow var(--t-move) var(--ease);
-}
-.shop-promo__go:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--lift-3);
-}
-.shop-promo__go:active {
-  filter: brightness(1.15);
-}
-.shop-promo__arrow {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--on-accent);
-  transition: rotate var(--t-move) var(--spring);
-}
-.shop-promo__go:hover .shop-promo__arrow {
-  rotate: -45deg;
-}
-.shop-promo__arrow svg {
-  animation: tkr-nudge 1.8s var(--ease) infinite;
-}
-
-.shop-promo__art {
-  position: absolute;
-  z-index: 0;
-  right: -6%;
-  bottom: -6%;
-  width: min(56%, 17rem);
-  aspect-ratio: 1;
-  pointer-events: none;
-}
-@media (min-width: 640px) {
-  .shop-promo__art {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    justify-self: center;
-    width: min(100%, 18rem);
-  }
-}
-/* The orbit ring, re-inked: gold on a gold card would vanish, so on this
-   one card the ring is drawn in the forest ink at low strength. */
-.shop-promo .shop-promo__orbit {
-  inset: 6% -4%;
-  border-color: color-mix(in oklab, var(--on-accent) 30%, transparent);
-  box-shadow: none;
-  animation: tkr-orbit-breathe 6s var(--ease) infinite, shop-orbit-spin 38s linear infinite;
-}
-.shop-promo .shop-promo__orbit--far {
-  inset: -6% -18%;
-  border-width: 1px;
-  border-style: dashed;
-  animation-duration: 8s, 64s;
-  animation-direction: normal, reverse;
-}
-.shop-promo__orbit::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: -5px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--on-accent);
-  pointer-events: none;
-}
-.shop-promo__float {
-  position: absolute;
-  inset: 8%;
-  display: grid;
-  place-items: center;
-}
-.shop-promo__basket {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 14px 18px color-mix(in oklab, var(--on-accent) 30%, transparent));
-}
-.shop-promo__shadow {
-  fill: color-mix(in oklab, var(--on-accent) 16%, transparent);
-}
-.shop-promo__fruit {
-  fill: var(--mint);
-  stroke: var(--on-accent);
-  stroke-width: 2.5;
-}
-.shop-promo__fruit--b {
-  fill: var(--ink);
-}
-.shop-promo__body-shape {
-  fill: var(--on-accent);
-  stroke: var(--on-accent);
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-.shop-promo__handle {
-  stroke: var(--on-accent);
-  stroke-width: 6;
-  stroke-linecap: round;
-}
-.shop-promo__weave {
-  stroke: var(--gold);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.7;
-}
-.shop-promo__bit {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.shop-promo__bit--a {
-  top: 6%;
-  left: 8%;
-  width: 18px;
-  height: 18px;
-  background: var(--on-accent);
-}
-.shop-promo__bit--b {
-  bottom: 18%;
-  right: 4%;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--on-accent);
-}
-
-/* ── row heads: "Aisles ··· See all stores" ────────────────────────────── */
 
 .shop-rowhead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
   min-width: 0;
 }
 .shop-rowhead__title {
   margin: 0;
-  font-family: var(--display);
-  font-size: var(--t-h2);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
   min-width: 0;
+  font-family: var(--display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
+@media (min-width: 720px) {
+  .shop-rowhead__title {
+    font-size: var(--t-h2);
+  }
+}
 .shop-rowhead__more {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-1);
   flex: 0 0 auto;
   color: var(--gold-ink);
-  font-size: var(--t-sm);
-  font-weight: 650;
+  font-size: var(--t-md);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  text-underline-offset: 3px;
 }
-.shop-rowhead__more svg {
-  transition: translate var(--t-move) var(--spring);
-}
-.shop-rowhead__more:hover svg {
-  translate: 4px 0;
+.shop-rowhead__more:hover {
+  text-decoration: underline;
 }
 .shop-rowhead__count {
   flex: 0 0 auto;
   padding: 0.15rem 0.6rem;
   border-radius: var(--r-pill);
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
+  background: var(--surface);
   color: var(--ink-soft);
   font-size: var(--t-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
+
+/* ── shop by category ─────────────────────────────────────────────────── */
 
 .shop-aisles {
   display: flex;
   flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+  /* The header's filter button jumps here; clear the sticky bar above. */
+  scroll-margin-top: calc(var(--shop-head-h) + var(--s-3));
+}
+.shop-cats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-5) var(--s-2);
+}
+@media (min-width: 560px) {
+  .shop-cats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1040px) {
+  .shop-cats {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+.shop-cats > :nth-child(2) { --i: 1; }
+.shop-cats > :nth-child(3) { --i: 2; }
+.shop-cats > :nth-child(4) { --i: 3; }
+.shop-cats > :nth-child(5) { --i: 4; }
+.shop-cats > :nth-child(6) { --i: 5; }
+.shop-cats > :nth-child(7) { --i: 6; }
+.shop-cats > :nth-child(8) { --i: 7; }
+.shop-cats > :nth-child(9) { --i: 8; }
+.shop-cats > :nth-child(n + 10) { --i: 9; }
+
+.shop-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: var(--s-2);
   min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  animation: tkr-slide-in-right var(--t-enter) var(--spring-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.shop-cat__tile {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--gold-ink);
+  transition: background-color var(--t-micro) var(--ease), box-shadow var(--t-move) var(--ease);
+}
+.shop-cat__tile[data-key='fruits'] { color: var(--aisle-fruits); }
+.shop-cat__tile[data-key='vegetables'] { color: var(--aisle-vegetables); }
+.shop-cat__tile[data-key='dairy'] { color: var(--aisle-dairy); }
+.shop-cat__tile[data-key='bakery'] { color: var(--aisle-bakery); }
+.shop-cat__tile[data-key='beverages'] { color: var(--aisle-beverages); }
+.shop-cat__tile[data-key='snacks'] { color: var(--aisle-snacks); }
+.shop-cat__tile[data-key='staples'] { color: var(--aisle-staples); }
+.shop-cat__tile[data-key='frozen'] { color: var(--aisle-frozen); }
+.shop-cat__tile[data-key='electronics'] { color: var(--aisle-electronics); }
+.shop-cat__glyph {
+  width: 44%;
+  height: 44%;
+  min-width: 26px;
+  min-height: 26px;
+  transition: transform var(--t-move) var(--spring);
+}
+.shop-cat:hover .shop-cat__tile {
+  box-shadow: var(--lift-2);
+}
+.shop-cat:hover .shop-cat__glyph {
+  transform: scale(1.1) rotate(-6deg);
+}
+.shop-cat:active .shop-cat__tile {
+  filter: brightness(0.96);
+}
+.shop-cat[data-active='true'] .shop-cat__tile {
+  background: var(--gold-wash);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.shop-cat__name {
+  display: -webkit-box;
+  max-width: 76px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.shop-cat[data-active='true'] .shop-cat__name {
+  color: var(--gold-ink);
+  font-weight: 600;
+}
+
+/* ── the product rails — "Best Deal", "Near by you" ───────────────────── */
+
+.shop-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+/* The track bleeds to the screen edge and scrolls INSIDE itself; the page
+   body never scrolls sideways. Two cards and a sliver of the third show on
+   a phone, as in the app, so the row reads as scrollable. */
+.shop-strip__track {
+  display: flex;
+  gap: var(--s-4);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--s-1) var(--gutter) var(--s-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+.shop-strip__track::-webkit-scrollbar {
+  display: none;
+}
+.shop-strip__cell {
+  flex: 0 0 min(44%, 13.5rem);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.shop-strip__cell > .shop-card {
+  height: 100%;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   6 · CATEGORY TABS — pills inside a storefront, square tiles on the home
+   6 · CATEGORY TABS — pills inside a storefront
 
-   `.shop-tab` is a pill (storefront aisle filter); `.shop-tabs--tiles` turns
-   the same buttons into the rounded square tiles of the home's aisle row.
-   The swatch is the aisle's own hue — data, not decoration.
+   `.shop-tab` is the storefront's aisle filter: a pale pill, green when it
+   is the one applied. The swatch is the aisle's own hue — data, not
+   decoration.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .shop-tabs {
@@ -1493,12 +1510,12 @@
   gap: var(--s-2);
   padding: 0.45rem 0.95rem;
   border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge);
-  background: var(--glass);
+  border: 1px solid transparent;
+  background: var(--surface);
   color: var(--ink-soft);
   font-family: var(--body);
   font-size: var(--t-sm);
-  font-weight: 620;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   animation: tkr-slide-in-right var(--t-enter) var(--ease-out) backwards;
@@ -1509,17 +1526,16 @@
 }
 .shop-tab:hover {
   transform: translateY(-2px);
-  border-color: var(--shop-gold-edge);
-  background: var(--glass-strong);
+  background: var(--lifted);
   color: var(--ink);
 }
 .shop-tab:active {
-  filter: brightness(0.9);
+  filter: brightness(0.94);
 }
 .shop-tab[data-active='true'] {
   background: var(--gold);
-  border-color: transparent;
   color: var(--on-accent);
+  font-weight: 600;
   box-shadow: var(--halo-sm);
 }
 .shop-tab__swatch {
@@ -1529,11 +1545,9 @@
   height: 14px;
   border-radius: 50%;
   background: var(--ink-faint);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 20%, transparent);
 }
 .shop-tab__swatch[data-key='all'] {
   background: var(--ink);
-  color: var(--ground);
 }
 .shop-tab__swatch[data-key='fruits'] { background: var(--aisle-fruits); }
 .shop-tab__swatch[data-key='vegetables'] { background: var(--aisle-vegetables); }
@@ -1548,91 +1562,14 @@
   display: none;
 }
 
-/* ── the tile variant (home) ──────────────────────────────────────────── */
-
-.shop-tabs--tiles {
-  gap: var(--s-3);
-  /* Room for the lift and the halo, which the scroller would otherwise
-     clip; the negative margin keeps the tiles aligned to the page edge. */
-  padding: var(--s-2) var(--gutter) var(--s-4);
-  margin-inline: calc(var(--gutter) * -1);
-  scroll-padding-inline: var(--gutter);
-}
-.shop-tabs--tiles .shop-tab {
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: var(--s-2);
-  width: 92px;
-  padding: var(--s-2) var(--s-2) var(--s-3);
-  border-radius: var(--r-xl);
-  background: var(--shop-sheen-top), var(--shop-panel);
-  white-space: normal;
-  animation-name: tkr-fade-up;
-}
-.shop-tabs--tiles .shop-tab:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--lift-3);
-}
-.shop-tabs--tiles .shop-tab[data-active='true'] {
-  background: var(--shop-sheen-top), var(--shop-panel);
-  border-color: var(--accent);
-  color: var(--gold-ink);
-  box-shadow: 0 0 0 1px var(--accent), var(--halo-sm);
-}
-.shop-tabs--tiles .shop-tab__swatch {
-  position: relative;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: var(--r-lg);
-  box-shadow: inset 0 -10px 18px color-mix(in oklab, var(--void) 28%, transparent),
-    inset 0 6px 10px color-mix(in oklab, var(--ink) 22%, transparent);
-  overflow: hidden;
-  transition: transform var(--t-move) var(--spring);
-}
-/* A glossy highlight, so a flat colour reads as an object on a shelf. */
-.shop-tabs--tiles .shop-tab__swatch::after {
-  content: '';
-  position: absolute;
-  top: 12%;
-  left: 14%;
-  width: 34%;
-  height: 22%;
-  border-radius: 50%;
-  background: var(--sheen);
-  opacity: 0.55;
-  rotate: -24deg;
-  pointer-events: none;
-}
-.shop-tabs--tiles .shop-tab__swatch[data-key='all']::after {
-  display: none;
-}
-.shop-tabs--tiles .shop-tab__swatch svg {
-  display: block;
-}
-.shop-tabs--tiles .shop-tab:hover .shop-tab__swatch,
-.shop-tabs--tiles .shop-tab[data-active='true'] .shop-tab__swatch {
-  transform: rotate(-6deg) scale(1.04);
-}
-.shop-tab__name {
-  display: block;
-  width: 100%;
-  font-size: var(--t-xs);
-  font-weight: 650;
-  line-height: 1.2;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
-   7 · THE DOCK — a tab bar on phones, the basket everywhere
+   7 · THE DOCK — the app's tab bar on phones, a floating basket above that
 
    The region is `position: fixed`, so neither it nor `.shop-dock-row` ever
-   animates a transform. The squash on catch is on `.shop-dock` alone, which
-   holds no fixed children. The row is click-through except for its two
-   children, so the empty strip beside a floating basket never eats taps.
+   animates a transform. The squash on catch is on `.shop-dock` (or, on a
+   phone, the Cart tab's icon), neither of which holds a fixed child. The row
+   is click-through except for its children, so the empty strip beside a
+   floating basket never eats taps.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .shop-dock-region {
@@ -1643,7 +1580,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
-  padding: 0 var(--s-3) max(var(--s-2), env(safe-area-inset-bottom));
   pointer-events: none;
 }
 .shop-dock-region > * {
@@ -1657,8 +1593,14 @@
 }
 @media (min-width: 720px) {
   .shop-dock-region {
-    padding-inline: var(--s-6);
-    padding-bottom: max(var(--s-4), env(safe-area-inset-bottom));
+    padding: 0 var(--s-6) max(var(--s-4), env(safe-area-inset-bottom));
+  }
+}
+/* On a phone the parked-basket note floats above the tab bar, inset. */
+@media (max-width: 719.98px) {
+  .shop-dock-region > .shop-parked,
+  .shop-dock-region > .shop-dock__warn {
+    margin-inline: var(--s-3);
   }
 }
 
@@ -1684,13 +1626,11 @@
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 5px;
-  border-radius: var(--r-pill);
-  background: color-mix(in oklab, var(--raised) 84%, transparent);
-  backdrop-filter: blur(var(--blur)) saturate(1.3);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--lift-4);
+  min-height: var(--shop-tabbar-h);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+  background: var(--raised);
+  box-shadow: var(--lift-up);
   animation: tkr-fade-up var(--t-enter) var(--ease-out) 200ms backwards;
 }
 @media (min-width: 720px) {
@@ -1698,20 +1638,21 @@
     display: none;
   }
 }
-/* The sliding yellow pill. One tab wide; `--tab-i` (inline, from the
-   route) says which slot, and `translate` carries it there. */
+/* The app's active glow: a soft green disc pushed up past the bar's top
+   edge, so only its lower half shows, with a green light under it. One tab
+   wide; `--tab-i` (inline, from the route) says which slot. */
 .shop-tabbar__glow {
   position: absolute;
-  top: 5px;
-  bottom: 5px;
-  left: 5px;
-  width: calc((100% - 10px) / 4);
-  border-radius: var(--r-pill);
-  background: var(--gold);
-  box-shadow: var(--halo-sm);
-  translate: calc(var(--tab-i, 0) * 100%) 0;
+  top: -22px;
+  left: calc((var(--tab-i, 0) + 0.5) * 25%);
+  width: 44px;
+  height: 44px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--gold) 24%, transparent);
+  box-shadow: 0 10px 18px color-mix(in oklab, var(--gold) 55%, transparent);
   pointer-events: none;
-  transition: translate var(--t-enter) var(--spring-soft), opacity var(--t-move) var(--ease),
+  transition: left var(--t-enter) var(--spring-soft), opacity var(--t-move) var(--ease),
     scale var(--t-move) var(--spring);
 }
 .shop-tabbar[data-active='false'] .shop-tabbar__glow {
@@ -1721,68 +1662,92 @@
 .shop-tabbar__tab {
   position: relative;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  display: grid;
+  place-items: center;
   min-width: 0;
-  min-height: 48px;
-  padding: 4px 2px;
-  border-radius: var(--r-pill);
-  color: var(--ink-soft);
+  min-height: var(--shop-tabbar-h);
+  color: var(--ink);
   text-decoration: none;
   transition: color var(--t-move) var(--ease);
 }
 .shop-tabbar__tab:active {
   filter: brightness(0.85);
 }
-.shop-tabbar__tab svg {
+.shop-tabbar__tab:focus-visible {
+  outline-offset: -6px;
+}
+/* Active is the darker green: the fill green is 2:1 on white, under the
+   3:1 an icon needs. The glow above it carries the brighter one. */
+.shop-tabbar__tab[aria-current='page'] {
+  color: var(--gold-ink);
+}
+.shop-tabbar__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
   transition: translate var(--t-move) var(--spring);
 }
-.shop-tabbar__tab[aria-current='page'] {
-  color: var(--on-accent);
-}
-.shop-tabbar__tab[aria-current='page'] svg {
+.shop-tabbar__tab[aria-current='page'] .shop-tabbar__icon {
   translate: 0 -1px;
 }
-.shop-tabbar__label {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.66rem;
+/* The basket "catches" an item thrown at it from a card. */
+.shop-tabbar__tab[data-catch='true'] .shop-tabbar__icon {
+  animation: shop-bounce 420ms var(--spring) both;
+}
+.shop-tabbar__badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--crit);
+  color: var(--on-crit);
+  box-shadow: 0 0 0 1.5px var(--raised);
+  font-size: 0.625rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  line-height: 1;
+  pointer-events: none;
+  animation: tkr-count-pop var(--t-enter) var(--spring) both;
+}
+/* The app's bar is icons only. The words stay in the accessibility tree —
+   they are each tab's name — and leave the screen. */
+.shop-tabbar__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* ── the basket ───────────────────────────────────────────────────────── */
+/* ── the basket (tablet and up) ───────────────────────────────────────── */
 
 .shop-dock {
   position: relative;
+  display: none;
   flex: 0 0 auto;
   min-width: 0;
-  border-radius: var(--r-pill);
-  background: color-mix(in oklab, var(--raised) 84%, transparent);
-  backdrop-filter: blur(var(--blur)) saturate(1.3);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3);
-  border: 1px solid var(--shop-gold-edge);
+  width: min(22rem, 100%);
+  border-radius: var(--r-xl);
+  background: var(--raised);
+  border: 1px solid var(--hairline);
   box-shadow: var(--lift-4),
-    0 0 calc(18px + var(--dock-glow, 0) * 40px) color-mix(in oklab, var(--accent) 45%, transparent);
+    0 0 calc(12px + var(--dock-glow, 0) * 28px) color-mix(in oklab, var(--accent) 40%, transparent);
   transform-origin: 50% 100%;
-  transition: border-color var(--t-enter) var(--ease), box-shadow var(--t-slow) var(--ease),
-    opacity var(--t-move) var(--ease);
+  transition: box-shadow var(--t-slow) var(--ease), opacity var(--t-move) var(--ease);
   animation: tkr-fade-up var(--t-enter) var(--ease-out) 260ms backwards;
 }
 @media (min-width: 720px) {
   .shop-dock {
-    width: min(22rem, 100%);
-    border-radius: var(--r-2xl);
+    display: block;
   }
 }
 .shop-dock[data-empty='true'] {
-  border-color: var(--glass-edge);
-  box-shadow: var(--lift-4);
+  box-shadow: var(--lift-3);
 }
 .shop-dock[data-catch='true'] {
   animation: shop-dock-catch 420ms var(--spring) both;
@@ -1791,26 +1756,20 @@
 .shop-dock__link {
   display: flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: var(--s-3);
   height: 100%;
-  padding: 5px var(--s-3) 5px 5px;
+  padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2);
   color: var(--ink);
   text-decoration: none;
 }
-@media (min-width: 720px) {
-  .shop-dock__link {
-    gap: var(--s-3);
-    padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2);
-  }
-}
 
-/* the vessel — a yellow disc holding the basket, with the mass rising
+/* the vessel — a green disc holding the basket, with the mass rising
    inside it as the basket fills */
 .shop-dock__vessel {
   position: relative;
   flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
+  width: 54px;
+  height: 54px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1818,14 +1777,8 @@
   color: var(--on-accent);
   transition: background-color var(--t-enter) var(--ease), color var(--t-enter) var(--ease);
 }
-@media (min-width: 720px) {
-  .shop-dock__vessel {
-    width: 54px;
-    height: 54px;
-  }
-}
 .shop-dock[data-empty='true'] .shop-dock__vessel {
-  background: var(--glass-strong);
+  background: var(--surface);
   color: var(--ink-faint);
 }
 .shop-dock__mass {
@@ -1836,13 +1789,8 @@
   height: calc(var(--shop-fill-pct, 0%) * 0.42);
   translate: -50% 0;
   border-radius: 0 0 var(--r-xs) var(--r-xs);
-  background: repeating-linear-gradient(
-      -38deg,
-      color-mix(in oklab, var(--gold) 40%, transparent) 0 3px,
-      transparent 3px 7px
-    ),
-    var(--on-accent);
-  opacity: 0.55;
+  background: var(--on-accent);
+  opacity: 0.35;
   transition: height var(--t-slow) var(--spring-soft);
 }
 .shop-dock__basket {
@@ -1857,18 +1805,17 @@
 .shop-dock__badge {
   position: absolute;
   z-index: 1;
-  top: -4px;
-  right: -6px;
+  top: -3px;
+  right: -3px;
   display: grid;
   place-items: center;
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
   border-radius: var(--r-pill);
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--crit);
+  color: var(--on-crit);
   box-shadow: 0 0 0 2px var(--raised);
-  font-family: var(--data);
   font-size: 0.66rem;
   font-weight: 700;
   line-height: 1;
@@ -1882,23 +1829,10 @@
   gap: 1px;
   min-width: 0;
   flex: 1 1 auto;
-  max-width: 6.5rem;
-}
-@media (min-width: 420px) {
-  .shop-dock__text {
-    max-width: 9rem;
-  }
-}
-@media (min-width: 720px) {
-  .shop-dock__text {
-    max-width: none;
-  }
 }
 .shop-dock__count {
-  font-size: var(--t-2xs);
-  font-weight: 700;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-size: var(--t-xs);
+  font-weight: 600;
   color: var(--gold-ink);
   white-space: nowrap;
 }
@@ -1906,33 +1840,23 @@
   color: var(--ink-faint);
 }
 .shop-dock__total {
-  font-family: var(--data);
   font-variant-numeric: tabular-nums;
-  font-size: var(--t-md);
+  font-size: var(--t-lg);
   font-weight: 700;
-  letter-spacing: -0.03em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (min-width: 720px) {
-  .shop-dock__total {
-    font-size: var(--t-lg);
-  }
-}
 .shop-dock[data-empty='true'] .shop-dock__total {
-  font-family: var(--body);
   font-size: var(--t-xs);
-  font-weight: 560;
+  font-weight: 500;
   color: var(--ink-soft);
 }
 
-/* The warning floats above the dock instead of squeezing into the compact
-   basket. */
+/* "Saved on this device only" — above the bar on a phone, above the basket
+   from a tablet up. */
 .shop-dock__warn {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--s-2));
+  align-self: flex-end;
   width: min(20rem, calc(100vw - var(--s-6)));
   margin: 0;
   padding: var(--s-2) var(--s-3);
@@ -1986,7 +1910,7 @@
 .shop-parked__title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--t-md);
   letter-spacing: var(--track-tight);
 }
@@ -2040,10 +1964,9 @@
 .shop-switch__title {
   font-family: var(--display);
   font-size: var(--t-h2);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 1;
-  text-transform: uppercase;
   margin: 0;
 }
 .shop-switch__body {
@@ -2066,75 +1989,66 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   8 · THE PRODUCT CARD — a glass tile with a yellow Add pill
+   8 · THE PRODUCT CARD — the app's pale tile with a small green Add
 
    `ProductCard` wraps the card in `<Tilt3D as="article">`; the article is
-   `.shop-card`, the moving `.tkr-tilt3d__stage` inside it is the flex
-   column. `--card-hue` / `--card-hue-ink` are set INLINE per product, so
-   every token derived from them is restated here, on the same element —
+   `.shop-card`, the (now flat) `.tkr-tilt3d__stage` inside it is the padded
+   flex column. `--card-hue` / `--card-hue-ink` are set INLINE per product,
+   so every token derived from them is restated here, on the same element —
    a derivation declared on an ancestor would resolve against the page's
    aisle and paint an electronics card's plate mint.
 
-   HOVER moves the ARTICLE with `transform` (outside the 3D stage), and
-   only for a real pointer. Nothing with a button in it ever transforms on
-   press, and the Add pill and the stepper never transform at all.
+   HOVER moves the ARTICLE with `transform` (outside the stage), and only for
+   a real pointer. Nothing with a button in it ever transforms on press, and
+   the Add button and the stepper never transform at all.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .shop-card {
   --card-hue: var(--aisle);
   --card-hue-ink: var(--aisle-ink);
-  --card-wash: color-mix(in oklab, var(--card-hue) 20%, var(--surface));
-  --card-edge: color-mix(in oklab, var(--card-hue) 50%, transparent);
-  --card-glow: color-mix(in oklab, var(--card-hue) 28%, transparent);
+  --card-wash: color-mix(in oklab, var(--card-hue) 14%, var(--raised));
+  --card-edge: color-mix(in oklab, var(--card-hue) 45%, transparent);
+  --card-glow: color-mix(in oklab, var(--card-hue) 22%, transparent);
 
   position: relative;
   min-width: 0;
-  border-radius: var(--r-2xl);
-  background: var(--shop-sheen-top), var(--shop-panel);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--lift-1);
+  border-radius: var(--r-xl);
+  background: var(--surface);
   overflow: hidden;
-  transition: transform var(--t-move) var(--spring), box-shadow var(--t-move) var(--ease),
-    border-color var(--t-move) var(--ease);
+  transition: transform var(--t-move) var(--spring), box-shadow var(--t-move) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .shop-card:not(.shop-card--skeleton):hover {
-    transform: translateY(-6px);
-    border-color: var(--shop-gold-edge);
-    box-shadow: var(--lift-3), var(--halo-sm);
+    transform: translateY(-4px);
+    box-shadow: var(--lift-3);
   }
 }
 .shop-card > .tkr-tilt3d__stage {
   display: flex;
   flex-direction: column;
-  gap: var(--s-1);
+  gap: var(--s-2);
   height: 100%;
+  padding: var(--s-3);
+}
+@media (min-width: 720px) {
+  .shop-card > .tkr-tilt3d__stage {
+    padding: 15px;
+  }
 }
 .shop-card--out {
   opacity: 0.78;
 }
 
+/* The photo sits on the tile, contained — never cropped — as the app's
+   cut-outs do. A photo with its own white ground reads as a small white
+   plate on the grey. */
 .shop-card__media {
   position: relative;
   display: block;
-  margin: var(--s-2) var(--s-2) 0;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 1 / 0.86;
   overflow: hidden;
-  border-radius: var(--r-xl);
-  background: radial-gradient(70% 70% at 50% 42%, var(--card-glow), transparent 72%),
-    color-mix(in oklab, var(--card-hue) 10%, var(--void));
+  border-radius: var(--r-md);
   isolation: isolate;
-}
-/* A light sweep across the photo on hover. Decorative and click-through. */
-.shop-card__media::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: 1;
-  width: 45%;
-  background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--ink) 14%, transparent), transparent);
-  translate: -130% 0;
-  pointer-events: none;
 }
 .shop-card__media-depth {
   display: block;
@@ -2144,7 +2058,7 @@
 .shop-media__img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: scale var(--t-slow) var(--ease-out);
 }
 
@@ -2165,46 +2079,40 @@
 .shop-media__plate-letter {
   font-family: var(--display);
   font-size: 44px;
-  font-weight: 800;
+  font-weight: 700;
   fill: currentColor;
 }
 @media (hover: hover) and (pointer: fine) {
-  .shop-card:hover .shop-card__media::after {
-    animation: tkr-shine 1s var(--ease) both;
-  }
   .shop-card:hover .shop-media__img {
-    scale: 1.09;
+    scale: 1.05;
   }
   .shop-card:hover .shop-media__plate-art {
     rotate: -6deg;
-    scale: 1.08;
+    scale: 1.06;
   }
 }
 
+/* The markdown, as the app's quiet badge: deep green on pale mint. */
 .shop-card__save,
 .shop-card__out {
   position: absolute;
   z-index: 2;
-  top: var(--s-2);
-  left: var(--s-2);
-  padding: 0.22rem 0.55rem;
-  border-radius: var(--r-pill);
-  font-family: var(--data);
+  top: 0;
+  left: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--r-xs);
   font-size: var(--t-2xs);
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 .shop-card__save {
-  background: var(--good-wash);
-  color: var(--good-ink);
-  border: 1px solid color-mix(in oklab, var(--good) 40%, transparent);
+  background: var(--gold-wash);
+  color: var(--deep);
 }
 .shop-card__out {
   top: auto;
-  bottom: var(--s-2);
+  bottom: 0;
   background: var(--ink);
   color: var(--ground);
-  font-family: var(--body);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
 }
@@ -2212,41 +2120,38 @@
 .shop-card__body {
   display: flex;
   flex-direction: column;
-  gap: var(--s-1);
+  gap: 2px;
   flex: 1 1 auto;
-  padding: var(--s-2) var(--s-3) var(--s-3);
-}
-@media (min-width: 720px) {
-  .shop-card__body {
-    padding: var(--s-3) var(--s-4) var(--s-4);
-  }
+  min-width: 0;
 }
 
+/* Two lines, always two lines tall, so a rail of cards keeps one baseline
+   for its prices. */
 .shop-card__name {
+  display: -webkit-box;
+  min-height: calc(2 * 1.4em);
   margin: 0;
-  font-family: var(--display);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--body);
   font-size: var(--t-md);
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: var(--track-tight);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
-/* A gold underline that draws in from the left. */
 .shop-card__name a {
   color: inherit;
   text-decoration: none;
-  background-image: linear-gradient(var(--gold), var(--gold));
-  background-size: 0 2px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size var(--t-move) var(--ease-out);
+  text-underline-offset: 3px;
 }
 .shop-card__name a:hover {
-  background-size: 100% 2px;
+  text-decoration: underline;
 }
 .shop-card__unit {
   margin: 0;
-  font-family: var(--data);
   font-size: var(--t-xs);
   color: var(--ink-faint);
   overflow: hidden;
@@ -2254,7 +2159,6 @@
   white-space: nowrap;
 }
 .shop-card__brand {
-  font-family: var(--body);
   color: var(--ink-faint);
 }
 
@@ -2271,60 +2175,40 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--s-2);
+  gap: 0 6px;
   margin: 0;
   min-width: 0;
 }
+.shop-card__price .price {
+  font-size: var(--t-lg);
+  font-weight: 700;
+  letter-spacing: 0;
+}
 .shop-card__mrp {
-  font-family: var(--data);
   font-size: var(--t-xs);
   color: var(--ink-faint);
 }
 
-/* The yellow Add pill. NO transform in any state — hover is glow + sheen,
-   press is brightness. */
+/* The app's small green Add, 8px corners. NO transform in any state —
+   hover is a soft green glow, press is brightness. */
 .shop-card__add {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: var(--s-1);
-  min-height: 36px;
-  padding: 0.42rem 0.95rem 0.42rem 0.75rem;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 15px;
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--gold);
   color: var(--on-accent);
   font-family: var(--body);
-  font-size: var(--t-sm);
-  font-weight: 750;
+  font-size: var(--t-xs);
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--halo-sm);
   transition: box-shadow var(--t-move) var(--ease), filter var(--t-micro) var(--ease);
 }
-.shop-card__add::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: -1;
-  width: 45%;
-  background: linear-gradient(100deg, transparent, var(--sheen), transparent);
-  translate: -130% 0;
-  pointer-events: none;
-}
-.shop-card__add svg {
-  pointer-events: none;
-  transition: rotate var(--t-move) var(--spring);
-}
 .shop-card__add:hover {
-  box-shadow: var(--halo);
-}
-.shop-card__add:hover::after {
-  animation: tkr-shine 0.9s var(--ease) both;
-}
-.shop-card__add:hover svg {
-  rotate: 90deg;
+  box-shadow: var(--halo-sm);
 }
 /* No transform while pressed. Inside the tilting card a pressed-state
    transform moves the button onto its own 3D layer, behind the card body:
@@ -2333,11 +2217,11 @@
    Brightness gives the same "pressed" feedback without moving anything. */
 .shop-card__add:active {
   transform: none;
-  filter: brightness(0.9);
+  filter: brightness(0.92);
 }
 .shop-card__disabled {
   font-size: var(--t-xs);
-  font-weight: 620;
+  font-weight: 500;
   color: var(--ink-faint);
 }
 
@@ -2346,7 +2230,7 @@
 .shop-skel {
   display: block;
   border-radius: var(--r-sm);
-  background: linear-gradient(90deg, var(--glass) 25%, var(--glass-strong) 50%, var(--glass) 75%);
+  background: linear-gradient(90deg, var(--lifted) 25%, var(--surface) 50%, var(--lifted) 75%);
   background-size: 200% 100%;
   animation: tkr-shimmer 1.4s linear infinite;
 }
@@ -2358,9 +2242,9 @@
   height: 0.7rem;
 }
 .shop-skel--pill {
-  width: 4.5rem;
-  height: 2.2rem;
-  border-radius: var(--r-pill);
+  width: 4rem;
+  height: 2rem;
+  border-radius: var(--r-sm);
 }
 .shop-skel--block {
   width: 100%;
@@ -2368,14 +2252,18 @@
   border-radius: var(--r-xl);
 }
 .shop-card--skeleton {
-  box-shadow: none;
   pointer-events: none;
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
+  padding: var(--s-3);
 }
 .shop-card--skeleton .shop-card__body {
   gap: var(--s-2);
+}
+.shop-card--skeleton .shop-skel {
+  background: linear-gradient(90deg, var(--lifted) 25%, var(--raised) 50%, var(--lifted) 75%);
+  background-size: 200% 100%;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2453,8 +2341,10 @@
   animation: shop-bounce 320ms var(--spring) both;
 }
 
-/* In a card: the yellow pill. */
+/* In a card: the Add button, grown into a stepper — same green, same 8px
+   corners. */
 .shop-card__foot .shop-step {
+  border-radius: var(--r-sm);
   background: var(--gold);
   border-color: transparent;
   color: var(--on-accent);
@@ -2462,6 +2352,9 @@
   animation: shop-morph var(--t-move) var(--ease-out) backwards;
 }
 .shop-card__foot .shop-step__btn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-xs);
   background: transparent;
 }
 .shop-card__foot .shop-step__btn:hover:not(:disabled) {
@@ -2539,7 +2432,7 @@
 .shop-notice__title {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--t-md);
   letter-spacing: var(--track-tight);
 }
@@ -2696,9 +2589,8 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
   color: var(--ink);
 }
 .shop-empty__body {
@@ -2774,7 +2666,7 @@
   min-width: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: var(--track-tight);
   overflow-wrap: anywhere;
@@ -2897,9 +2789,8 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .shop-locate__body {
   margin: var(--s-1) 0 0;
@@ -3002,10 +2893,9 @@
   margin: 0;
   font-family: var(--display);
   font-size: clamp(2.4rem, 1.2rem + 5vw, 5rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.9;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .shop-band__hindi {
@@ -3089,7 +2979,7 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-lg);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-tight);
 }
 .shop-front__facts dd.mono {
@@ -3103,8 +2993,29 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   14 · THE PRODUCT PAGE
+   14 · THE PRODUCT PAGE — the app's "Item Details"
+
+   The photo on white with its frame label and a row of dots; the name with
+   a round favourite button; price, struck MRP, an "x% OFF" chip and the
+   deep-green rating pill; the description with Read More; the "Shop" card;
+   similar products two across; and on a phone, a bar pinned above the tab
+   bar with an outlined Add to Cart and a filled Buy Now. From a tablet up
+   that bar sits in the column under the quantity.
    ═══════════════════════════════════════════════════════════════════════════ */
+
+.shop-pdp {
+  gap: var(--s-5);
+}
+/* Room for the pinned buy bar on top of the tab bar. */
+@media (max-width: 719.98px) {
+  .shop-pdp[data-buyable='true'] {
+    padding-bottom: calc(var(--shop-dock-h) + var(--shop-buybar-h) + var(--s-5));
+  }
+  /* The phone bar above already says where you are. */
+  .shop-pdp .shop-product__crumbs {
+    display: none;
+  }
+}
 
 .shop-product {
   display: grid;
@@ -3118,47 +3029,106 @@
     gap: var(--s-7);
   }
 }
+
+/* ── the carousel ─────────────────────────────────────────────────────── */
+
+.shop-product__gallery {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .shop-product__gallery {
+    position: sticky;
+    top: calc(var(--shop-head-h) + var(--s-4));
+  }
+}
 .shop-product__media {
   position: relative;
   isolation: isolate;
   margin: 0;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--r-2xl);
+  width: 100%;
+  aspect-ratio: 1 / 0.86;
+  border-radius: var(--r-xl);
   overflow: hidden;
-  background: radial-gradient(70% 70% at 50% 45%, color-mix(in oklab, var(--aisle) 26%, transparent), transparent 72%),
-    color-mix(in oklab, var(--aisle) 8%, var(--void));
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--lift-3);
+  background: var(--raised);
   animation: tkr-zoom-in var(--t-slow) var(--spring-soft) both;
 }
-/* A gold orbit ring behind the product — decoration, click-through. */
-.shop-product__media::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 18% 4%;
-  border-radius: 50%;
-  border: 2px solid var(--orbit);
-  box-shadow: var(--halo-sm);
-  rotate: -18deg;
-  scale: 1 0.42;
-  pointer-events: none;
-  animation: tkr-orbit-breathe 6s var(--ease) infinite;
+@media (min-width: 900px) {
+  .shop-product__media {
+    aspect-ratio: 1 / 1;
+    box-shadow: var(--rim);
+  }
+}
+/* Contained, with air round it: the app sets its photo at 72% width. */
+.shop-product__media .shop-media__img {
+  padding: 6% 12% 14%;
+  object-fit: contain;
 }
 .shop-product__media .shop-media__plate-art {
   color: var(--aisle-ink);
   animation: tkr-bob 6s var(--ease) infinite;
 }
 .shop-product__media:hover .shop-media__img {
-  scale: 1.04;
+  scale: 1.03;
 }
-@media (min-width: 900px) {
-  .shop-product__media {
-    aspect-ratio: 1 / 1;
-    position: sticky;
-    top: calc(var(--shop-head-h) + var(--s-4));
-  }
+/* The app's angle label, pinned to the foot of the stage. */
+.shop-gallery__label {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--s-3);
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  color: var(--ink-soft);
+  font-size: var(--t-2xs);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
 }
+/* Dots — the current one stretched into a dash. Each is a 24px target. */
+.shop-gallery__dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.shop-gallery__dot {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 24px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  cursor: pointer;
+}
+.shop-gallery__dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--hairline-bright);
+  transition: width var(--t-move) var(--spring-soft), background-color var(--t-move) var(--ease);
+}
+.shop-gallery__dot:hover::before {
+  background: var(--ink-faint);
+}
+.shop-gallery__dot[data-active='true']::before {
+  width: 24px;
+  background: var(--ink);
+}
+.shop-gallery__note {
+  margin: 0;
+  font-size: var(--t-xs);
+  text-align: center;
+  color: var(--ink-faint);
+}
+
 .shop-product__crumbs {
   display: flex;
   flex-wrap: wrap;
@@ -3170,48 +3140,28 @@
 .shop-product__crumbs a {
   padding: 0.15rem 0.6rem;
   border-radius: var(--r-pill);
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
+  background: var(--surface);
   color: var(--ink-soft);
   text-decoration: none;
-  transition: border-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease);
+  transition: color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease);
 }
 .shop-product__crumbs a:hover {
-  border-color: var(--shop-gold-edge);
+  background: var(--gold-wash);
   color: var(--gold-ink);
 }
-.shop-product__desc-title {
-  margin: 0;
-  font-family: var(--display);
-  font-size: var(--t-h3);
-  font-weight: 800;
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
-}
-.shop-product__save {
-  position: absolute;
-  z-index: 1;
-  top: var(--s-3);
-  left: var(--s-3);
-  padding: 0.3rem 0.75rem;
-  border-radius: var(--r-pill);
-  background: var(--gold);
-  color: var(--on-accent);
-  font-family: var(--data);
-  font-size: var(--t-sm);
-  font-weight: 700;
-  box-shadow: var(--halo-sm);
-  animation: tkr-count-pop var(--t-enter) var(--spring) 300ms backwards;
-}
+
+/* ── the body ─────────────────────────────────────────────────────────── */
+
 .shop-product__body {
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
   min-width: 0;
 }
-/* The top of the body rises in on load; the description and spec further
-   down carry `.tkr-reveal` and rise on scroll instead. */
-.shop-product__body > :not(.tkr-reveal) {
+/* The top of the body rises in on load; the spec further down carries
+   `.tkr-reveal` and rises on scroll instead. The buy bar is excluded: on a
+   phone it is `position: fixed`, and it springs up on its own. */
+.shop-product__body > :not(.tkr-reveal):not(.shop-buybar) {
   animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
 }
 .shop-product__body > :nth-child(2) { animation-delay: calc(1 * var(--stagger)); }
@@ -3220,46 +3170,96 @@
 .shop-product__body > :nth-child(5) { animation-delay: calc(4 * var(--stagger)); }
 .shop-product__body > :nth-child(6) { animation-delay: calc(5 * var(--stagger)); }
 .shop-product__body > :nth-child(n + 7) { animation-delay: calc(6 * var(--stagger)); }
+
 .shop-product__name {
   margin: 0;
   min-width: 0;
   font-family: var(--display);
-  font-size: clamp(1.9rem, 1.3rem + 2.6vw, 3.25rem);
-  font-weight: 800;
-  line-height: 0.96;
-  letter-spacing: var(--track-display);
-  text-transform: uppercase;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
-.shop-product__meta {
-  margin: 0;
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
+@media (min-width: 900px) {
+  .shop-product__name {
+    font-size: var(--t-h1);
+    line-height: 1.25;
+  }
 }
-.shop-product__meta a {
-  color: var(--gold-ink);
+.shop-product__meta {
+  margin: calc(var(--s-2) * -1) 0 0;
+  font-size: var(--t-sm);
+  color: var(--ink-faint);
+}
+
+.shop-product__pricerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-3);
 }
 .shop-product__price {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-3);
+  align-items: center;
+  gap: var(--s-1) 10px;
   margin: 0;
 }
 .shop-product__price .price {
-  font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
-  line-height: 1;
-  letter-spacing: -0.045em;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+@media (min-width: 900px) {
+  .shop-product__price .price {
+    font-size: 1.75rem;
+  }
 }
 .shop-product__mrp {
-  font-family: var(--data);
-  font-size: var(--t-lg);
+  font-size: 0.9375rem;
+  font-weight: 500;
   color: var(--ink-faint);
 }
-.shop-product__per {
+/* The app's "10% OFF": its green-on-pale-green fails AA, so the type is the
+   deep green and the wash stays. */
+.shop-product__off {
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  background: var(--gold-wash);
+  color: var(--deep);
+  font-size: var(--t-2xs);
+  font-weight: 700;
+}
+.shop-product__saving {
+  margin: 0;
   font-size: var(--t-sm);
-  color: var(--ink-faint);
+  color: var(--good-ink);
 }
+
+/* The deep-green rating pill — product and store both. */
+.shop-pill-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: var(--r-xl);
+  background: var(--deep-wash);
+  color: var(--deep);
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--t-micro) var(--ease);
+}
+a.shop-pill-rating:hover {
+  background: var(--gold-wash);
+}
+
 .shop-product__stock {
   display: inline-flex;
   align-items: center;
@@ -3269,7 +3269,7 @@
   padding: 0.3rem 0.8rem;
   border-radius: var(--r-pill);
   font-size: var(--t-sm);
-  font-weight: 650;
+  font-weight: 600;
 }
 .shop-product__stock[data-in='true'] {
   background: var(--good-wash);
@@ -3279,20 +3279,123 @@
   background: var(--crit-wash);
   color: var(--crit-ink);
 }
-.shop-product__buy {
+
+/* The description, folded to three lines with the app's green Read More. */
+.shop-product__desc {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+}
+.shop-product__desc p {
+  margin: 0;
+  max-width: var(--prose-max);
+  font-size: var(--t-md);
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.shop-product__desc p[data-open='false'] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.shop-product__more {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--t-md);
+  font-weight: 500;
+  color: var(--gold-ink);
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+.shop-product__more:hover {
+  text-decoration: underline;
+}
+
+.shop-product__qty {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--s-3);
-  padding: var(--s-3);
-  border-radius: var(--r-pill);
-  background: var(--shop-sheen-top), var(--shop-panel);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--lift-2);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
 }
-.shop-product__buy .mnd-btn {
-  flex: 1 1 12rem;
+.shop-product__qty-label {
+  font-size: var(--t-md);
+  font-weight: 600;
 }
+
+/* ── the buy bar ──────────────────────────────────────────────────────── */
+
+@keyframes shop-buybar-in {
+  from { opacity: 0; translate: 0 90px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.shop-buybar {
+  display: flex;
+  gap: var(--s-3);
+}
+@media (max-width: 719.98px) {
+  .shop-buybar {
+    position: fixed;
+    z-index: 64;
+    inset-inline: 0;
+    bottom: calc(var(--shop-tabbar-h) + env(safe-area-inset-bottom));
+    padding: var(--s-3) var(--gutter);
+    background: var(--raised);
+    border-top: 1px solid var(--hairline);
+    box-shadow: var(--lift-up);
+    animation: shop-buybar-in var(--t-slow) var(--spring-soft) 120ms backwards;
+  }
+}
+.shop-buybar__add,
+.shop-buybar__buy {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-lg);
+  font-family: var(--body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--t-micro) var(--ease), box-shadow var(--t-move) var(--ease),
+    filter var(--t-micro) var(--ease);
+}
+.shop-buybar__add {
+  background: var(--raised);
+  border: 1.5px solid var(--gold);
+  color: var(--gold-ink);
+}
+.shop-buybar__add:hover {
+  background: var(--gold-wash);
+}
+.shop-buybar__buy {
+  background: var(--gold);
+  border: 0;
+  color: var(--on-accent);
+  box-shadow: var(--halo);
+}
+.shop-buybar__buy:hover {
+  box-shadow: var(--halo-lg);
+}
+.shop-buybar__add:active,
+.shop-buybar__buy:active {
+  filter: brightness(0.93);
+}
+.shop-buybar__qty {
+  font-weight: 600;
+}
+
 .shop-product__inbasket {
   margin: 0;
   font-size: var(--t-sm);
@@ -3301,103 +3404,71 @@
 .shop-product__inbasket a {
   color: var(--gold-ink);
 }
-.shop-product__desc {
+
+/* ── the "Shop" card ──────────────────────────────────────────────────── */
+
+.shop-product__section {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--glass-edge);
-}
-.shop-product__desc p {
-  margin: 0;
-  font-size: var(--t-sm);
-  line-height: 1.65;
-  color: var(--ink-soft);
-  max-width: var(--prose-max);
-}
-
-/* ── the product gallery ─────────────────────────────────────────────────── */
-
-.shop-product__gallery {
-  display: grid;
   gap: var(--s-3);
-  align-content: start;
+}
+.shop-product__section-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.shop-sellercard {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--deep-wash) 50%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--gold) 14%, var(--hairline));
+  color: var(--ink);
+  text-decoration: none;
+  transition: box-shadow var(--t-move) var(--ease);
+}
+.shop-sellercard:hover {
+  box-shadow: var(--lift-2);
+}
+.shop-sellercard__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--gold) 15%, transparent);
+  color: var(--gold-ink);
+}
+.shop-sellercard__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
 }
-@media (min-width: 900px) {
-  .shop-product__gallery {
-    position: sticky;
-    top: calc(var(--shop-head-h) + var(--s-4));
-  }
-  /* The stage inside a sticky wrapper must not also be sticky, or the strip
-     scrolls out from under it. */
-  .shop-product__gallery .shop-product__media {
-    position: relative;
-    top: auto;
-  }
-}
-.shop-gallery__strip {
-  display: flex;
-  gap: var(--s-2);
-  padding-block: var(--s-1);
-}
-.shop-gallery__thumb {
-  flex: 0 0 auto;
-  /* Explicit box, so the strip holds its height before any image loads. */
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  border-radius: var(--r-lg);
+.shop-sellercard__name {
   overflow: hidden;
-  border: 1px solid var(--glass-edge);
-  background: color-mix(in oklab, var(--aisle) 8%, var(--void));
-  cursor: pointer;
-  animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
-  transition: transform var(--t-micro) var(--spring), border-color var(--t-micro) var(--ease),
-    box-shadow var(--t-move) var(--ease);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
-.shop-gallery__thumb:nth-child(2) { animation-delay: calc(1 * var(--stagger)); }
-.shop-gallery__thumb:nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
-.shop-gallery__thumb:nth-child(n + 4) { animation-delay: calc(3 * var(--stagger)); }
-.shop-gallery__thumb:hover {
-  transform: translateY(-3px);
-  border-color: var(--shop-gold-edge);
-}
-.shop-gallery__thumb:active {
-  filter: brightness(0.9);
-}
-.shop-gallery__thumb[data-active='true'] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), var(--halo-sm);
-}
-.shop-gallery__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.shop-gallery__note {
-  margin: 0;
-  font-family: var(--body);
+.shop-sellercard__sub {
   font-size: var(--t-xs);
   color: var(--ink-faint);
-}
-
-.shop-product__saving {
-  margin: 0;
-  font-family: var(--body);
-  font-size: var(--t-sm);
-  color: var(--good-ink);
 }
 
 .shop-product__spec {
   display: grid;
   gap: var(--s-2);
-  margin: var(--s-2) 0 0;
+  margin: 0;
   padding: var(--s-4);
-  border-radius: var(--r-xl);
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-lg);
+  background: var(--surface);
 }
 .shop-product__spec > div {
   display: grid;
@@ -3407,25 +3478,41 @@
   padding-block: var(--s-1);
 }
 .shop-product__spec > div + div {
-  border-top: 1px solid var(--glass-edge);
+  border-top: 1px solid var(--hairline);
   padding-top: var(--s-2);
 }
 .shop-product__spec dt {
-  font-family: var(--body);
   font-size: var(--t-xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .shop-product__spec dd {
   margin: 0;
-  font-family: var(--body);
   font-size: var(--t-sm);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .shop-product__spec dd a {
   color: var(--gold-ink);
+}
+
+/* ── similar products — two across, as in the app ─────────────────────── */
+
+.shop-similar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.shop-similar__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+@media (min-width: 720px) {
+  .shop-similar__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-4);
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -3503,7 +3590,7 @@
 .shop-line__name {
   font-family: var(--display);
   font-size: var(--t-md);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: var(--track-tight);
   color: inherit;
   text-decoration: none;
@@ -3574,9 +3661,8 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .shop-summary__items {
@@ -3638,7 +3724,7 @@
 .shop-summary__total dt {
   font-family: var(--display);
   font-size: var(--t-lg);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-tight);
   text-transform: uppercase;
   color: var(--ink) !important;
@@ -3728,9 +3814,8 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .shop-panel__step {
   position: relative;
@@ -3800,7 +3885,7 @@
 .shop-choice__label {
   font-family: var(--display);
   font-size: var(--t-md);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: var(--track-tight);
 }
 .shop-choice__lines,
@@ -3981,7 +4066,7 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: var(--track-tight);
   overflow-wrap: anywhere;
@@ -4101,9 +4186,8 @@
     shop-glow-breathe 4s var(--ease) var(--t-enter) infinite;
 }
 .shop .mnd-ribbon__headline {
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: var(--track-display);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
   color: var(--gold-ink);
 }
 .shop .mnd-ribbon__eta-value {
@@ -4235,7 +4319,7 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-md);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-tight);
 }
 .shop-rider__pos {
@@ -4387,7 +4471,7 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-tight);
   overflow-wrap: anywhere;
 }
@@ -4479,10 +4563,9 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h1);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.9;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
   color: var(--gold-ink);
 }
 .shop-foot__line {
@@ -4504,7 +4587,6 @@
   font-size: var(--t-2xs);
   font-weight: 700;
   letter-spacing: var(--track-label);
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .shop-foot__nav a {
@@ -4552,8 +4634,8 @@
 
 .shop-card__fav {
   position: absolute;
-  top: calc(var(--s-2) + var(--s-2));
-  right: calc(var(--s-2) + var(--s-2));
+  top: var(--s-2);
+  right: var(--s-2);
   z-index: 3;
 }
 
@@ -4565,9 +4647,9 @@
   height: 38px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid var(--glass-edge);
-  background: color-mix(in oklab, var(--ground) 70%, transparent);
-  color: var(--ink-soft);
+  border: 1px solid transparent;
+  background: color-mix(in oklab, var(--raised) 82%, transparent);
+  color: var(--ink);
   cursor: pointer;
   transition: color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease),
     border-color var(--t-micro) var(--ease), box-shadow var(--t-move) var(--ease);
@@ -4612,17 +4694,22 @@
   cursor: progress;
   opacity: 0.75;
 }
+/* The product page's round favourite button: white, a hairline rim and a
+   soft shadow, as the app draws it. */
 .shop-heart--lg {
   flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
+  background: var(--raised);
+  border-color: var(--hairline);
+  box-shadow: var(--lift-2);
 }
 
 .shop-card__rating {
   margin: 0;
-  font-family: var(--data);
   font-size: var(--t-xs);
-  color: var(--gold-ink);
+  font-weight: 500;
+  color: var(--deep);
 }
 .shop-card__rating-count {
   color: var(--ink-faint);
@@ -4751,9 +4838,8 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-h2);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .shop-reviews__summary {
   display: flex;
@@ -4800,9 +4886,8 @@
   margin: 0;
   font-family: var(--display);
   font-size: var(--t-lg);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .shop-reviews__label {
   font-size: var(--t-sm);
@@ -4909,9 +4994,8 @@
   margin: 0 0 var(--s-3);
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  text-transform: uppercase;
 }
 .shop-wish__list {
   display: flex;
@@ -5092,7 +5176,7 @@
 }
 .shop-reorder__title {
   margin: 0;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
 }
 .shop-reorder__detail {
@@ -5145,7 +5229,7 @@
 }
 .shop-cancel__title {
   margin: 0;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
 }
 .shop-cancel__body {

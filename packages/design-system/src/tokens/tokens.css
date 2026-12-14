@@ -1,13 +1,11 @@
 /* ════════════════════════════════════════════════════════════════════════
-   TOKENS — "Forest Gold"
+   TOKENS — "Market Green"
    ════════════════════════════════════════════════════════════════════════
 
-   Deep forest green ground, cream ink, and ONE loud accent: a sunflower
-   yellow that is spent on calls to action, focus and the thing that matters
-   most on a screen. Cards are dark green glass with a pale rim, everything
-   that can be a pill is a pill, headings are heavy, and soft gold light
-   (`--halo-*`, `--orbit`) is allowed to glow behind the things worth
-   looking at.
+   The client's mobile app, carried to the web: a white page, pale grey
+   tiles with soft 15–20px corners, near-black ink, and ONE green
+   (`#55cc70`) spent on the things you press. A deep forest green sits on
+   pale mint for the quiet badges — ratings, "10% off". Poppins throughout.
 
    ── WHY THE WHOLE FILE IS THE DESIGN ────────────────────────────────────
    Every raw colour in this application lives in THIS FILE and nowhere
@@ -16,16 +14,26 @@
    contract — renaming one silently blanks whatever read it. Values change
    here; names do not. `pnpm -w lint` runs the token audit that enforces it.
 
-   ── WHAT CHANGED FROM "PAPER" ───────────────────────────────────────────
-     · dark is now the DEFAULT, for every visitor who has not chosen. Light
-       is an explicit choice (`data-theme='light'`), restated below in the
-       same palette: mint-cream ground, forest ink, the same yellow.
-     · the accent moved from leaf green to yellow. Green is still the
-       brand's ground and `--mint` is still green — it is just no longer
-       the colour of a button.
-     · radii doubled, motion got livelier (a real spring, longer enters),
-       and blur glows came back as NEW tokens (`--halo-*`) so the existing
-       ring tokens keep their shape.
+   ── WHAT CHANGED FROM "FOREST GOLD" ─────────────────────────────────────
+     · LIGHT is the default again, for every visitor who has not chosen —
+       the app this mirrors is a white app. Dark is the explicit choice
+       (`data-theme='dark'`), restated below as a night version of the same
+       greens.
+     · `--gold` keeps its NAME and loses its yellow. Every surface in the
+       product spends "gold" as THE accent fill (solid buttons, the active
+       tab, the step chips), so the name now means "the accent family" and
+       holds the brand green. Renaming it would blank three panels.
+     · `--mint` is the deeper second green from the app's button gradient,
+       so identity marks and chart series still have two greens to tell
+       apart.
+
+   ── CONTRAST, MEASURED ──────────────────────────────────────────────────
+   White on `#55cc70` is 2.0:1 — it fails WCAG AA at every size, including
+   bold/large. So text ON the green fill is `--on-accent`, the app's own
+   deep green `#0d3b29` (6.1:1), never white. Green AS text on white is
+   `--gold-ink` / `--accent-ink` (`#1c7f37`, 5.1:1), never the fill green.
+   The app's `#9e9e9e` / `#7a7a7a` greys fail AA for small type on white,
+   so `--ink-faint` is `#6b6b6b` (5.3:1 on white, 5.0:1 on a tile).
 
    ── WHAT DID NOT CHANGE ─────────────────────────────────────────────────
    The nine aisle hues stay nine distinct hues, because they are data: a
@@ -33,91 +41,101 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* ── GROUND — forest at night ──────────────────────────────────────── */
-  --void: #06130c; /* behind everything */
-  --ground: #0b1d13; /* the page */
-  --surface: #11291b; /* a card */
-  --raised: #163322; /* a popover, a menu — opaque, it covers things */
-  --lifted: #1c3d29; /* hover, pressed, the row under the cursor */
+  /* ── GROUND — a white page with pale grey tiles ────────────────────── */
+  --void: #f1f3f1; /* behind everything */
+  --ground: #ffffff; /* the page */
+  --surface: #f8f8f8; /* a card, a tile — the app's product card grey */
+  --raised: #ffffff; /* a popover, a menu — opaque, it covers things */
+  --lifted: #eff1ef; /* hover, pressed, the row under the cursor */
 
   /* ── INK ──────────────────────────────────────────────────────────── */
-  --ink: #f4f0e1; /* cream, never pure white */
-  --ink-soft: #c9d4c2;
-  --ink-faint: #97aa95; /* labels, captions — 5:1 on surface */
-  --hairline: #234531;
-  --hairline-bright: #33603f;
+  --ink: #1a1a1a;
+  --ink-soft: #4a4a4a;
+  --ink-faint: #6b6b6b; /* labels, captions — 5.3:1 on white */
+  --hairline: #ececec;
+  --hairline-bright: #d3d3d3;
 
   /* ── BRAND GREEN ──────────────────────────────────────────────────── */
-  --mint: #7fcb6b;
-  --mint-ink: #acdf98;
-  --mint-dim: #2d5a35;
-  --mint-wash: #163a23;
+  --mint: #2fa64c;
+  --mint-ink: #1c7f37;
+  --mint-dim: #a8e3b5;
+  --mint-wash: #ebf7ed;
 
-  --coral: #e8946a;
-  --coral-ink: #f3bc9e;
-  --coral-wash: #33200f;
+  /* The deep forest green of the app's rating pills, and the pale mint
+     they sit on. Text, not fill. */
+  --deep: #0d3b29;
+  --deep-wash: #f2f8f5;
 
-  --violet: #c9a06e;
-  --violet-ink: #e2c39c;
-  --violet-wash: #2c2212;
+  --coral: #e0703d;
+  --coral-ink: #a4481f;
+  --coral-wash: #fdeee6;
 
-  /* ── THE ACCENT — sunflower yellow ─────────────────────────────────── */
-  --gold: #f6d54a;
-  --gold-ink: #fbe68f;
-  --gold-wash: #2b3214;
+  --violet: #8a5a2b;
+  --violet-ink: #6b4520;
+  --violet-wash: #f4ece1;
+
+  /* ── THE ACCENT — the app's green (named `gold` for history) ──────── */
+  --gold: #55cc70;
+  --gold-ink: #1c7f37;
+  --gold-wash: #ebf7ed;
 
   --accent: var(--gold);
   --accent-ink: var(--gold-ink);
   --accent-wash: var(--gold-wash);
-  --on-accent: #0c2015; /* forest ink on a yellow pill */
+  --on-accent: #0d3b29; /* deep green on the green fill — 6.1:1 */
 
   /* ── SEMANTIC — separate from the brand on purpose ─────────────────── */
-  --good: #7fcb6b;
-  --good-ink: #acdf98;
-  --good-wash: #163a23;
-  --warn: #f1ad4b;
-  --warn-ink: #f8cf8f;
-  --warn-wash: #33250c;
-  --crit: #f07b6b;
-  --crit-ink: #f7aa9f;
-  --crit-wash: #36150f;
-  --info: #6cbccb;
-  --info-ink: #a3d9e3;
-  --info-wash: #0f2b30;
+  --good: #2fa64c;
+  --good-ink: #1c7f37;
+  --good-wash: #ebf7ed;
+  --warn: #d48806;
+  --warn-ink: #8a5a12;
+  --warn-wash: #fff6e5;
+  /* The app's badge red is #ff4d4f; white numerals on it are 3.3:1, so the
+     fill is taken one step deeper to carry its count at 4.6:1. */
+  --crit: #d9363e;
+  --crit-ink: #b4232a;
+  --crit-wash: #fdecec;
+  --on-crit: #ffffff;
+  --info: #2f7c8a;
+  --info-ink: #215a64;
+  --info-wash: #e3f1f3;
 
   /* ── THE AISLES — data, not decoration ─────────────────────────────── */
-  --aisle-fruits: #ec8f54;
-  --aisle-vegetables: #7fcb6b;
-  --aisle-dairy: #f6d54a;
-  --aisle-bakery: #dd9a6d;
-  --aisle-beverages: #6cbccb;
-  --aisle-snacks: #e08b82;
-  --aisle-staples: #c99a63;
-  --aisle-frozen: #8bbcd0;
-  --aisle-electronics: #a9c27f;
+  --aisle-fruits: #c2561f;
+  --aisle-vegetables: #2f8a45;
+  --aisle-dairy: #b98e1a;
+  --aisle-bakery: #b8743f;
+  --aisle-beverages: #2f7c8a;
+  --aisle-snacks: #b05b53;
+  --aisle-staples: #8a5a2b;
+  --aisle-frozen: #4f8396;
+  --aisle-electronics: #5e7a32;
 
-  --aisle-fruits-ink: #f5b48a;
-  --aisle-vegetables-ink: #acdf98;
-  --aisle-dairy-ink: #fbe68f;
-  --aisle-bakery-ink: #f0bf9c;
-  --aisle-beverages-ink: #a3d9e3;
-  --aisle-snacks-ink: #efb2ab;
-  --aisle-staples-ink: #e2c39c;
-  --aisle-frozen-ink: #b8dbe8;
-  --aisle-electronics-ink: #cbdcaa;
+  --aisle-fruits-ink: #9c4318;
+  --aisle-vegetables-ink: #1d5f2e;
+  --aisle-dairy-ink: #6b5700;
+  --aisle-bakery-ink: #8a5229;
+  --aisle-beverages-ink: #215a64;
+  --aisle-snacks-ink: #8a443e;
+  --aisle-staples-ink: #6b4520;
+  --aisle-frozen-ink: #3a6575;
+  --aisle-electronics-ink: #43581f;
 
   --aisle: var(--mint);
   --aisle-ink: var(--mint-ink);
 
-  /* ── SHAPE — soft and generous; pills wherever a pill fits ─────────── */
+  /* ── SHAPE — the app's corners: 8 on a small button, 15 on a tile, 20
+     on a card, 36 on the curve under the home header ─────────────────── */
   --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 18px;
-  --r-xl: 22px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
   --r-2xl: 28px;
+  --r-hero: 36px;
   --r-pill: 999px;
 
   /* ── 3D — still neutral. The Add-button click bug (a transform pushing
@@ -130,42 +148,45 @@
   --z-4: 0px;
   --tilt: 0deg;
 
-  /* ── DEPTH ─────────────────────────────────────────────────────────── */
-  --lift-1: 0 1px 2px rgb(1 8 4 / 0.45);
-  --lift-2: 0 2px 6px rgb(1 8 4 / 0.45), 0 1px 2px rgb(1 8 4 / 0.3);
-  --lift-3: 0 10px 24px -6px rgb(1 8 4 / 0.55), 0 2px 6px rgb(1 8 4 / 0.35);
-  --lift-4: 0 24px 48px -12px rgb(1 8 4 / 0.65), 0 4px 12px rgb(1 8 4 / 0.4);
+  /* ── DEPTH — the app's soft, short shadows ─────────────────────────── */
+  --lift-1: 0 1px 2px rgb(0 0 0 / 0.05);
+  --lift-2: 0 2px 6px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04);
+  --lift-3: 0 8px 20px -6px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.05);
+  --lift-4: 0 20px 40px -12px rgb(0 0 0 / 0.18), 0 4px 12px rgb(0 0 0 / 0.06);
+  /* Cast UPWARD, for things pinned to the bottom edge — the tab bar, a
+     sticky buy bar. A whole shadow. */
+  --lift-up: 0 -5px 15px rgb(0 0 0 / 0.05);
 
   /* Rings. These keep the ring SHAPE (one 4-length shadow) because existing
      callers compose and filter them; blur glows are the `--halo-*` below. */
-  --glow-sm: 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
-  --glow: 0 0 0 2px color-mix(in oklab, var(--accent) 40%, transparent);
-  --glow-lg: 0 0 0 4px color-mix(in oklab, var(--accent) 24%, transparent);
+  --glow-sm: 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent);
+  --glow: 0 0 0 2px color-mix(in oklab, var(--accent) 50%, transparent);
+  --glow-lg: 0 0 0 4px color-mix(in oklab, var(--accent) 30%, transparent);
 
-  /* NEW: soft light. Whole shadows, for `box-shadow` only. */
-  --halo-sm: 0 0 18px -4px color-mix(in oklab, var(--accent) 45%, transparent);
-  --halo: 0 0 32px -6px color-mix(in oklab, var(--accent) 50%, transparent);
-  --halo-lg: 0 0 64px -8px color-mix(in oklab, var(--accent) 45%, transparent);
-  --halo-mint: 0 0 40px -8px color-mix(in oklab, var(--mint) 55%, transparent);
+  /* Soft light. Whole shadows, for `box-shadow` only — the green glow the
+     app puts under its header and its filled buttons. */
+  --halo-sm: 0 4px 10px -2px color-mix(in oklab, var(--accent) 40%, transparent);
+  --halo: 0 8px 20px -6px color-mix(in oklab, var(--accent) 45%, transparent);
+  --halo-lg: 0 14px 36px -10px color-mix(in oklab, var(--accent) 45%, transparent);
+  --halo-mint: 0 0 40px -8px color-mix(in oklab, var(--mint) 35%, transparent);
 
   --rim: inset 0 0 0 1px var(--hairline);
   --rim-accent: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
 
-  /* NEW: glass. Paints and a length; spend them as
-     `background: var(--glass); border: 1px solid var(--glass-edge);
+  /* Glass. On a white page it is simply the tile grey, slightly see-through.
+     Spend as `background: var(--glass); border: 1px solid var(--glass-edge);
      backdrop-filter: blur(var(--blur))`. */
-  --glass: color-mix(in oklab, var(--ink) 6%, transparent);
-  --glass-strong: color-mix(in oklab, var(--ink) 10%, transparent);
-  --glass-edge: color-mix(in oklab, var(--ink) 14%, transparent);
+  --glass: color-mix(in oklab, var(--surface) 90%, transparent);
+  --glass-strong: color-mix(in oklab, var(--lifted) 94%, transparent);
+  --glass-edge: color-mix(in oklab, var(--ink) 8%, transparent);
   --blur: 14px;
-  /* The light sweep across a yellow pill on hover. */
+  /* The light sweep across a green pill on hover. */
   --sheen: rgb(255 255 255 / 0.5);
 
-  /* NEW: the gold orbit line behind hero art, and the page's ambient light. */
-  --orbit: color-mix(in oklab, var(--gold) 60%, transparent);
-  --ground-art:
-    radial-gradient(1100px 680px at 88% -8%, color-mix(in oklab, var(--mint) 20%, transparent), transparent 62%),
-    radial-gradient(900px 620px at -12% 108%, color-mix(in oklab, var(--gold) 9%, transparent), transparent 60%);
+  /* The orbit line behind hero art, and the page's ambient light — which
+     on the app's flat white page is none at all. */
+  --orbit: color-mix(in oklab, var(--gold) 45%, transparent);
+  --ground-art: none;
 
   /* ── SPACE ─────────────────────────────────────────────────────────── */
   --s-1: 4px;
@@ -179,31 +200,32 @@
   --s-9: 96px;
   --s-10: 128px;
 
-  /* ── TYPE ──────────────────────────────────────────────────────────── */
-  --display: var(--font-display), 'Cabinet Grotesk', system-ui, -apple-system, sans-serif;
-  --body: var(--font-body), 'General Sans', system-ui, -apple-system, sans-serif;
+  /* ── TYPE — Poppins, as the app ships it (400/500/600/700) ──────────── */
+  --display: var(--font-sans), 'Poppins', system-ui, -apple-system, sans-serif;
+  --body: var(--font-sans), 'Poppins', system-ui, -apple-system, sans-serif;
   --data: var(--font-data), 'Space Mono', ui-monospace, 'Cascadia Mono', monospace;
-  /* Marketing display only — see the note in app/layout.tsx. */
-  --serif: var(--font-serif), 'Lora', Georgia, 'Times New Roman', serif;
+  /* Retired: the app has no serif, and nothing reads this any more. Kept as
+     a name (names are the contract) and pointed at the display face. */
+  --serif: var(--display);
 
-  /* NEW: the poster size — uppercase, 800, for one headline per hero. */
-  --t-mega: clamp(2.75rem, 1.2rem + 6.4vw, 6.75rem);
-  --t-hero: clamp(2.5rem, 1.6rem + 3.8vw, 4.25rem);
-  --t-h1: clamp(1.85rem, 1.4rem + 2vw, 2.75rem);
-  --t-h2: clamp(1.4rem, 1.2rem + 1vw, 1.875rem);
-  --t-h3: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+  /* The poster size, for one headline per hero. */
+  --t-mega: clamp(2.4rem, 1.3rem + 4.8vw, 5rem);
+  --t-hero: clamp(2.1rem, 1.5rem + 2.8vw, 3.5rem);
+  --t-h1: clamp(1.6rem, 1.3rem + 1.4vw, 2.4rem);
+  --t-h2: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
+  --t-h3: clamp(1rem, 0.96rem + 0.3vw, 1.1875rem);
   --t-lg: 1rem;
   --t-md: 0.875rem;
   --t-sm: 0.8125rem;
   --t-xs: 0.75rem;
   --t-2xs: 0.6875rem;
 
-  --lh-tight: 1.02;
-  --lh-snug: 1.25;
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
   --lh-body: 1.55;
-  --track-tight: -0.022em;
-  --track-display: -0.035em;
-  --track-label: 0.08em;
+  --track-tight: -0.01em;
+  --track-display: -0.02em;
+  --track-label: 0.06em;
 
   /* ── MOTION — lively, with a real spring ────────────────────────────── */
   --t-instant: 90ms;
@@ -227,97 +249,100 @@
   --dock-h: 72px;
 }
 
-/* ══ EXPLICIT LIGHT ═════════════════════════════════════════════════════
-   The same theme in daylight: mint-cream ground, forest ink, the same
-   yellow. Only values that must differ are restated. Yellow is unreadable
-   as TEXT on a light ground, so `--accent-ink` and `--gold-ink` go forest
-   here while `--accent` stays the yellow fill.
+/* ══ EXPLICIT DARK ══════════════════════════════════════════════════════
+   The same greens at night: a near-black green ground, tiles one step
+   up, cream-white ink. The fill green does not change — dark text on it
+   still reads — but green AS text lightens, and the quiet deep-green
+   badges invert to pale green on a dark wash. Only values that must
+   differ are restated.
    ══════════════════════════════════════════════════════════════════════ */
-:root[data-theme='light'] {
-  color-scheme: light;
+:root[data-theme='dark'] {
+  color-scheme: dark;
 
-  --void: #dcebd8;
-  --ground: #eef6ea;
-  --surface: #fbfdf7;
-  --raised: #ffffff;
-  --lifted: #e6f1e1;
+  --void: #070c09;
+  --ground: #0d1410;
+  --surface: #151e18;
+  --raised: #1b261f;
+  --lifted: #223027;
 
-  --ink: #0e2417;
-  --ink-soft: #2d4536;
-  --ink-faint: #56705e;
-  --hairline: #d3e3cd;
-  --hairline-bright: #b4ceac;
+  --ink: #eef4ef;
+  --ink-soft: #c4d0c7;
+  --ink-faint: #93a597;
+  --hairline: #243128;
+  --hairline-bright: #34463a;
 
-  --mint: #2f8a45;
-  --mint-ink: #1d5f2e;
-  --mint-dim: #a6d7a9;
-  --mint-wash: #e2f2e0;
+  --mint: #45bf63;
+  --mint-ink: #86dd9b;
+  --mint-dim: #2a5c36;
+  --mint-wash: #14301d;
 
-  --coral: #c0683a;
-  --coral-ink: #8f4724;
-  --coral-wash: #fbece2;
+  --deep: #b9ecc5;
+  --deep-wash: #173523;
 
-  --violet: #8a5a2b;
-  --violet-ink: #6b4520;
-  --violet-wash: #f4ece1;
+  --coral: #ec8f60;
+  --coral-ink: #f5b996;
+  --coral-wash: #33200f;
 
-  --gold: #f2cc2e;
-  --gold-ink: #6b5700;
-  --gold-wash: #fdf5cc;
+  --violet: #c9a06e;
+  --violet-ink: #e2c39c;
+  --violet-wash: #2c2212;
 
-  --accent-ink: #1d5f2e;
-  --on-accent: #0e2417;
+  --gold: #55cc70;
+  --gold-ink: #86dd9b;
+  --gold-wash: #153520;
 
-  --good: #2f8a45;
-  --good-ink: #1d5f2e;
-  --good-wash: #e2f2e0;
-  --warn: #b7791f;
-  --warn-ink: #8a5a12;
-  --warn-wash: #fbf0dc;
-  --crit: #b8382b;
-  --crit-ink: #8c2a20;
-  --crit-wash: #f9e7e4;
-  --info: #2f7c8a;
-  --info-ink: #215a64;
-  --info-wash: #e3f1f3;
+  --good: #55cc70;
+  --good-ink: #86dd9b;
+  --good-wash: #14301d;
+  --warn: #f1ad4b;
+  --warn-ink: #f8cf8f;
+  --warn-wash: #33250c;
+  --crit: #ff6b6b;
+  --crit-ink: #ffa3a3;
+  --crit-wash: #3a1616;
+  --on-crit: #2a0a0a;
+  --info: #6cbccb;
+  --info-ink: #a3d9e3;
+  --info-wash: #0f2b30;
 
-  --aisle-fruits: #c2561f;
-  --aisle-vegetables: #2f8a45;
-  --aisle-dairy: #b98e1a;
-  --aisle-bakery: #b8743f;
-  --aisle-beverages: #2f7c8a;
-  --aisle-snacks: #b05b53;
-  --aisle-staples: #8a5a2b;
-  --aisle-frozen: #4f8396;
-  --aisle-electronics: #5e7a32;
+  --aisle-fruits: #ec8f54;
+  --aisle-vegetables: #7fcb6b;
+  --aisle-dairy: #f6d54a;
+  --aisle-bakery: #dd9a6d;
+  --aisle-beverages: #6cbccb;
+  --aisle-snacks: #e08b82;
+  --aisle-staples: #c99a63;
+  --aisle-frozen: #8bbcd0;
+  --aisle-electronics: #a9c27f;
 
-  --aisle-fruits-ink: #9c4318;
-  --aisle-vegetables-ink: #1d5f2e;
-  --aisle-dairy-ink: #6b5700;
-  --aisle-bakery-ink: #8a5229;
-  --aisle-beverages-ink: #215a64;
-  --aisle-snacks-ink: #8a443e;
-  --aisle-staples-ink: #6b4520;
-  --aisle-frozen-ink: #3a6575;
-  --aisle-electronics-ink: #43581f;
+  --aisle-fruits-ink: #f5b48a;
+  --aisle-vegetables-ink: #acdf98;
+  --aisle-dairy-ink: #fbe68f;
+  --aisle-bakery-ink: #f0bf9c;
+  --aisle-beverages-ink: #a3d9e3;
+  --aisle-snacks-ink: #efb2ab;
+  --aisle-staples-ink: #e2c39c;
+  --aisle-frozen-ink: #b8dbe8;
+  --aisle-electronics-ink: #cbdcaa;
 
-  --lift-1: 0 1px 2px rgb(14 36 23 / 0.06);
-  --lift-2: 0 2px 6px rgb(14 36 23 / 0.08), 0 1px 2px rgb(14 36 23 / 0.05);
-  --lift-3: 0 10px 24px -6px rgb(14 36 23 / 0.14), 0 2px 6px rgb(14 36 23 / 0.06);
-  --lift-4: 0 24px 48px -12px rgb(14 36 23 / 0.2), 0 4px 12px rgb(14 36 23 / 0.08);
+  --lift-1: 0 1px 2px rgb(1 8 4 / 0.45);
+  --lift-2: 0 2px 6px rgb(1 8 4 / 0.45), 0 1px 2px rgb(1 8 4 / 0.3);
+  --lift-3: 0 10px 24px -6px rgb(1 8 4 / 0.55), 0 2px 6px rgb(1 8 4 / 0.35);
+  --lift-4: 0 24px 48px -12px rgb(1 8 4 / 0.65), 0 4px 12px rgb(1 8 4 / 0.4);
+  --lift-up: 0 -6px 18px rgb(1 8 4 / 0.5);
 
-  --halo-sm: 0 0 18px -4px color-mix(in oklab, var(--accent) 55%, transparent);
-  --halo: 0 0 32px -6px color-mix(in oklab, var(--accent) 60%, transparent);
-  --halo-lg: 0 0 64px -8px color-mix(in oklab, var(--accent) 55%, transparent);
-  --halo-mint: 0 0 40px -8px color-mix(in oklab, var(--mint) 40%, transparent);
+  --halo-sm: 0 0 18px -4px color-mix(in oklab, var(--accent) 40%, transparent);
+  --halo: 0 0 32px -6px color-mix(in oklab, var(--accent) 45%, transparent);
+  --halo-lg: 0 0 64px -8px color-mix(in oklab, var(--accent) 40%, transparent);
+  --halo-mint: 0 0 40px -8px color-mix(in oklab, var(--mint) 50%, transparent);
 
-  --glass: color-mix(in oklab, var(--surface) 72%, transparent);
-  --glass-strong: color-mix(in oklab, var(--surface) 88%, transparent);
-  --glass-edge: color-mix(in oklab, var(--ink) 10%, transparent);
-  --orbit: color-mix(in oklab, var(--gold) 80%, transparent);
+  --glass: color-mix(in oklab, var(--ink) 6%, transparent);
+  --glass-strong: color-mix(in oklab, var(--ink) 10%, transparent);
+  --glass-edge: color-mix(in oklab, var(--ink) 14%, transparent);
+  --orbit: color-mix(in oklab, var(--gold) 55%, transparent);
   --ground-art:
-    radial-gradient(1100px 680px at 88% -8%, color-mix(in oklab, var(--mint) 16%, transparent), transparent 62%),
-    radial-gradient(900px 620px at -12% 108%, color-mix(in oklab, var(--gold) 16%, transparent), transparent 60%);
+    radial-gradient(1100px 680px at 88% -8%, color-mix(in oklab, var(--mint) 14%, transparent), transparent 62%),
+    radial-gradient(900px 620px at -12% 108%, color-mix(in oklab, var(--gold) 7%, transparent), transparent 60%);
 }
 
 /* ══ AISLES ════════════════════════════════════════════════════════════ */
@@ -360,8 +385,8 @@
 /* A custom property is an untyped string to the engine, and strings do not
    interpolate. Registering these makes the aisle crossfade a real animation
    instead of a hard cut. The initial values track the default palette. */
-@property --aisle { syntax: '<color>'; inherits: true; initial-value: #7fcb6b; }
-@property --accent { syntax: '<color>'; inherits: true; initial-value: #f6d54a; }
+@property --aisle { syntax: '<color>'; inherits: true; initial-value: #2fa64c; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #55cc70; }
 
 html { transition: --aisle var(--t-enter) var(--ease), --accent var(--t-enter) var(--ease); }
 
@@ -373,8 +398,8 @@ body {
   /* Explicit, from a token. A transparent body borrows whatever ground the
      host paints — which is how a page ends up with light text on light. */
   background-color: var(--ground);
-  /* The ambient forest light — two soft pools, pinned to the viewport so
-     long pages do not stretch them. */
+  /* The ambient light — `none` on the white page, two soft green pools at
+     night — pinned to the viewport so long pages do not stretch them. */
   background-image: var(--ground-art);
   background-attachment: fixed;
   color: var(--ink);
@@ -389,8 +414,8 @@ body {
 
 h1, h2, h3, h4 {
   font-family: var(--display);
-  /* Heavy, like the poster type this theme comes from. */
-  font-weight: 800;
+  /* Poppins Bold — the app's headings. There is no 800 face loaded. */
+  font-weight: 700;
   line-height: var(--lh-tight);
   letter-spacing: var(--track-tight);
   text-wrap: balance;
@@ -415,7 +440,9 @@ p { text-wrap: pretty; margin: 0; }
 :where(a) { color: var(--accent-ink); text-underline-offset: 3px; }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
+  /* `--focus`, not the fill green: #55cc70 is 2:1 against white, under the
+     3:1 a focus indicator needs. */
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--r-xs);
 }
@@ -576,8 +603,8 @@ img, svg, video { max-width: 100%; display: block; }
      ring; nothing would have failed.
 
      A token's SHAPE is part of its contract, not just its name. */
-  --focus: var(--accent);
-  --focus-halo: color-mix(in oklab, var(--accent) 18%, transparent);
+  --focus: var(--accent-ink);
+  --focus-halo: color-mix(in oklab, var(--accent) 28%, transparent);
 
   /* Aisle derivatives. `--aisle-on` is text ON a filled aisle chip, so it
      is the page ground, not the ink: a saturated fill needs its opposite. */

@@ -2085,9 +2085,25 @@ textarea.ven-input {
 }
 
 .ven-switch input {
+  flex: none;
   width: 18px;
   height: 18px;
   accent-color: var(--gold);
+}
+
+/* A switch with a hint under its label: stack them, and pin the box to
+   the first line rather than the middle of the paragraph. */
+.ven-switch:has(.ven-field__hint) {
+  align-items: flex-start;
+}
+
+.ven-switch:has(.ven-field__hint) input {
+  margin-top: 3px;
+}
+
+.ven-switch > span:has(.ven-field__hint) {
+  display: grid;
+  gap: 2px;
 }
 
 .ven-rupee {

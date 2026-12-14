@@ -3,7 +3,10 @@
 /**
  * PILLAR 3 — the dock.
  *
- * A basket you can see the contents of. The mass inside rises with what is in
+ * Two shapes. On a phone it is the client app's bottom tab bar, and the
+ * Cart tab carries the count. From a tablet up it is a floating basket,
+ * bottom-right:
+ * a basket you can see the contents of. The mass inside rises with what is in
  * it, so fullness is legible before the number is read; the rim flexes when it
  * catches something; the whole object is tinted by the aisle you are standing
  * in. Not a badge with a number.
@@ -15,82 +18,62 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatPaise } from '@mandi/design-system';
 import { useBasket } from './BasketProvider';
+import { ShopIcon, type ShopIconName } from './icons';
 
 /* ── the tab bar (phones only — the header carries this on wider screens) ──
-   Four destinations and a yellow indicator that slides between them. The
-   indicator's position is one custom property, `--tab-i`, so the slide is a
-   plain CSS transition across route changes: this dock lives in the shop
-   layout and is never remounted by a navigation. */
+   The client app's bottom bar: Home, Favorites, Cart, Profile, as bare line
+   icons on white, the active one green with a soft green glow spilling down
+   from the bar's top edge. The glow's position is one custom property,
+   `--tab-i`, so it slides as a plain CSS transition across route changes:
+   this dock lives in the shop layout and is never remounted by navigation.
+
+   There is no profile page; "Profile" lands on Orders, which is where the
+   account's history lives — addresses and help are matched too, so the tab
+   stays lit across the account screens. */
 interface DockTab {
   href: string;
   label: string;
+  icon: ShopIconName;
   match: (path: string) => boolean;
-  icon: ReactNode;
 }
 
 const DOCK_TABS: readonly DockTab[] = [
   {
     href: '/shop',
-    label: 'Shop',
-    match: (path) => path === '/shop' || path.startsWith('/aisle/') || path.startsWith('/product/'),
-    icon: (
-      <path
-        d="M3.5 9.5 12 3.5l8.5 6V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    ),
-  },
-  {
-    href: '/stores',
-    label: 'Stores',
-    match: (path) => path.startsWith('/stores'),
-    icon: (
-      <path
-        d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    ),
-  },
-  {
-    href: '/orders',
-    label: 'Orders',
-    match: (path) => path.startsWith('/orders'),
-    icon: (
-      <path
-        d="M6 3.5h12a1 1 0 0 1 1 1v16l-3-2-2.5 2-1.5-1.2-1.5 1.2L8 18.5l-3 2v-16a1 1 0 0 1 1-1ZM8.5 8.5h7M8.5 12h7M8.5 15.5h4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    ),
+    label: 'Home',
+    icon: 'home',
+    match: (path) =>
+      path === '/shop' ||
+      path.startsWith('/aisle/') ||
+      path.startsWith('/product/') ||
+      path.startsWith('/stores'),
   },
   {
     href: '/wishlist',
-    label: 'Saved',
+    label: 'Favorites',
+    icon: 'heart',
     match: (path) => path.startsWith('/wishlist'),
-    icon: (
-      <path
-        d="M12 20.5s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    ),
+  },
+  {
+    href: '/cart',
+    label: 'Cart',
+    icon: 'bag',
+    match: (path) => path.startsWith('/cart') || path.startsWith('/checkout'),
+  },
+  {
+    href: '/orders',
+    label: 'Profile',
+    icon: 'user',
+    match: (path) =>
+      path.startsWith('/orders') || path.startsWith('/addresses') || path.startsWith('/help'),
   },
 ];
+
+/** The tab bar is the dock below this width; the floating basket above it. */
+const PHONE_QUERY = '(max-width: 719.98px)';
 
 export function BasketDock() {
   const pathname = usePathname() ?? '';
@@ -112,10 +95,21 @@ export function BasketDock() {
     registerDock,
   } = useBasket();
 
+  /* The item that "flies" into the basket needs a target that is actually on
+     screen. On a phone the floating basket is hidden and the Cart tab is the
+     basket, so that is what gets registered; the choice follows the
+     viewport if it is resized across the breakpoint. */
   const dockRef = useRef<HTMLDivElement | null>(null);
+  const cartTabRef = useRef<HTMLAnchorElement | null>(null);
   useEffect(() => {
-    registerDock(dockRef.current);
+    const phone = window.matchMedia(PHONE_QUERY);
+    const pick = () => {
+      registerDock(phone.matches ? cartTabRef.current : dockRef.current);
+    };
+    pick();
+    phone.addEventListener('change', pick);
     return () => {
+      phone.removeEventListener('change', pick);
       registerDock(null);
     };
   }, [registerDock]);
@@ -154,6 +148,14 @@ export function BasketDock() {
           </div>
         ) : null}
 
+        {/* Outside the basket, so it shows on a phone too, where the
+            floating basket is replaced by the Cart tab. */}
+        {isLocalOnly && !empty ? (
+          <p className="shop-dock__warn" role="status">
+            Saved on this device only — the cart service is not answering.
+          </p>
+        ) : null}
+
         <div className="shop-dock-row">
           <nav
             className="shop-tabbar"
@@ -162,19 +164,32 @@ export function BasketDock() {
             style={{ ['--tab-i' as string]: String(Math.max(activeTab, 0)) }}
           >
             <span className="shop-tabbar__glow" aria-hidden="true" />
-            {DOCK_TABS.map((tab, index) => (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                className="shop-tabbar__tab"
-                aria-current={index === activeTab ? 'page' : undefined}
-              >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  {tab.icon}
-                </svg>
-                <span className="shop-tabbar__label">{tab.label}</span>
-              </Link>
-            ))}
+            {DOCK_TABS.map((tab, index) => {
+              const isCart = tab.href === '/cart';
+              const badge = isCart && hydrated && !empty ? count : 0;
+              return (
+                <Link
+                  key={tab.href}
+                  ref={isCart ? cartTabRef : undefined}
+                  href={tab.href}
+                  className="shop-tabbar__tab"
+                  aria-current={index === activeTab ? 'page' : undefined}
+                  aria-label={
+                    badge > 0 ? `${tab.label}, ${badge} ${badge === 1 ? 'item' : 'items'}` : undefined
+                  }
+                >
+                  <span className="shop-tabbar__icon">
+                    <ShopIcon name={tab.icon} size={24} />
+                    {badge > 0 ? (
+                      <span key={badge} className="shop-tabbar__badge" aria-hidden="true">
+                        {badge > 99 ? '99+' : badge}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="shop-tabbar__label">{tab.label}</span>
+                </Link>
+              );
+            })}
           </nav>
 
           <div
@@ -241,12 +256,6 @@ export function BasketDock() {
                 </span>
               </span>
             </Link>
-
-            {isLocalOnly && !empty ? (
-              <p className="shop-dock__warn" role="status">
-                Saved on this device only — the cart service is not answering.
-              </p>
-            ) : null}
           </div>
         </div>
       </div>

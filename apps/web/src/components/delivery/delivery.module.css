@@ -43,7 +43,7 @@
      · Reduced motion turns every one of these off at the foot of the file.
    ============================================================================= */
 
-/* ══ ROLE PALETTE — dark forest, the default ═══════════════════════════════ */
+/* ══ ROLE PALETTE — base values; the light block below adjusts five ═══════ */
 
 .shell,
 .gate {
@@ -113,11 +113,11 @@
   --stop-emit: 0 0 18px color-mix(in oklab, var(--stop) 45%, transparent);
 }
 
-/* Light, explicitly chosen. Dark is the default for every visitor, so there
-   is deliberately NO `prefers-color-scheme` block here — a light OS must not
-   swap glows for rings over a dark forest ground. Values only. */
-:global(:root[data-theme='light']) .shell,
-:global(:root[data-theme='light']) .gate {
+/* Light — the default for every visitor since "Market Green"; dark is the
+   explicit choice. Still deliberately NO `prefers-color-scheme` block: the
+   theme follows the stored choice, not the OS. Values only. */
+:global(:root:not([data-theme='dark'])) .shell,
+:global(:root:not([data-theme='dark'])) .gate {
   --act-line: color-mix(in oklab, var(--gold) 55%, var(--gold-ink));
   --stop-on: var(--raised);
   --badge-on: var(--raised);

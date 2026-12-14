@@ -170,9 +170,10 @@
   min-height: 100dvh;
 }
 
-/* Daylight: a yellow line on a mint-cream ground is invisible, so the gold
-   series darkens toward the ink. Derived, not re-specified. */
-:root[data-theme='light'] .adm {
+/* Daylight (the default since "Market Green"; dark is the explicit choice):
+   a pale line on a white ground is faint, so the accent series darkens
+   toward the ink. Derived, not re-specified. */
+:root:not([data-theme='dark']) .adm {
   --adm-series-2: color-mix(in oklab, var(--gold) 55%, var(--ink));
   --adm-pop: color-mix(in oklab, var(--raised) 97%, transparent);
   --adm-card-shadow: 0 14px 34px -20px color-mix(in oklab, var(--ink) 30%, transparent);
@@ -207,7 +208,7 @@
 
 /* One focus treatment, everywhere, and it is always visible. */
 .adm :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--adm-r-xs);
 }
