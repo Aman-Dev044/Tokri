@@ -307,6 +307,10 @@ OrderSchema.index({ status: 1, placedAt: -1 });
 OrderSchema.index({ placedAt: -1 });
 OrderSchema.index({ 'payment.providerOrderId': 1 }, { sparse: true });
 OrderSchema.index({ isDemo: 1 });
+OrderSchema.index(
+  { vendorId: 1, 'customerRating.at': -1 },
+  { partialFilterExpression: { customerRating: { $type: 'object' } } },
+);
 
 /** The OTP hash must never be serialised, even if a query selects it. */
 OrderSchema.set('toJSON', {

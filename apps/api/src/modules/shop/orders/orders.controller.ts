@@ -27,7 +27,7 @@ import {
   JwtUser,
 } from '../../../common/decorators/current-user.decorator';
 import { Paginated } from '../../../common/dto/paginated';
-import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { ListMyOrdersQueryDto } from './dto';
 import { ShopOrdersService, TrackView } from './orders.service';
 import { OrderDetail, OrderSummary } from './order-view';
 
@@ -59,7 +59,7 @@ export class ShopOrdersController {
   @ApiOperation({ summary: 'The caller\'s orders, newest first' })
   list(
     @CurrentUser() user: JwtUser,
-    @Query() query: PaginationQueryDto,
+    @Query() query: ListMyOrdersQueryDto,
   ): Promise<Paginated<OrderSummary>> {
     return this.orders.list(user.sub, query);
   }

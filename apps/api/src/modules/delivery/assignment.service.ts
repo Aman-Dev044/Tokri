@@ -16,6 +16,7 @@ import { Order, OrderDocument } from '../../database/schemas/order.schema';
 import {
   DeliveryPartner,
   DeliveryPartnerDocument,
+  KycStatus,
   PartnerStatus,
 } from '../../database/schemas/delivery-partner.schema';
 import {
@@ -33,6 +34,8 @@ import {
 } from './delivery.constants';
 import { GeoService } from './geo.service';
 import { applyTransition } from './order-transition.util';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationTemplates } from '../notifications/templates';
 import { RiderWalletService } from './rider-wallet.service';
 import { OfferDetail, OfferRow, Waypoint } from './types';
 
@@ -103,6 +106,7 @@ export class AssignmentService {
     private readonly geo: GeoService,
     private readonly realtime: RealtimeService,
     private readonly wallet: RiderWalletService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ══════════════════════════════════════════════════════════════════
@@ -204,6 +208,20 @@ export class AssignmentService {
       distanceKm: view.distanceKm ?? 0,
       expiresAt: view.expiresAt,
     });
+    // The socket only reaches an app in the foreground; the push (and the
+    // inbox row) reaches one in a pocket. `notify` never throws.
+    await this.notifications.notify(
+      rider.userId.toString(),
+      NotificationTemplates.deliveryOffer(
+        view.id,
+        view.orderNo,
+        view.pickup.label,
+        view.payoutPaise,
+        view.distanceKm ?? null,
+        view.expiresAt,
+      ),
+      { dedupeKey: `offer:${view.id}` },
+    );
 
     this.logger.log(
       `Order ${order.orderNo} offered to partner ${rider._id.toString()} ` +
@@ -250,6 +268,9 @@ export class AssignmentService {
             key: 'currentLocation',
             query: {
               status: PartnerStatus.ACTIVE,
+              // Accepting is gated on verified KYC; offering to anyone else
+              // only parks the order until the offer expires.
+              kycStatus: KycStatus.VERIFIED,
               isOnline: true,
               isAvailable: true,
               activeOrderId: null,

@@ -91,7 +91,7 @@ export class FcmPushProvider implements PushProvider {
             token,
             notification: { title: message.title, body: message.body },
             data: stringData(message.data),
-            android: { priority: 'high' },
+            ...urgentDelivery(message.data),
           },
         }),
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
@@ -185,6 +185,28 @@ export class FcmPushProvider implements PushProvider {
 
 function base64url(text: string): string {
   return Buffer.from(text).toString('base64url');
+}
+
+/**
+ * Types that must ring, not just appear: a manager's summon and a rider's
+ * delivery offer (both expire in under a minute). They go out on their own
+ * Android channel — the app creates `staff_summon` / `delivery_offer` with
+ * high importance and its ringtone; until it does, Android uses its
+ * fallback channel — and with the default sound on iOS.
+ */
+const URGENT_CHANNELS: Record<string, string> = {
+  staff_summon: 'staff_summon',
+  delivery_offer: 'delivery_offer',
+};
+
+export function urgentDelivery(data: Record<string, unknown> | null): Record<string, unknown> {
+  const type = typeof data?.type === 'string' ? data.type : '';
+  const channel = URGENT_CHANNELS[type];
+  if (!channel) return { android: { priority: 'high' } };
+  return {
+    android: { priority: 'high', notification: { channel_id: channel, sound: 'default' } },
+    apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: 'default' } } },
+  };
 }
 
 /** FCM `data` must be a flat map of strings. */

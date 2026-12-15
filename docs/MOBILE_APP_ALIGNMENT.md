@@ -1,54 +1,199 @@
-# Smart-Mart app ↔ Tokri backend
+# Smart-Mart apps ↔ Tokri backend
 
-Answers to *Smart-Mart_Backend_Alignment_Handoff.pdf* (2026-12-14).
+This document answers two documents from the mobile team:
+- *Smart-Mart_Backend_Alignment_Handoff.pdf* (2026-12-14): the customer and rider app.
+- *SmartMartKart_Backend_Frontend_Gap_Analysis.pdf* (2026-12-15): the vendor app, real time, and data.
 
 ## Which backend is canonical
 
-**Tokri** (`apps/api`, NestJS) is the backend for the Smart-Mart customer, delivery and vendor apps.
+**Tokri** (`apps/api`, NestJS) is the backend for all three Smart-Mart apps: customer, delivery and vendor.
 
 ```
-https://<host>/api/v1        today: http://49.13.70.253:9988/api/v1
+REST    https://<host>/api/v1          today: http://49.13.70.253:9988/api/v1
+Socket  https://<host>  (Socket.IO, path /socket.io, default namespace)
 ```
 
-`Smart-Mart/server` (the Express service) is not deployed and is not needed. Every route the handoff lists is served by Tokri.
+`Smart-Mart/server` (the Express service) is not deployed and is not needed.
 
-## The FAQ 404
+Every route below was exercised end to end against a local build: 96 of 96 checks passed. They cover sign-in, cart, COD checkout, rider offer, pickup, OTP delivery, rating, notifications and support.
 
-`GET /support/faqs?audience=customer` returned 404 because the server was running a build from before the support module existed. Deploying the current `main` fixes it. After the deploy, smoke-test these:
+---
 
-```
-GET  /support/faqs?audience=customer   → 200, raw Faq[]
-GET  /settings/public                  → 200
-```
+## 1. Customer and rider app (the alignment handoff)
 
-## Route status
-
-| Area | Routes | Status |
+| Area | Routes | Notes |
 |---|---|---|
-| Auth | login, refresh, logout, me (GET/PATCH/DELETE), register OTP trio, `apply/rider` | Served. Rider applications stay `pending` until an admin approves them (`PATCH /admin/delivery-partners/:id/status`). A pending rider cannot sign in. |
-| Role switch | none | Deliberately absent. A rider is a separate approved account. "Switch to delivery" in the app is navigation only. |
-| Catalogue | `/stores`, `/products`, `/products/:id`, `/stores/:id/categories`, reviews | Served. Money is integer paise. |
-| Wishlist | `GET /wishlist`, `POST/DELETE /wishlist/:productId` | Served. |
-| Addresses | `GET/POST /addresses`, `GET/PATCH/DELETE /addresses/:id` | Served. `PATCH {isDefault:true}` sets the default. Delete returns `{deleted:true}`. |
-| Pincode | `GET /pincodes/:pincode` | Served (public). |
-| Orders | list, detail, track, cancel, reorder-preview, rating | Served. `riderRating` is accepted when a rider delivered the order; otherwise it gets a field-level 400. |
-| Cart / checkout | `/cart`, `/cart/items`, `/cart/park`, `/checkout/validate`, `/checkout` | Served. The server sets totals. |
-| Payments | `POST /payments/:orderId/verify`, **`POST /payments/:orderId/cancel`** | Both served. See "Changed for the app" below. |
-| Delivery | every `/delivery/*` route in the handoff | Served. Rider-only, scoped to the signed-in rider. Offers are a raw array. Accept returns `{order, pickFeePaise, walletBalancePaise}`. |
-| Notifications | list, unread-count, read, read-all, delete, preferences | Served. |
-| Devices | `POST /devices/register {token, platform}`, `POST /devices/unregister {token}` | Served. Push is sent only once the FCM service account is configured on the server. |
-| Support | `GET /support/faqs`, `GET /settings/public`, tickets list/create/detail/messages | Served. See "Changed for the app" below. |
+| Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET/PATCH/DELETE /auth/me`, the `register` OTP trio, `POST /auth/apply/rider` | The login `user` object has `id, name, email, phone, role, status, vendorId`. Refresh uses an HttpOnly cookie. A pending rider cannot sign in. Applying with a customer's phone number returns 409. |
+| Role switch | none | Deliberately absent. A rider is a separate account that an admin approves. "Switch to delivery" in the app is navigation only. |
+| Catalogue | `GET /stores`, `/products?q=&aisleKey=`, `/products/:id`, `/stores/:id/categories` | Money is integer paise. |
+| Reviews | `GET /products/:id/reviews`, **`GET /stores/:id/reviews`** | Both return `{data, meta, summary:{average,count}}`. The author shows as "First L.", and rows carry no customer or order id. |
+| Wishlist | `GET /wishlist`, `POST/DELETE /wishlist/:productId` | |
+| Addresses | `GET/POST /addresses`, `GET/PATCH/DELETE /addresses/:id` | Rows carry **flat `lat`, `lng`** as well as `location{lat,lng}`. `PATCH {isDefault:true}` sets the default. Delete returns `{deleted:true}`. |
+| Pincode | `GET /pincodes/:pincode` → `{pincode, city, lat, lng}` | Public. |
+| Orders | `GET /orders?page=&limit=&status=`, `/orders/:id`, `/orders/:id/track`, `/orders/:id/reorder-preview`, `POST /orders/:id/cancel`, `POST /orders/:id/rating` | `status` is comma-separated and accepts any case, e.g. `status=placed,accepted`; an unknown status returns 400. Reorder-preview works only on a DELIVERED order; otherwise it returns 409 `ORDER_NOT_DELIVERED`. `riderRating` needs a rider who delivered the order. |
+| Cart / checkout | `/cart`, `/cart/items`, `/cart/park`, `POST /checkout/validate`, `POST /checkout` (send an `Idempotency-Key` header) | The server sets the totals. `checkout` returns `{order, deliveryOtp, payment}`. |
+| Payments | `POST /payments/:orderId/verify`, **`POST /payments/:orderId/cancel`** | See §4. |
+| Delivery | every `/delivery/*` route in the handoff | Rider-only, scoped to the signed-in rider. Offers are a raw array. Accept returns `{order, pickFeePaise, walletBalancePaise}`. **`PATCH /delivery/availability` now takes `lat`, `lng`** (send both or neither). Send them when going online, or dispatch cannot place an idle rider. |
+| Notifications | list (`?unreadOnly=`), `unread-count`, read, read-all, delete, preferences | |
+| Devices | `POST /devices/register {token, platform}`, `POST /devices/unregister {token}` | |
+| Support | `GET /support/faqs?audience=&q=`, `GET /settings/public`, `GET/POST /support/tickets`, `GET /support/tickets/:id`, `POST /support/tickets/:id/messages` | Tickets take `description` (or `message`) and `?status=` (or `?state=`). |
 
-## Changed for the app (this release)
+**Rider rules the app must explain to riders:**
+- **KYC must be VERIFIED before a rider receives offers.** An unverified rider gets no offers at all; dispatch skips them. The rider app should show the KYC status from `GET /delivery/me` or `GET /delivery/profile/kyc`, and admins verify riders at `/admin/riders/kyc`.
+- **Accepting an offer charges a pick fee from the wallet.** A low balance returns 402. Top up with `POST /delivery/wallet/topup` (this needs Razorpay).
 
-**`POST /payments/:orderId/cancel`** is new. Call it when the customer closes the Razorpay sheet.
-- The server asks the gateway first. A payment that already went through confirms the order.
-- Otherwise the order is cancelled and its stock released.
-- Response: `{ status: "failed" | "paid" | ... }`. It is safe to repeat.
+---
 
-**`GET /support/tickets?status=`** now accepts `open`, `closed`, `in_progress` or `resolved`. The older `?state=` still works.
+## 2. Vendor app: what to call from each screen
 
-**`POST /support/tickets`** now accepts `description` as the first message. The web sends `message`; either one works.
+Every `/vendor/*` route works for the owner (`VENDOR`) and for staff (`STAFF`) who hold the named permission. The store comes from the token, never from the URL. `GET /vendor/me` returns the signed-in member with `permissions` and a ready-made `permissionMatrix` (orders / products / billing as view-create-update-delete, plus staff, riders, earnings, store). Use it to show or hide buttons.
+
+### 2.1 Order detail and in-store fulfilment (P0)
+
+| Screen action | Call |
+|---|---|
+| Load order | `GET /vendor/orders/:id` |
+| Accept | `PATCH /vendor/orders/:id/accept {etaMinutes?}` |
+| Reject | `PATCH /vendor/orders/:id/reject {reason}` (3-300 characters) |
+| **Start Pick** | `PATCH /vendor/orders/:id/status {status:"PACKING"}` |
+| **Mark Packed** | `PATCH /vendor/orders/:id/status {status:"READY_FOR_PICKUP"}`. This puts the order up for rider dispatch. |
+| Item missing on shelf | `PATCH /vendor/orders/:id/items {items:[{productId, fulfilled}], reason?}`. Send every line; refunds are automatic. |
+| Give to own rider | `POST /vendor/orders/:id/assign {partnerId}`, with riders from `GET /vendor/delivery-partners` |
+| **Rider Handover** | No vendor call. The rider confirms pickup with `PATCH /delivery/orders/:id/picked-up`, and the vendor screen sees status `PICKED_UP`. |
+| Cancel | `PATCH /vendor/orders/:id/status {status:"CANCELLED", reason}` |
+
+### 2.2 Products and stock (P0)
+
+| Screen action | Call |
+|---|---|
+| List | `GET /vendor/products?q=&categoryId=&isActive=&lowStock=` and `GET /vendor/inventory` |
+| Categories | `GET /vendor/categories`. Create, update and delete use `POST`, `PATCH` and `DELETE` on the same path. |
+| Add SKU | `POST /vendor/products {name, categoryId, unit, unitValue, sku, barcode?, mrp, price, openingStock?, …}` (paise, `price ≤ mrp`) |
+| Edit / change price | `PATCH /vendor/products/:id {price, mrp, …}` |
+| Active / disabled toggle | `PATCH /vendor/products/:id {isActive}` |
+| Delete | `DELETE /vendor/products/:id`. Returns 409 if the product is in an open order. |
+| +/- stock, restock | `PATCH /vendor/inventory/:productId {delta, reason:"restock"\|"manual", note?}`, or `POST /vendor/inventory/bulk` |
+| Photo | `POST /vendor/products/:id/images {contentType, sizeBytes}` → `PUT` the file to `uploadUrl` → `PATCH` the product's `images` with `publicUrl` |
+
+### 2.3 Barcode and POS billing (P1)
+
+| Screen action | Call |
+|---|---|
+| Scan a barcode | `GET /vendor/pos/products?q=<barcode>`. The exact hit comes back flagged `barcodeMatch`, with `available` stock and `gstRate`. Remove the local `BARCODE_DATABASE`. |
+| Save the bill | `POST /vendor/pos/sales {items:[{productId, qty}], paymentMode:"cash"\|"upi"\|"card", cashTenderedPaise?, customerPhone?, customerName?, discountPaise?}`. The server prices it, deducts stock, records GST, and issues a gapless invoice number. |
+| Past bills | `GET /vendor/pos/sales`, `GET /vendor/pos/sales/:id` |
+| Void | `POST /vendor/pos/sales/:id/void {reason}`. Stock goes back. |
+
+The PDF and WhatsApp invoice can stay on the device; build it from the sale the server returns.
+
+### 2.4 Staff, attendance and leave (P2)
+
+| Screen | Call |
+|---|---|
+| Team list / add / edit / remove | `GET/POST /vendor/staff`, `GET/PATCH/DELETE /vendor/staff/:id`, `PATCH /vendor/staff/:id/status {status, reason?}`, presets at `GET /vendor/staff/roles` |
+| Role tier and switches | `staffRole`: MANAGER, BILLER, ORDERS, INVENTORY, SUPERVISOR or CUSTOM. With CUSTOM, `permissions[]` comes from the 12 server permissions. The app's 14 switches map onto these through `permissionMatrix`. |
+| Directory | `GET /vendor/team/directory` |
+| Punch in / out | `POST /vendor/attendance/punch-in`, `POST /vendor/attendance/punch-out {report?}`, `GET /vendor/attendance/me?month=` |
+| Manager's attendance view | `GET /vendor/attendance?date=` |
+| Leave | `POST /vendor/leaves {category, from, to, halfDay?, reason}`, `GET /vendor/leaves?scope=mine\|all`, `PATCH /vendor/leaves/:id/approve {note?}`, `PATCH /vendor/leaves/:id/reject {reason}`, `POST /vendor/leaves/:id/cancel` |
+| Analytics | `GET /vendor/team/analytics?date=`, `GET /vendor/activity/me?date=` |
+
+### 2.5 Floor pager, chat, notices and access requests (P2)
+
+| Screen | Call |
+|---|---|
+| Summon an employee | `POST /vendor/staff/:id/summon {message?, location?}` |
+| Note to the floor | `POST /vendor/team/notify {message, location?, staffIds?}` |
+| Ringing summons for me | `GET /vendor/alerts/active`; answer with `POST /vendor/alerts/:id/respond {response:"on_my_way"\|"silenced"\|"dismissed"}` |
+| Notices / SOPs | `GET /vendor/notices?kind=`, `POST/PATCH/DELETE /vendor/notices[/:id]`, `POST /vendor/notices/:id/like` |
+| Chat | `GET /vendor/chat/threads`, `GET/POST /vendor/chat/store/messages`, `GET/POST /vendor/chat/dm/:userId/messages` |
+| Access (elevation) requests | `POST /vendor/access-requests {permissions, reason}`, `GET /vendor/access-requests?scope=`, `PATCH /vendor/access-requests/:id/approve\|reject` |
+
+**Reaching another phone:** see §3. A summon arrives instantly over the socket as `notification.created` with `type: "staff_summon"` and `data.ringSeconds: 20`. It also goes out as a push on the `staff_summon` Android channel. Show the 20-second ringing overlay from either one. Chat arrives as the socket event `team.message`.
+
+### 2.6 Settings, hours and settlements (P1)
+
+| Screen | Call |
+|---|---|
+| Profile, address, GPS, radius | `GET /vendor/profile`, `PUT /vendor/profile {address, location:{lat,lng}, serviceRadiusKm (1-25), codEnabled, autoAcceptOrders, tagline, contact, gstin, …}` |
+| Working hours | `PUT /vendor/store/hours {hours:[{day:0-6, open:"HH:mm", close:"HH:mm"}], closingBufferMins?}`. Read them back from `GET /vendor/profile`. Remove the `AsyncStorage` copy. |
+| Open / closed, holiday | `PATCH /vendor/store/status {isOpen}`, `PUT /vendor/store/vacation {active, until?, note?}` |
+| Commission (read only) | `commissionPct` in `GET /vendor/profile` |
+| Notification preferences | `GET/PATCH /notifications/preferences {push, email, sms, orderUpdates, offers}` |
+| Settlements | `GET /vendor/settlements`, `GET /vendor/settlements/:id`. Each returns gross, commission, refunds, net payable, order count, status, `paidAt`, and `reference` (the UTR). |
+| Earnings detail | `GET /vendor/earnings`, `GET /vendor/earnings/ledger?from=&to=` |
+
+### 2.7 Help (P2)
+
+`GET /support/faqs?audience=vendor` and the `/support/tickets` routes work for owners and staff, exactly as in the customer app. The vendor Help and Live Chat screens can share the customer code.
+
+---
+
+## 3. Real time: socket and push
+
+**Socket**
+```js
+io('http://49.13.70.253:9988', { auth: { token: accessToken } })   // the ACCESS token
+```
+- A bad or expired token gets `auth_error` and a disconnect. Reconnect with a fresh token.
+- Rooms are assigned by the server: every user joins `user:<id>`, and the store owner also joins `vendor:<id>`.
+- To follow one order, emit `order:subscribe {orderId}`. Only the order's own customer, store owner, assigned rider or an admin may subscribe.
+- A rider app sends `rider:heartbeat` every 30 seconds while online.
+
+| Event | Who gets it | Use it for |
+|---|---|---|
+| `order.status_changed {orderId, from, to, at, actorRole}` | order room | **Now covers every move**, including the store's accept, packing, ready, reject and assign, as well as the rider's and the system's. Use it for the tracking screen instead of polling `/orders/:id/track`. |
+| `order.accepted {orderId, etaMinutes, acceptedAt}` | order room | The store's promised preparation time. |
+| `delivery.location_updated {orderId, lat, lng, at, etaMinutes}` | order room | The rider marker on the map. |
+| `order.created` | store owner | New order alert. Staff get it as a notification instead. |
+| `delivery.assigned {assignmentId, orderId, pickup, drop, payout, expiresAt}` | rider | A new offer. You can stop polling `/delivery/offers` every 10 seconds. |
+| `notification.created {id, type, title, body, data}` | user | Every inbox item: summon, notice, leave, order update, offer and so on. |
+| `team.message` | staff | Store and direct chat. |
+| `wallet.updated`, `wallet.low_balance`, `kyc.status_changed`, `payment.updated` | rider / customer | |
+
+**Push (FCM)**
+- **Setup:** register the token with `POST /devices/register`. Push goes out once `FCM_SERVICE_ACCOUNT_JSON` is set on the server.
+- **What every push carries:** `data.type` (the notification type) and `data.notificationId`, so the app can route the tap.
+- **Ringing notifications:** `staff_summon` and `delivery_offer` arrive on Android channels with those same ids, plus sound. Create both channels in the app with high importance and a ringtone.
+- **New this release:** rider offers now also go out as push, so a rider with the app in the background still hears them.
+
+---
+
+## 4. Changed for the apps in this release
+
+- **`POST /payments/:orderId/cancel`** is new. Call it when the customer closes the Razorpay sheet.
+  - The server asks the gateway first; a payment that already went through confirms the order.
+  - Otherwise the order is cancelled and its stock released.
+  - Returns `{status}`. It is safe to repeat.
+- **`GET /stores/:id/reviews`** is new and public.
+- **`GET /orders?status=`** now filters (comma-separated, any case).
+- **Address rows** carry flat `lat` / `lng`.
+- **The login `user`** carries `status`.
+- **`PATCH /delivery/availability`** takes `lat` / `lng`.
+- **Dispatch** offers orders only to KYC-verified riders.
+- **The store's order moves** now emit `order.status_changed` and `order.accepted` on the socket.
+- **Rider offers** now also go out as push.
+- **Push payloads** now carry `type` and `notificationId`, and summons and offers ring on their own channels.
+- **Support tickets** accept `description` and `?status=`.
+
+---
+
+## 5. Not in the backend (product decisions, not wiring)
+
+| Asked for by a screen | Today |
+|---|---|
+| A separate "floor price" per SKU | Products have `mrp` and `price` (the selling price) only. Use `price`. |
+| A vendor-set free-delivery threshold | A platform setting, set by an admin: `freeDeliveryThresholdPaise` in `/settings/public`. |
+| A "rider network" toggle (own riders only vs the platform pool) | Dispatch always uses both. |
+| A per-order breakdown inside one settlement | The settlement gives totals and the UTR; per-order lines come from `GET /vendor/earnings/ledger` for the same dates. |
+| A "siren" notification preference | The ringtone comes from the app's `staff_summon` channel (§3); there is no server setting for it. |
+| A vendor-side pickup confirmation or pickup OTP | The rider confirms pickup. |
+
+## 6. Data and environment (server, not code)
+
+- **Razorpay keys:** until `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set, `POST /checkout/validate` returns `payment.online.available: false` with a reason, and the app should offer COD only. That is the correct behaviour, not a bug.
+- **Product photos:** a product with an empty `images` list shows the app's fallback image. Vendors add photos with the upload in §2.2, which needs S3 configured on the server.
+- **FCM:** push needs `FCM_SERVICE_ACCOUNT_JSON`. Until it is set, only the socket and the in-app inbox work.
 
 ## Errors
 

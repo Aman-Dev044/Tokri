@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { ClientSession, Connection, Model, Types } from 'mongoose';
+import { ClientSession, Connection, FilterQuery, Model, Types } from 'mongoose';
 
 import { Order, OrderDocument } from '../../../database/schemas/order.schema';
 import {
@@ -32,7 +32,7 @@ import {
 } from '../../../common/constants/order-status.enum';
 import { Role } from '../../../common/constants/roles.enum';
 import { Paginated, paginate } from '../../../common/dto/paginated';
-import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { ListMyOrdersQueryDto } from './dto';
 import { ShopSettingsService } from '../common/shop-settings.service';
 import { problem } from '../common/problem';
 import { PricingService } from '../pricing/pricing.service';
@@ -114,11 +114,12 @@ export class ShopOrdersService {
 
   async list(
     customerId: string,
-    query: PaginationQueryDto,
+    query: ListMyOrdersQueryDto,
   ): Promise<Paginated<OrderSummary>> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const filter = { customerId: new Types.ObjectId(customerId) };
+    const filter: FilterQuery<OrderDocument> = { customerId: new Types.ObjectId(customerId) };
+    if (query.status?.length) filter.status = { $in: query.status };
 
     const [docs, total] = await Promise.all([
       this.orders

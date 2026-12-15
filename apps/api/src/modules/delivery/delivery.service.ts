@@ -163,6 +163,12 @@ export class DeliveryService {
 
     partner.isOnline = dto.isOnline;
     partner.isAvailable = dto.isOnline && dto.isAvailable && !partner.activeOrderId;
+    // Only an online rider's position is kept fresh; while carrying an
+    // order, `POST /delivery/location` owns it (with the ping trail).
+    if (dto.isOnline && dto.lat !== undefined && dto.lng !== undefined && !partner.activeOrderId) {
+      partner.currentLocation = this.geo.toPoint({ lat: dto.lat, lng: dto.lng });
+      partner.locationAt = new Date();
+    }
     await partner.save();
 
     return this.me(user);

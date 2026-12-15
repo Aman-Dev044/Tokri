@@ -869,6 +869,8 @@ export class CheckoutService {
       state: address.state ?? null,
       pincode: address.pincode,
       location: { lat, lng },
+      lat,
+      lng,
       phone: address.phone,
       isDefault: address.isDefault,
     };

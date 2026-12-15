@@ -64,6 +64,7 @@ const ORDER_TYPES: ReadonlySet<NotificationType> = new Set([
   NotificationType.ORDER_REJECTED,
   NotificationType.ORDER_DELIVERY_FAILED,
   NotificationType.STORE_NEW_ORDER,
+  NotificationType.DELIVERY_OFFER,
 ]);
 
 /** The stored types behind each tab. SYSTEM is everything else. */
@@ -191,7 +192,9 @@ export class NotificationsService {
     const payload = {
       title: doc.title,
       body: doc.body,
-      data: doc.data ?? null,
+      // `type` and the inbox id ride along so a push handler can tell a
+      // summon from an order update and open the right screen.
+      data: { ...(doc.data ?? {}), type: doc.type, notificationId: doc._id.toString() },
     };
     const now = new Date();
 

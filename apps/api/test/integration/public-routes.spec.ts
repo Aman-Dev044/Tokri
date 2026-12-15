@@ -171,6 +171,10 @@ const EXPECTED_PUBLIC_ROUTES: readonly string[] = [
   // id, phone or full name. Read-only; writing a review needs a CUSTOMER
   // token and a delivered order.
   'GET /products/:id/reviews',
+  // A store's ratings from delivered orders: the same guarantee — only
+  // APPROVED stores, each author shown as "First L.", and the row id is a
+  // digest, so neither a customer id nor an order id is on the page.
+  'GET /stores/:id/reviews',
 
   // ── Signup ──────────────────────────────────────────────────────────
   'POST /auth/register/request-otp',

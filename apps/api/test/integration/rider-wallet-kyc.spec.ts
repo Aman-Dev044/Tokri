@@ -601,12 +601,29 @@ describe('Rider wallet & KYC (integration)', () => {
   // ══════════════════════════════════════════════════════════════════
 
   describe('accepting an offer', () => {
+    it('dispatch never offers an order to a rider whose KYC is not verified', async () => {
+      await resetRider({ kycStatus: KycStatus.SUBMITTED, balancePaise: 100_000 });
+      const order = await createReadyOrder();
+
+      const outcome = await assignments.dispatch(order._id);
+      expect(outcome.result).not.toBe('offered');
+      const res = await as(riderToken, 'get', '/delivery/offers');
+      expect(
+        (res.body as { orderId: string }[]).some((offer) => offer.orderId === order._id.toString()),
+      ).toBe(false);
+    }, 60_000);
+
     it('403s with KYC_NOT_VERIFIED before any money moves', async () => {
+      // Offered while verified; verification is withdrawn before the tap
+      // (an admin re-review), so the accept-time gate is what says no.
       await resetRider({
-        kycStatus: KycStatus.SUBMITTED,
+        kycStatus: KycStatus.VERIFIED,
         balancePaise: 100_000,
       });
       const { offerId, order } = await offerOne();
+      await partners
+        .updateOne({ _id: riderPartnerId }, { $set: { kycStatus: KycStatus.SUBMITTED } })
+        .exec();
 
       const res = await as(
         riderToken,

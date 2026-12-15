@@ -13,6 +13,7 @@ import { AdminAuditModule } from '../admin/audit/audit.module';
 import {
   AdminReviewsController,
   ReviewsController,
+  StoreReviewsController,
 } from './reviews.controller';
 import { ReviewsService } from './reviews.service';
 
@@ -35,7 +36,7 @@ import { ReviewsService } from './reviews.service';
     ]),
     AdminAuditModule,
   ],
-  controllers: [ReviewsController, AdminReviewsController],
+  controllers: [ReviewsController, StoreReviewsController, AdminReviewsController],
   providers: [ReviewsService],
   exports: [ReviewsService],
 })

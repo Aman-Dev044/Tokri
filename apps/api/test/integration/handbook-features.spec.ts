@@ -14,6 +14,13 @@ import {
 } from '../../src/database/schemas/notification.schema';
 import { Order, OrderDocument } from '../../src/database/schemas/order.schema';
 import { Vendor, VendorDocument } from '../../src/database/schemas/vendor.schema';
+import {
+  DeliveryPartner,
+  DeliveryPartnerDocument,
+  PartnerStatus,
+  VehicleType,
+} from '../../src/database/schemas/delivery-partner.schema';
+import { RealtimeService } from '../../src/realtime/realtime.service';
 import { OrderNotifierService } from '../../src/modules/notifications/order-notifier.service';
 import { TestContext, closeTestApp, createTestApp, nextIp } from '../utils/test-app';
 import {
@@ -42,6 +49,7 @@ describe('Handbook features (integration)', () => {
   let orders: Model<OrderDocument>;
   let vendors: Model<VendorDocument>;
   let notifications: Model<NotificationDocument>;
+  let partners: Model<DeliveryPartnerDocument>;
 
   let alpha: SeededStore;
   let bravo: SeededStore;
@@ -105,6 +113,7 @@ describe('Handbook features (integration)', () => {
     orders = ctx.app.get(getModelToken(Order.name));
     vendors = ctx.app.get(getModelToken(Vendor.name));
     notifications = ctx.app.get(getModelToken(Notification.name));
+    partners = ctx.app.get(getModelToken(DeliveryPartner.name));
 
     alpha = await seed.store('Alpha', [{ name: 'Alpha Rice', price: 6_000, mrp: 7_000 }]);
     bravo = await seed.store('Bravo', [{ name: 'Bravo Dal', price: 9_000, mrp: 9_500 }]);
@@ -230,6 +239,124 @@ describe('Handbook features (integration)', () => {
       expect(
         (await as(alpha.ownerToken, 'post', '/support/tickets').send({ subject: 'Payout', message: 'When?' })).status,
       ).toBe(201);
+    });
+  });
+
+  // ══════════════════════════════════════════════════════════════════
+  describe("the Smart-Mart app's contract (alignment handoff)", () => {
+    it('login returns the account status; addresses carry flat lat/lng', async () => {
+      const user = await seed.user(Role.CUSTOMER, null);
+      const login = await seed.login(user.phone);
+      expect(login.status).toBe(200);
+      expect(login.body.user.status).toBe('active');
+
+      const token = login.body.accessToken as string;
+      const created = await as(token, 'post', '/addresses').send({
+        line1: '4 Flat Lane',
+        city: 'Pune',
+        pincode: '411001',
+        lat: NEAR.lat,
+        lng: NEAR.lng,
+        phone: '9800000000',
+      });
+      expect(created.status).toBe(201);
+      expect(created.body).toMatchObject({ lat: NEAR.lat, lng: NEAR.lng, location: NEAR });
+    });
+
+    it('GET /orders filters on comma-separated statuses, any case', async () => {
+      const shopper = await customer();
+      const kept = await codOrder(shopper.token, alpha);
+      const cancelled = await codOrder(shopper.token, alpha);
+      await as(shopper.token, 'post', `/orders/${cancelled}/cancel`).send({ reason: 'Changed my mind' });
+
+      const open = await as(shopper.token, 'get', '/orders?status=placed,accepted');
+      expect(open.status).toBe(200);
+      expect(open.body.data.map((o: { id: string }) => o.id)).toEqual([kept]);
+      const gone = await as(shopper.token, 'get', '/orders?status=CANCELLED');
+      expect(gone.body.data.map((o: { id: string }) => o.id)).toEqual([cancelled]);
+      expect((await as(shopper.token, 'get', '/orders')).body.meta.total).toBe(2);
+      expect((await as(shopper.token, 'get', '/orders?status=placed,bogus')).status).toBe(400);
+    });
+
+    it('GET /stores/:id/reviews lists order ratings without any customer id', async () => {
+      const shopper = await customer();
+      const orderId = await codOrder(shopper.token, bravo);
+      await orders
+        .updateOne(
+          { _id: new Types.ObjectId(orderId) },
+          { $set: { status: OrderStatus.DELIVERED, deliveredAt: new Date() } },
+        )
+        .exec();
+      const rated = await as(shopper.token, 'post', `/orders/${orderId}/rating`).send({
+        storeRating: 4,
+        comment: 'Fresh dal',
+      });
+      expect(rated.status).toBeLessThan(300);
+
+      const page = await request(server)
+        .get(`/stores/${bravo.vendorId}/reviews`)
+        .set('X-Forwarded-For', nextIp());
+      expect(page.status).toBe(200);
+      expect(page.body.summary).toEqual({ average: 4, count: 1 });
+      expect(page.body.data).toEqual([
+        expect.objectContaining({ rating: 4, comment: 'Fresh dal', verifiedPurchase: true }),
+      ]);
+      const raw = JSON.stringify(page.body);
+      expect(raw).not.toContain(shopper.id);
+      expect(raw).not.toContain(orderId);
+
+      const unknown = await request(server)
+        .get(`/stores/${new Types.ObjectId().toString()}/reviews`)
+        .set('X-Forwarded-For', nextIp());
+      expect(unknown.status).toBe(404);
+    });
+
+    it("the store's accept / packing / ready moves reach the order room live", async () => {
+      const shopper = await customer();
+      const orderId = await codOrder(shopper.token, alpha);
+      const realtime = ctx.app.get(RealtimeService);
+      const emit = jest.spyOn(realtime, 'emitToOrder');
+      try {
+        expect((await as(alpha.ownerToken, 'patch', `/vendor/orders/${orderId}/accept`).send({ etaMinutes: 12 })).status).toBe(200);
+        expect((await as(alpha.ownerToken, 'patch', `/vendor/orders/${orderId}/status`).send({ status: 'PACKING' })).status).toBe(200);
+
+        const events = emit.mock.calls.filter(([id]) => id === orderId).map(([, event, payload]) => [event, payload]);
+        expect(events).toEqual([
+          ['order.status_changed', expect.objectContaining({ from: 'PLACED', to: 'ACCEPTED', actorRole: Role.VENDOR })],
+          ['order.accepted', expect.objectContaining({ status: 'ACCEPTED', etaMinutes: 12 })],
+          ['order.status_changed', expect.objectContaining({ from: 'ACCEPTED', to: 'PACKING' })],
+        ]);
+      } finally {
+        emit.mockRestore();
+      }
+    });
+
+    it('PATCH /delivery/availability stores lat/lng for an idle rider; one without the other is 400', async () => {
+      const user = await seed.user(Role.DELIVERY, null);
+      const partner = await partners.create({
+        userId: user._id,
+        vehicleType: VehicleType.SCOOTER,
+        status: PartnerStatus.ACTIVE,
+      });
+      const token = await seed.token(user.phone);
+
+      const online = await as(token, 'patch', '/delivery/availability').send({
+        isOnline: true,
+        isAvailable: true,
+        lat: NEAR.lat,
+        lng: NEAR.lng,
+      });
+      expect(online.status).toBe(200);
+      const saved = await partners.findById(partner._id).lean().exec();
+      expect(saved?.currentLocation?.coordinates).toEqual([NEAR.lng, NEAR.lat]);
+      expect(saved?.locationAt).toBeInstanceOf(Date);
+
+      const half = await as(token, 'patch', '/delivery/availability').send({
+        isOnline: true,
+        isAvailable: true,
+        lat: NEAR.lat,
+      });
+      expect(half.status).toBe(400);
     });
   });
 

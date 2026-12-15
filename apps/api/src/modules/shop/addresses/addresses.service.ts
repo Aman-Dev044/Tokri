@@ -18,6 +18,9 @@ export interface AddressView {
   state: string | null;
   pincode: string;
   location: { lat: number; lng: number };
+  /** Same as `location`, flat — the mobile app's address type reads these. */
+  lat: number;
+  lng: number;
   phone: string;
   isDefault: boolean;
 }
@@ -212,6 +215,8 @@ export class AddressesService {
       state: row.state ?? null,
       pincode: row.pincode,
       location: { lat, lng },
+      lat,
+      lng,
       phone: row.phone,
       isDefault: row.isDefault,
     };

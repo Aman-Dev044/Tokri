@@ -115,6 +115,28 @@ export const NotificationTemplates = {
     };
   },
 
+  /**
+   * To the rider being offered an order. Sent alongside the socket's
+   * `delivery.assigned` so a backgrounded app still rings. `payoutPaise` —
+   * INTEGER PAISE.
+   */
+  deliveryOffer(
+    assignmentId: string,
+    orderNo: string,
+    pickup: string,
+    payoutPaise: number,
+    distanceKm: number | null,
+    expiresAt: string,
+  ): NotificationEvent {
+    const distance = distanceKm === null ? '' : `, ${distanceKm.toFixed(1)} km`;
+    return {
+      type: NotificationType.DELIVERY_OFFER,
+      title: 'New delivery request',
+      body: `Pick up order ${orderNo} from ${pickup}${distance}. Earn ₹${rupees(payoutPaise)}. Respond quickly — it expires soon.`,
+      data: { assignmentId, orderNo, expiresAt },
+    };
+  },
+
   /** To the store's owner and staff. `totalPaise` — INTEGER PAISE. */
   storeNewOrder(orderNo: string, itemCount: number, totalPaise: number): NotificationEvent {
     return {

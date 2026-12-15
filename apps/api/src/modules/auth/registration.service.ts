@@ -112,6 +112,7 @@ export interface RegisteredAccount {
     email?: string;
     phone: string;
     role: Role;
+    status: UserStatus;
     vendorId: string | null;
   };
   accessToken: string;
@@ -401,6 +402,7 @@ export class RegistrationService {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        status: user.status,
         vendorId: null,
       },
       ...tokens,

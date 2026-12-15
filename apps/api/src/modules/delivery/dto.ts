@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  ValidateIf,
   Length,
   Matches,
   Max,
@@ -54,6 +55,22 @@ export class AvailabilityDto {
   })
   @IsBoolean()
   isAvailable: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Where the rider is now. Send it with `lng` when going online: an idle ' +
+      'rider has no other way to report a position, and dispatch only offers ' +
+      'orders to riders it can place inside a store’s radius.',
+    example: 12.9352,
+  })
+  @ValidateIf((o: AvailabilityDto) => o.lat !== undefined || o.lng !== undefined)
+  @IsLatitude()
+  lat?: number;
+
+  @ApiPropertyOptional({ description: 'Sent together with `lat`.', example: 77.6101 })
+  @ValidateIf((o: AvailabilityDto) => o.lat !== undefined || o.lng !== undefined)
+  @IsLongitude()
+  lng?: number;
 }
 
 export class RejectOfferDto {

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import {
   ConflictException,
   ForbiddenException,
@@ -192,6 +194,67 @@ export class ReviewsService {
     return {
       ...paginate(docs.map(toReviewRow), total, page, limit),
       summary: { average: product.ratingAvg, count: product.ratingCount },
+    };
+  }
+
+  /**
+   * `GET /stores/:id/reviews` — the store half of customers' order ratings,
+   * newest first. Each row is one delivered order's rating; the row id is
+   * a digest of the order id, so the public page never carries an order id
+   * or a customer id. `summary` is the store's own running aggregate.
+   */
+  async listStore(storeId: string, query: ListReviewsQueryDto): Promise<ReviewPage> {
+    if (!Types.ObjectId.isValid(storeId)) throw new NotFoundException('Store not found');
+    const store = await this.vendors
+      .findOne({ _id: new Types.ObjectId(storeId), status: VendorStatus.APPROVED })
+      .select('rating ratingCount')
+      .lean<{ _id: Types.ObjectId; rating?: number; ratingCount?: number } | null>()
+      .exec();
+    if (!store) throw new NotFoundException('Store not found');
+
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const filter: FilterQuery<OrderDocument> = {
+      vendorId: store._id,
+      customerRating: { $type: 'object' },
+    };
+
+    const [docs, total] = await Promise.all([
+      this.orders
+        .find(filter)
+        .select('customerId customerRating')
+        .sort({ 'customerRating.at': -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean<{
+          _id: Types.ObjectId;
+          customerId: Types.ObjectId;
+          customerRating: { store: number; comment?: string | null; at: Date };
+        }[]>()
+        .exec(),
+      this.orders.countDocuments(filter).exec(),
+    ]);
+
+    const authors = await this.users
+      .find({ _id: { $in: docs.map((doc) => doc.customerId) } })
+      .select('name')
+      .lean<{ _id: Types.ObjectId; name?: string }[]>()
+      .exec();
+    const nameOf = new Map(authors.map((user) => [user._id.toString(), user.name ?? '']));
+
+    const rows: ReviewRow[] = docs.map((doc) => ({
+      id: createHash('sha256').update(`store-review:${doc._id.toString()}`).digest('hex').slice(0, 24),
+      rating: doc.customerRating.store,
+      comment: doc.customerRating.comment ?? null,
+      authorName: publicAuthorName(nameOf.get(doc.customerId.toString()) ?? ''),
+      createdAt: new Date(doc.customerRating.at).toISOString(),
+      editedAt: null,
+      verifiedPurchase: true,
+    }));
+
+    return {
+      ...paginate(rows, total, page, limit),
+      summary: { average: store.rating ?? 0, count: store.ratingCount ?? 0 },
     };
   }
 

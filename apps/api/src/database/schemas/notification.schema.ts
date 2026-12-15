@@ -18,6 +18,8 @@ export enum NotificationType {
   ORDER_REFUNDED = 'order_refunded',
   ORDER_REJECTED = 'order_rejected',
   ORDER_DELIVERY_FAILED = 'order_delivery_failed',
+  /** To a rider: a new delivery offer, live for its short TTL. */
+  DELIVERY_OFFER = 'delivery_offer',
 
   // ── Rider wallet & KYC ────────────────────────────────────────────
   // None of these ever interpolates a government identifier: see the

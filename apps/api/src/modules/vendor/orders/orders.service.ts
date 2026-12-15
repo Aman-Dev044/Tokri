@@ -29,6 +29,7 @@ import { Role } from '../../../common/constants/roles.enum';
 import { JwtUser } from '../../../common/decorators/current-user.decorator';
 import { Paginated, paginate } from '../../../common/dto/paginated';
 import { AuditService } from '../../admin/audit/audit.service';
+import { RealtimeService } from '../../../realtime/realtime.service';
 import { escapeRegex, iso, resolveRange } from '../common/dto';
 import { scopeId, toObjectIdOrNull } from '../common/vendor-scope.decorator';
 import {
@@ -227,7 +228,39 @@ export class VendorOrdersService {
     @InjectModel(LedgerEntry.name)
     private readonly ledger: Model<LedgerEntryDocument>,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeService,
   ) {}
+
+  /**
+   * Tells the order room (the customer's tracking screen, an admin) that
+   * the store moved the order. Rider and engine moves announce themselves
+   * in the delivery module; without this, a socket client heard nothing
+   * from accept to pickup.
+   */
+  private announce(
+    orderId: string,
+    from: OrderStatus,
+    to: OrderStatus,
+    at: Date,
+    actor: JwtUser,
+    etaMinutes: number | null = null,
+  ): void {
+    this.realtime.emitToOrder(orderId, 'order.status_changed', {
+      orderId,
+      from,
+      to,
+      at: at.toISOString(),
+      actorRole: actor.role,
+    });
+    if (to === OrderStatus.ACCEPTED) {
+      this.realtime.emitToOrder(orderId, 'order.accepted', {
+        orderId,
+        status: to,
+        etaMinutes,
+        acceptedAt: at.toISOString(),
+      });
+    }
+  }
 
   // ══════════════════════════════════════════════════════════════════
   //  Read
@@ -346,6 +379,7 @@ export class VendorOrdersService {
       after: { status: OrderStatus.ACCEPTED, etaMinutes: dto.etaMinutes ?? null },
       actor,
     });
+    this.announce(id, from, OrderStatus.ACCEPTED, now, actor, dto.etaMinutes ?? null);
 
     return this.findOne(vendorScope, id);
   }
@@ -387,6 +421,7 @@ export class VendorOrdersService {
       after: { status: OrderStatus.REJECTED, reason: dto.reason },
       actor,
     });
+    this.announce(id, from, OrderStatus.REJECTED, now, actor);
 
     return this.findOne(vendorScope, id);
   }
@@ -455,6 +490,7 @@ export class VendorOrdersService {
       after: { status: dto.status, reason: dto.reason ?? null },
       actor,
     });
+    this.announce(id, from, dto.status, now, actor);
 
     return this.findOne(vendorScope, id);
   }
@@ -725,6 +761,7 @@ export class VendorOrdersService {
       after: { status: OrderStatus.ASSIGNED, deliveryPartnerId: dto.partnerId },
       actor,
     });
+    this.announce(id, from, OrderStatus.ASSIGNED, new Date(), actor);
 
     return this.findOne(vendorScope, id);
   }

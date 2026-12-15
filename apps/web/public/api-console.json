@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-14T11:35:10.885Z",
+  "generatedAt": "2026-12-15T08:41:45.240Z",
   "baseUrl": "http://49.13.70.253:9988/api/v1",
-  "endpointCount": 258,
+  "endpointCount": 259,
   "logins": [
     {
       "label": "Super Admin",
@@ -775,6 +775,51 @@
               ],
               "body": null,
               "addedAt": null
+            },
+            {
+              "method": "GET",
+              "path": "/stores/{id}/reviews",
+              "summary": "Customers’ ratings of one store, newest first",
+              "description": "`{ data, meta, summary: { average, count } }`. Rows come from order ratings and carry a first name and last initial only. 404 unless the store is approved.",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-15"
             },
             {
               "method": "GET",
@@ -1603,6 +1648,15 @@
                   "required": false,
                   "example": "-createdAt",
                   "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "status",
+                  "type": "array",
+                  "required": false,
+                  "example": [
+                    ""
+                  ],
+                  "description": "Comma-separated statuses, any case: `status=placed,accepted`. Omit for every order."
                 }
               ],
               "headers": [],
@@ -6168,7 +6222,9 @@
               "body": {
                 "example": {
                   "isOnline": true,
-                  "isAvailable": true
+                  "isAvailable": true,
+                  "lat": 12.9352,
+                  "lng": 77.6101
                 },
                 "fields": [
                   {
@@ -6182,6 +6238,18 @@
                     "type": "boolean",
                     "required": true,
                     "description": "Willing to receive a new offer. A rider can be online (visible on the dispatch board, location updating) but unavailable."
+                  },
+                  {
+                    "name": "lat",
+                    "type": "number",
+                    "required": false,
+                    "description": "Where the rider is now. Send it with `lng` when going online: an idle rider has no other way to report a position, and dispatch only offers orders to riders it can place inside a store’s radius."
+                  },
+                  {
+                    "name": "lng",
+                    "type": "number",
+                    "required": false,
+                    "description": "Sent together with `lat`."
                   }
                 ]
               },

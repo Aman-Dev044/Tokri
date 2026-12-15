@@ -19,6 +19,7 @@ import {
 import { OrderStatus } from '../../src/common/constants/order-status.enum';
 import { AssignmentStatus } from '../../src/database/schemas/delivery-assignment.schema';
 import { RealtimeService } from '../../src/realtime/realtime.service';
+import { NotificationsService } from '../../src/modules/notifications/notifications.service';
 import { RiderWalletService } from '../../src/modules/delivery/rider-wallet.service';
 
 /**
@@ -130,6 +131,7 @@ const vendorFixture = (id: Types.ObjectId) => ({
 
 interface Harness {
   service: AssignmentService;
+  notify: jest.Mock;
   createAssignment: jest.Mock;
   findOneAndUpdate: jest.Mock;
   /** `latestAssignment` — re-point it to control the next attempt number. */
@@ -250,6 +252,9 @@ function harness(options: {
     pickFeeMaxPaise: 5_000,
   } as unknown as RiderWalletService;
 
+  const notify = jest.fn(async () => true);
+  const notifications = { notify } as unknown as NotificationsService;
+
   const service = new AssignmentService(
     {} as unknown as Connection,
     orders,
@@ -259,10 +264,12 @@ function harness(options: {
     geo,
     realtime,
     wallet,
+    notifications,
   );
 
   return {
     service,
+    notify,
     createAssignment,
     findOneAndUpdate,
     findLatestAssignment,
@@ -431,6 +438,13 @@ describe('Assignment engine (unit)', () => {
       expect(payload.orderId).toBe(h.orderId.toString());
       expect(payload.payout).toBeGreaterThan(0);
       expect(Date.parse(payload.expiresAt)).toBeGreaterThan(Date.now());
+
+      // And a push, so a rider whose app is in the background still hears it.
+      expect(h.notify).toHaveBeenCalledWith(
+        nextRiderUserId.toString(),
+        expect.objectContaining({ type: 'delivery_offer' }),
+        { dedupeKey: expect.stringMatching(/^offer:/) },
+      );
     });
   });
 

@@ -8812,7 +8812,7 @@
                 "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/delivery/availability`\n\n---\n\nGo online/offline, or stop taking new offers\n\nA rider carrying an order cannot go offline (409), and is never marked available whatever is requested — availability is what the dispatch `$geoNear` pool filters on.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`, `409`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"isOnline\": true,\n  \"isAvailable\": true\n}",
+                  "raw": "{\n  \"isOnline\": true,\n  \"isAvailable\": true,\n  \"lat\": 12.9352,\n  \"lng\": 77.6101\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10783,6 +10783,12 @@
                       "value": "-createdAt",
                       "description": "Field name, optionally prefixed with `-` for descending.",
                       "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "placed,accepted",
+                      "description": "Comma-separated statuses, any case. Omit for every order.",
+                      "disabled": true
                     }
                   ],
                   "protocol": "http",
@@ -12129,6 +12135,59 @@
                 "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/stores/{id}/categories`\n\n---\n\nThe store's categories, grouped into the eight aisles\n\nEmpty categories are omitted — an aisle tile that leads to zero products is a dead end.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`"
               },
               "response": []
+            },
+            {
+              "name": "[PUBLIC] Customers’ ratings of one store, newest first",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/stores/{id}/reviews",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "stores",
+                    "{id}",
+                    "reviews"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "`{ data, meta, summary: { average, count } }`. Rows come from order ratings and carry a first name and last initial only. 404 unless the store is approved."
+              }
             }
           ]
         },

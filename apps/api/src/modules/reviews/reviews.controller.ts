@@ -128,6 +128,32 @@ export class ReviewsController {
  * write is audited by `ReviewsService.setVisibility` itself; the
  * interceptor is the safety net for anything that ever is not.
  */
+/**
+ * The store's reviews: what customers said when rating a delivered order.
+ * Read-only and public, like the product read above; the write is
+ * `POST /orders/:id/rating`.
+ */
+@ApiTags('shop/reviews')
+@Controller('stores/:id/reviews')
+export class StoreReviewsController {
+  constructor(private readonly reviews: ReviewsService) {}
+
+  @Public()
+  @Get()
+  @ApiOperation({
+    summary: 'Customers’ ratings of one store, newest first',
+    description:
+      '`{ data, meta, summary: { average, count } }`. Rows come from order ' +
+      'ratings and carry a first name and last initial only. 404 unless the ' +
+      'store is approved.',
+  })
+  @ApiOkResponse({ description: 'ReviewPage' })
+  @ApiNotFoundResponse({ description: 'Unknown or unapproved store.' })
+  list(@Param('id') id: string, @Query() query: ListReviewsQueryDto): Promise<ReviewPage> {
+    return this.reviews.listStore(id, query);
+  }
+}
+
 @ApiTags('admin/reviews')
 @ApiBearerAuth()
 @Controller('admin/reviews')
