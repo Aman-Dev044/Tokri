@@ -29,12 +29,21 @@
  * exists at checkout) and no `discount` in cart pricing — this screen used to
  * read all three. `parkedCarts` is the SERVER's list of baskets set aside at
  * other stores, and it is shown alongside the local one.
+ *
+ * ── FREE DELIVERY ───────────────────────────────────────────────────────────
+ * `pricing.freeDeliveryThresholdPaise` is THIS store's line — its own when it
+ * set one, the platform's otherwise — so "add ₹X for free delivery" reads it
+ * rather than a number baked into the app. Only when a cart answers without it
+ * does the screen fall back to the platform's (`GET /settings/public`). The
+ * bar is drawn only over a server-priced basket: a local-only subtotal has not
+ * been re-checked, and promising free delivery over it would be a guess.
  */
 
 import Link from 'next/link';
 import { useCallback, useMemo } from 'react';
 import { formatPaise } from '@mandi/design-system';
 import { useShopQuery } from '@/hooks/useShopQuery';
+import { readPublicSettings, type PublicSettings } from '@/lib/public-settings';
 import { readCart, type Cart, type CartLine } from '@/lib/shop/types';
 import { MAX_QTY_PER_LINE, useBasket, type BasketLine } from './BasketProvider';
 import { blocksCheckout, ErrorNotice, FixtureBanner, StaleFlagChips } from './notices';
@@ -87,6 +96,17 @@ export function CartView() {
   const deliveryFee = usingServer ? serverCart.pricing.deliveryFee : null;
   const taxes = usingServer ? serverCart.pricing.taxes : null;
   const grandTotal = usingServer ? serverCart.pricing.grandTotal : subtotal;
+
+  // The store's threshold from the cart; the platform's only as a fallback.
+  const cartThreshold = usingServer ? serverCart.pricing.freeDeliveryThresholdPaise : null;
+  const platform = useShopQuery<PublicSettings | null>(
+    usingServer && cartThreshold === null ? '/settings/public' : null,
+    undefined,
+    { read: readPublicSettings, anonymous: true },
+  );
+  const freeThreshold =
+    cartThreshold ??
+    (platform.isFixture ? null : (platform.data?.freeDeliveryThresholdPaise ?? null));
 
   const blocked = lines.some((line) => line.flags.some(blocksCheckout));
   const storeName = serverCart?.store?.storeName ?? basket.store?.storeName ?? null;
@@ -218,6 +238,10 @@ export function CartView() {
 
         <aside className="shop-summary" aria-label="Order summary">
           <h2 className="shop-summary__title">Summary</h2>
+
+          {usingServer && freeThreshold !== null && freeThreshold > 0 ? (
+            <FreeDeliveryProgress subtotal={subtotal} threshold={freeThreshold} />
+          ) : null}
           <dl className="shop-summary__rows">
             <div>
               <dt>Items</dt>
@@ -266,6 +290,45 @@ export function CartView() {
             moved, you will see it before you pay — never after.
           </p>
         </aside>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Add ₹X more for free delivery", with a bar that fills toward the line.
+ *
+ * Compared against the items subtotal, which is what the server compares
+ * against in the cart (a coupon only exists at checkout).
+ */
+function FreeDeliveryProgress({ subtotal, threshold }: { subtotal: number; threshold: number }) {
+  const remaining = threshold - subtotal;
+  const reached = remaining <= 0;
+  const percent = reached ? 100 : Math.max(0, Math.min(100, Math.round((subtotal / threshold) * 100)));
+
+  return (
+    <div className="shop-freeship" data-reached={reached ? 'true' : 'false'} role="status">
+      <p className="shop-freeship__text">
+        {reached ? (
+          <>
+            <strong>Free delivery</strong> on this basket.
+          </>
+        ) : (
+          <>
+            Add <strong className="price">{formatPaise(remaining)}</strong> more for free
+            delivery.
+          </>
+        )}
+      </p>
+      <div
+        className="shop-freeship__track"
+        role="progressbar"
+        aria-label="Progress to free delivery"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <span className="shop-freeship__fill" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );

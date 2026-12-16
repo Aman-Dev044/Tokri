@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Tokri API",
-    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 25 of those out of 264.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
+    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 26 of those out of 290.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -595,6 +595,61 @@
                     }
                   }
                 }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "banners",
+          "item": [
+            {
+              "name": "Live promotional banners",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/banners",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "banners"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "placement",
+                      "value": "home",
+                      "description": "Default `home`.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "vendorId",
+                      "value": "",
+                      "description": "Only this store's banners plus platform-wide ones.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Live promotional banners\n\nActive and inside their window, highest `priority` first. `placement` defaults to `home`. With `vendorId`, only that store’s banners plus platform-wide ones. A store banner disappears while the store is not approved. Display-only: a banner never carries a discount — `link.type = coupon` points at a code from `GET /coupons`.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`"
               },
               "response": []
             }
@@ -4519,6 +4574,52 @@
               "response": []
             },
             {
+              "name": "Confirm the handover with the rider’s pickup code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/orders/{id}/handover",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "orders",
+                    "{id}",
+                    "handover"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Confirm the handover with the rider’s pickup code\n\nThe rider shows a 4-digit code (`pickupCode` on their active order). A match records the handover and moves the order ASSIGNED → PICKED_UP. Required when the store has `requirePickupOtp`; optional otherwise. Five wrong codes lock the handover for 15 minutes (423 PICKUP_CODE_LOCKED).\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"4821\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Decline an order",
               "request": {
                 "method": "PATCH",
@@ -5019,7 +5120,7 @@
                 "description": "Create a product\n\nWrites the product, its inventory row and the opening stock log in ONE transaction. `slug` and `searchText` are derived server-side.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`, `404`, `409`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Alphonso Mango\",\n  \"categoryId\": \"\",\n  \"description\": \"\",\n  \"images\": [\n    \"\"\n  ],\n  \"brand\": \"\",\n  \"unit\": \"kg\",\n  \"unitValue\": 500,\n  \"sku\": \"MND-2001\",\n  \"barcode\": \"8901063010277\",\n  \"mrp\": 0,\n  \"price\": 0,\n  \"openingStock\": 0,\n  \"lowStockThreshold\": 10,\n  \"isActive\": true\n}",
+                  "raw": "{\n  \"name\": \"Alphonso Mango\",\n  \"categoryId\": \"\",\n  \"description\": \"\",\n  \"images\": [\n    \"\"\n  ],\n  \"brand\": \"\",\n  \"unit\": \"kg\",\n  \"unitValue\": 500,\n  \"sku\": \"MND-2001\",\n  \"barcode\": \"8901063010277\",\n  \"mrp\": 0,\n  \"price\": 0,\n  \"floorPrice\": {},\n  \"openingStock\": 0,\n  \"lowStockThreshold\": 10,\n  \"isActive\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5254,7 +5355,7 @@
                 "description": "Update a product\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"\",\n  \"categoryId\": \"\",\n  \"description\": \"\",\n  \"images\": [\n    \"\"\n  ],\n  \"brand\": \"\",\n  \"barcode\": {},\n  \"unit\": \"kg\",\n  \"unitValue\": 0,\n  \"mrp\": 0,\n  \"price\": 0,\n  \"isActive\": true\n}",
+                  "raw": "{\n  \"name\": \"\",\n  \"categoryId\": \"\",\n  \"description\": \"\",\n  \"images\": [\n    \"\"\n  ],\n  \"brand\": \"\",\n  \"barcode\": {},\n  \"unit\": \"kg\",\n  \"unitValue\": 0,\n  \"mrp\": 0,\n  \"price\": 0,\n  \"floorPrice\": {},\n  \"isActive\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5320,7 +5421,7 @@
                 "description": "Update the store profile\n\nCommission, approval status, slug and rating are NOT editable here — they are platform decisions. Sending one is a 400, not a silent no-op.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `400`, `403`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"storeName\": \"Sharma Fresh Mandi\",\n  \"description\": \"\",\n  \"logoUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"address\": {\n    \"line1\": \"12 Mandi Road\",\n    \"line2\": \"\",\n    \"city\": \"Pune\",\n    \"state\": \"Maharashtra\",\n    \"pincode\": \"411001\",\n    \"unit\": \"Shop 4, Ground floor\",\n    \"building\": \"Shivaji Market\",\n    \"landmark\": \"Opposite the bus depot\"\n  },\n  \"location\": {\n    \"lat\": 18.5204,\n    \"lng\": 73.8567\n  },\n  \"serviceRadiusKm\": 5,\n  \"codEnabled\": true,\n  \"autoAcceptOrders\": true,\n  \"tagline\": \"Fresh from the mandi every morning\",\n  \"primaryCategory\": \"Grocery\",\n  \"contact\": {\n    \"ownerName\": \"Ramesh Sharma\",\n    \"phone\": \"9876543210\",\n    \"email\": \"orders@sharmafresh.in\",\n    \"whatsapp\": \"9876500000\"\n  },\n  \"gstin\": \"27AAPFU0939F1ZV\",\n  \"fssaiLicense\": \"11223344556677\",\n  \"codMaxAmount\": 0\n}",
+                  "raw": "{\n  \"storeName\": \"Sharma Fresh Mandi\",\n  \"description\": \"\",\n  \"logoUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"address\": {\n    \"line1\": \"12 Mandi Road\",\n    \"line2\": \"\",\n    \"city\": \"Pune\",\n    \"state\": \"Maharashtra\",\n    \"pincode\": \"411001\",\n    \"unit\": \"Shop 4, Ground floor\",\n    \"building\": \"Shivaji Market\",\n    \"landmark\": \"Opposite the bus depot\"\n  },\n  \"location\": {\n    \"lat\": 18.5204,\n    \"lng\": 73.8567\n  },\n  \"serviceRadiusKm\": 5,\n  \"codEnabled\": true,\n  \"autoAcceptOrders\": true,\n  \"tagline\": \"Fresh from the mandi every morning\",\n  \"primaryCategory\": \"Grocery\",\n  \"contact\": {\n    \"ownerName\": \"Ramesh Sharma\",\n    \"phone\": \"9876543210\",\n    \"email\": \"orders@sharmafresh.in\",\n    \"whatsapp\": \"9876500000\"\n  },\n  \"gstin\": \"27AAPFU0939F1ZV\",\n  \"fssaiLicense\": \"11223344556677\",\n  \"codMaxAmount\": 0,\n  \"freeDeliveryThresholdPaise\": 29900,\n  \"dispatchMode\": \"mixed\",\n  \"requirePickupOtp\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5431,7 +5532,7 @@
           "name": "settlements",
           "item": [
             {
-              "name": "One of the store’s own settlements",
+              "name": "One of the store’s own settlements, order by order",
               "request": {
                 "method": "GET",
                 "header": [
@@ -5458,7 +5559,7 @@
                     }
                   ]
                 },
-                "description": "One of the store’s own settlements\n\nAnother vendor’s settlement is a 404 — never a 403, which would confirm the id is real.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`"
+                "description": "One of the store’s own settlements, order by order\n\nThe totals plus `orders[]` — every order in the payout with its sale, commission, refund and net (INTEGER PAISE) — and `adjustments[]` for ledger rows that belong to no order. Another vendor’s settlement is a 404 — never a 403, which would confirm the id is real.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `403`, `404`"
               },
               "response": []
             },
@@ -6137,6 +6238,124 @@
           ]
         },
         {
+          "name": "cod",
+          "item": [
+            {
+              "name": "COD cash the rider is holding",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/cod",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "cod"
+                  ]
+                },
+                "description": "COD cash the rider is holding\n\n`cashInHandPaise` rises on every COD delivery and falls when an admin verifies a deposit or nets it against the wallet. `remittablePaise` is what is left to report.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Deposits the rider reported, newest first",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/cod/remittances",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "cod",
+                    "remittances"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "submitted",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Deposits the rider reported, newest first\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Report a COD cash deposit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/cod/remittances",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "cod",
+                    "remittances"
+                  ]
+                },
+                "description": "Report a COD cash deposit\n\nCreates a `submitted` remittance. Nothing moves until an admin verifies it against the deposit. `reference` (UTR / UPI ref) is required for `upi` and `bank_transfer`; `vendorId` for `store_handover`.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `201`, `403`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountPaise\": 125000,\n  \"mode\": \"upi\",\n  \"reference\": \"412345678901\",\n  \"vendorId\": \"\",\n  \"note\": \"Deposited at the Kothrud hub\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "earnings",
           "item": [
             {
@@ -6707,6 +6926,72 @@
           ]
         },
         {
+          "name": "payout-account",
+          "item": [
+            {
+              "name": "Save the payout account (replaces it)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/payout-account",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "payout-account"
+                  ]
+                },
+                "description": "Save the payout account (replaces it)\n\n`method: \"bank\"` needs `accountNumber` (9–18 digits) and `ifsc`; `method: \"upi\"` needs `upiId`. Switching method clears the other half. A withdrawal already requested keeps the account it was requested to — editing this cannot redirect money in flight.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"method\": \"bank\",\n  \"accountHolderName\": \"Ravi Kumar\",\n  \"accountNumber\": \"50100123456789\",\n  \"ifsc\": \"HDFC0001234\",\n  \"bankName\": \"HDFC Bank\",\n  \"upiId\": \"ravi@okhdfcbank\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "The bank account or UPI id withdrawals go to",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/payout-account",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "payout-account"
+                  ]
+                },
+                "description": "The bank account or UPI id withdrawals go to\n\n`null` until the rider saves one. The account number is returned MASKED (`accountNumberMasked`, last four digits) — never in full.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "profile",
           "item": [
             {
@@ -6896,6 +7181,44 @@
           "name": "wallet",
           "item": [
             {
+              "name": "Ask to be paid out",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/wallet/withdrawals",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "wallet",
+                    "withdrawals"
+                  ]
+                },
+                "description": "Ask to be paid out\n\nThe amount is HELD from the wallet immediately (a `withdrawal` ledger row) and an admin transfers it to the saved account. One open request at a time.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `201`, `403`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountPaise\": 50000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Balance, lifetime totals and the low-balance threshold",
               "request": {
                 "method": "GET",
@@ -6916,6 +7239,40 @@
                   ]
                 },
                 "description": "Balance, lifetime totals and the low-balance threshold\n\nEvery money field is INTEGER PAISE. `lowBalance` is computed on the server against `RIDER_LOW_BALANCE_WARN_PAISE` — the client is never asked to hold a second copy of a server-side threshold. `pickFeeMinPaise`/`pickFeeMaxPaise` are the bounds the per-order fee is drawn from, so the app can state the cost honestly before the rider commits. The wallet is created at zero on first read.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "Cancel an open withdrawal — the held amount goes back",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/wallet/withdrawals/{id}/cancel",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "wallet",
+                    "withdrawals",
+                    "{id}",
+                    "cancel"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Cancel an open withdrawal — the held amount goes back\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`, `404`, `409`"
               },
               "response": []
             },
@@ -7046,6 +7403,83 @@
                   ]
                 },
                 "description": "The ledger, newest first\n\nPaginated `{ data, meta }`. `amountPaise` is SIGNED — positive credits, negative debits — and `balanceAfterPaise` is the stored running balance at the instant the row was written, so the ledger can be reconciled rather than merely read.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "The rider's withdrawal requests, newest first",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/wallet/withdrawals",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "wallet",
+                    "withdrawals"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "requested",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "The rider's withdrawal requests, newest first\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "What the rider can withdraw now, and why not if they cannot",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/delivery/wallet/withdrawals/summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "delivery",
+                    "wallet",
+                    "withdrawals",
+                    "summary"
+                  ]
+                },
+                "description": "What the rider can withdraw now, and why not if they cannot\n\n`withdrawablePaise` = balance − COD cash in hand. `canWithdraw` and `blockedReason` (KYC_NOT_VERIFIED | RIDER_SUSPENDED | PAYOUT_ACCOUNT_REQUIRED | WITHDRAWAL_PENDING | BELOW_MIN_WITHDRAWAL) let the app explain a disabled button instead of failing on tap.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
               },
               "response": []
             }
@@ -7406,6 +7840,257 @@
           ]
         },
         {
+          "name": "banners",
+          "item": [
+            {
+              "name": "Create a banner",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/banners",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "banners"
+                  ]
+                },
+                "description": "Create a banner\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `201`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Diwali sweets are here\",\n  \"subtitle\": \"Up to 20% off at Sharma Sweets\",\n  \"imageUrl\": \"https://cdn.example.com/banners/diwali.webp\",\n  \"ctaLabel\": \"Shop now\",\n  \"link\": {\n    \"type\": \"store\",\n    \"value\": \"66f0c0ffee0000000000abcd\"\n  },\n  \"placement\": \"home\",\n  \"vendorId\": \"\",\n  \"priority\": 0,\n  \"validFrom\": \"2026-10-20T00:00:00+05:30\",\n  \"validTo\": \"2026-11-05T23:59:59+05:30\",\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete a banner",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/banners/{id}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "banners",
+                    "{id}"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Delete a banner\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `204`"
+              },
+              "response": []
+            },
+            {
+              "name": "Edit a banner (switch it off with `isActive: false`)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/banners/{id}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "banners",
+                    "{id}"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Edit a banner (switch it off with `isActive: false`)\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"\",\n  \"subtitle\": \"\",\n  \"imageUrl\": \"\",\n  \"ctaLabel\": \"\",\n  \"link\": {\n    \"type\": \"store\",\n    \"value\": \"66f0c0ffee0000000000abcd\"\n  },\n  \"placement\": \"home\",\n  \"vendorId\": \"\",\n  \"priority\": 0,\n  \"validFrom\": \"\",\n  \"validTo\": \"\",\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Every banner, live ones first",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/banners",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "banners"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "placement",
+                      "value": "home",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "isActive",
+                      "value": "true",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "state",
+                      "value": "live",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Every banner, live ones first\n\nFilter by `placement`, `isActive` or derived `state`.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /admin/banners/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/banners/{id}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "banners",
+                    "{id}"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`, `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "Presigned S3 PUT for a banner image",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/banners/image-upload",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "banners",
+                    "image-upload"
+                  ]
+                },
+                "description": "Presigned S3 PUT for a banner image\n\nPUT the file to `uploadUrl` with the returned headers, then save `publicUrl` as the banner’s `imageUrl`. 503 while object storage is not configured — paste an https image URL instead.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `201`, `503`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contentType\": \"image/webp\",\n  \"sizeBytes\": 240000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "categories",
           "item": [
             {
@@ -7543,6 +8228,200 @@
                     }
                   }
                 }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "cod",
+          "item": [
+            {
+              "name": "COD deposits riders reported, newest first",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/cod/remittances",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "cod",
+                    "remittances"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "submitted",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "partnerId",
+                      "value": "",
+                      "description": "One rider (DeliveryPartner id).",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "COD deposits riders reported, newest first\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "Confirm a deposit — lowers the rider's cash in hand",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/cod/remittances/{id}/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "cod",
+                    "remittances",
+                    "{id}",
+                    "verify"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Confirm a deposit — lowers the rider's cash in hand\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`, `409`"
+              },
+              "response": []
+            },
+            {
+              "name": "Reject a deposit that does not match",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/cod/remittances/{id}/reject",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "cod",
+                    "remittances",
+                    "{id}",
+                    "reject"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Reject a deposit that does not match\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Bank account name does not match KYC\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Riders holding COD cash, most first",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/cod/balances",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "cod",
+                    "balances"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "minCashPaise",
+                      "value": "1",
+                      "description": "Only riders holding at least this much cash, INTEGER PAISE.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Riders holding COD cash, most first\n\n`cashInHandPaise` is what each rider owes the platform; `pendingRemittancePaise` is what they have reported depositing.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`"
               },
               "response": []
             }
@@ -9364,6 +10243,145 @@
           ]
         },
         {
+          "name": "rider-payouts",
+          "item": [
+            {
+              "name": "One withdrawal, with the FULL account number",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/rider-payouts/{id}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "rider-payouts",
+                    "{id}"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "One withdrawal, with the FULL account number\n\nThe person making the transfer needs the whole number. Every call is audited as `admin.rider_payouts.read`.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`, `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "Reject a withdrawal — the held amount goes back to the wallet",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/rider-payouts/{id}/reject",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "rider-payouts",
+                    "{id}",
+                    "reject"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Reject a withdrawal — the held amount goes back to the wallet\n\nThe reason is shown to the rider verbatim.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Bank account name does not match KYC\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Rider withdrawal requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/rider-payouts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "rider-payouts"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "requested",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "partnerId",
+                      "value": "",
+                      "description": "One rider (DeliveryPartner id).",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Rider withdrawal requests\n\nFilter by `status` (requested | paid | rejected | cancelled) and `partnerId`. Account numbers are MASKED here.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "riders",
           "item": [
             {
@@ -10276,6 +11294,58 @@
       "description": "Token with role `super_admin` only.",
       "item": [
         {
+          "name": "cod",
+          "item": [
+            {
+              "name": "Net COD cash against the rider's wallet (SUPER_ADMIN)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{superAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/cod/riders/{partnerId}/settle",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "cod",
+                    "riders",
+                    "{partnerId}",
+                    "settle"
+                  ],
+                  "variable": [
+                    {
+                      "key": "partnerId",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Net COD cash against the rider's wallet (SUPER_ADMIN)\n\nTakes `amountPaise` from the wallet balance and lowers cash in hand by the same amount, in one transaction. Both must cover it.\n\n**Auth** — bearer token, role must be `super_admin`.\n\n**Responses** — `200`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountPaise\": 50000,\n  \"note\": \"Weekly COD netting\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "payments",
           "item": [
             {
@@ -10456,6 +11526,57 @@
           ]
         },
         {
+          "name": "rider-payouts",
+          "item": [
+            {
+              "name": "Mark a withdrawal paid (SUPER_ADMIN)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{superAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/rider-payouts/{id}/pay",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "rider-payouts",
+                    "{id}",
+                    "pay"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Mark a withdrawal paid (SUPER_ADMIN)\n\nCall AFTER the bank / UPI transfer, with its UTR. The rider is notified. Conditional on `requested`, so a second click is a 409, never a second payout.\n\n**Auth** — bearer token, role must be `super_admin`.\n\n**Responses** — `200`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"utr\": \"HDFCN52026121612345\",\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "riders",
           "item": [
             {
@@ -10537,7 +11658,7 @@
                 "description": "Update platform settings (SUPER_ADMIN only)\n\nMerge semantics: an omitted key keeps its current value. Each key is upserted individually so two admins editing different fields do not clobber one another. Every change is audited with a diff of only the keys that moved.\n\n**Auth** — bearer token, role must be `super_admin`.\n\n**Responses** — `200`, `403`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"deliveryFeePaise\": 2900,\n  \"freeDeliveryThresholdPaise\": 49900,\n  \"defaultCommissionPct\": 12,\n  \"codMaxAmountPaise\": 200000,\n  \"serviceRadiusKm\": 5,\n  \"platformName\": \"Mandi\",\n  \"supportEmail\": \"support@example.com\",\n  \"supportPhone\": \"9876543210\",\n  \"maintenanceMode\": true,\n  \"slaMinutes\": 30,\n  \"stuckOrderGraceMinutes\": 10\n}",
+                  "raw": "{\n  \"deliveryFeePaise\": 2900,\n  \"freeDeliveryThresholdPaise\": 49900,\n  \"defaultCommissionPct\": 12,\n  \"codMaxAmountPaise\": 200000,\n  \"serviceRadiusKm\": 5,\n  \"platformName\": \"Mandi\",\n  \"supportEmail\": \"support@example.com\",\n  \"supportPhone\": \"9876543210\",\n  \"maintenanceMode\": true,\n  \"slaMinutes\": 30,\n  \"stuckOrderGraceMinutes\": 10,\n  \"riderMinWithdrawalPaise\": 10000\n}",
                   "options": {
                     "raw": {
                       "language": "json"

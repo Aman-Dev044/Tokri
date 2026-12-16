@@ -53,6 +53,22 @@ export const envValidationSchema = Joi.object({
     }),
   CORS_CREDENTIALS: Joi.boolean().default(true),
 
+  // ── Reverse proxy ───────────────────────────────────────────────
+  // Unset = trust nothing: `req.ip` is the socket address, and an
+  // `X-Forwarded-For` header from the internet is ignored. Behind the
+  // HTTPS nginx on the same host set `TRUST_PROXY=loopback`, or every
+  // request appears to come from 127.0.0.1 and one rate-limit bucket is
+  // shared by every user. Never `true` on a host reachable directly: a
+  // client could then forge its own IP and dodge the limits.
+  TRUST_PROXY: Joi.string()
+    .pattern(/^(loopback|linklocal|uniquelocal|\d{1,2}|[0-9a-fA-F.:/, ]+)$/)
+    .optional()
+    .messages({
+      'string.pattern.base':
+        'TRUST_PROXY must be loopback, a hop count, or a comma-separated list of proxy IPs/CIDRs.',
+    })
+    .allow(''),
+
   // ── Cookies ─────────────────────────────────────────────────────
   COOKIE_DOMAIN: Joi.string().required(),
   COOKIE_SECURE: Joi.boolean().default(true),

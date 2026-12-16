@@ -217,25 +217,61 @@ io('http://49.13.70.253:9988', { auth: { token: accessToken } })   // the ACCESS
 
 ---
 
+### Added in the remaining-work release (rider payouts, COD, store options, banners)
+
+Every amount is integer paise. Errors carry `errors.code`.
+
+- **Rider earnings now reach the wallet.** Every delivery credits its payout as an `earning` row in `GET /delivery/wallet/transactions`.
+  - `GET /delivery/wallet` adds `codCashInHandPaise`, `withdrawablePaise` (= balance − COD cash in hand) and `lifetimeWithdrawnPaise`.
+  - New ledger types: `withdrawal` (−), `withdrawal_reversal` (+) and `cod_settlement` (−).
+- **Payout account:**
+  - `GET /delivery/payout-account` returns `null` or `{method, accountHolderName, accountNumberMasked, ifsc, bankName, upiId, updatedAt}`.
+  - `PUT /delivery/payout-account` takes `{method:"bank", accountHolderName, accountNumber, ifsc, bankName?}` or `{method:"upi", accountHolderName, upiId}`.
+- **Withdrawals:**
+  1. `GET /delivery/wallet/withdrawals/summary` returns `{withdrawablePaise, minWithdrawalPaise, payoutAccount, pendingWithdrawal, canWithdraw, blockedReason}`. `blockedReason` is one of `KYC_NOT_VERIFIED`, `RIDER_SUSPENDED`, `PAYOUT_ACCOUNT_REQUIRED`, `WITHDRAWAL_PENDING` or `BELOW_MIN_WITHDRAWAL`. Use it to explain a disabled button.
+  2. `POST /delivery/wallet/withdrawals {amountPaise}` holds the money at once and returns status `requested`. One open request at a time. Errors: 409 `INSUFFICIENT_WITHDRAWABLE_BALANCE`, 409 `WITHDRAWAL_PENDING`, 400 `BELOW_MIN_WITHDRAWAL`.
+  3. `POST /delivery/wallet/withdrawals/:id/cancel` gives the money back.
+  4. `GET /delivery/wallet/withdrawals` is the history. An admin pays it, recording a `utr`, or rejects it, with `rejectionReason` and the money back. The rider gets a `rider_payout` notification either way.
+- **COD cash:**
+  - `GET /delivery/cod` returns `{cashInHandPaise, pendingRemittancePaise, remittablePaise, lifetimeCollectedPaise, lifetimeRemittedPaise}`.
+  - `POST /delivery/cod/remittances {amountPaise, mode, reference?, vendorId?, note?}` reports a deposit. `mode` is `cash_deposit`, `upi`, `bank_transfer` or `store_handover`; `reference` is required for upi and bank_transfer.
+  - `GET /delivery/cod/remittances` lists them. An admin verifies or rejects each one, or nets cash against the wallet. The rider gets a `rider_cod` notification.
+- **Pickup handover code:** the rider's active order adds `pickupCode` (4 digits, only while `ASSIGNED`) and `pickupHandover {required, verifiedAt}`.
+  - The rider shows the code at the counter. The store enters it with `POST /vendor/orders/:id/handover {code}`, and that moves the order to `PICKED_UP`.
+  - When the store requires it, the rider's `PATCH …/picked-up` returns 409 `PICKUP_HANDOVER_REQUIRED`. Wait for `order.status_changed` instead.
+  - Store-side errors: 400 `PICKUP_CODE_INVALID` (`attemptsRemaining`) and 423 `PICKUP_CODE_LOCKED` (after 5 wrong codes, for 15 minutes).
+- **Store settings** (`GET/PUT /vendor/profile`):
+  - `freeDeliveryThresholdPaise` (`null` = platform default).
+  - `dispatchMode`: `mixed`, `own_riders_only` or `platform_only`.
+  - `requirePickupOtp`.
+- **Floor price:** products carry `floorPrice` (`null` = none).
+  - Setting it needs the `store.manage` permission; otherwise 403 `FLOOR_PRICE_FORBIDDEN`.
+  - A price below it returns 400 `PRICE_BELOW_FLOOR`. A floor above the MRP returns 400 `FLOOR_ABOVE_MRP`.
+- **Settlement detail:** `GET /vendor/settlements/:id` adds:
+  - `orders[] {orderNo, deliveredAt, paymentMethod, salePaise, commissionPaise, refundPaise, netPaise}`
+  - `adjustments[]`
+- **Cart:** `GET /cart` `pricing.freeDeliveryThresholdPaise` is this store's threshold. Drive the "add ₹X for free delivery" bar from it, never a hardcoded 299. `GET /stores/:slug` `freeDeliveryThreshold` uses the store's own value too.
+- **Banners:** `GET /banners?placement=home|cart|store&vendorId=` (public) returns `{id, title, subtitle, imageUrl, ctaLabel, link {type, value}, placement, vendorId, validTo}`.
+  - `link.type` is `store`, `category`, `product`, `coupon` (value = the code from `GET /coupons`), `url` (https) or `none`.
+  - Admins manage banners at `/admin/banners`. Keep `GET /coupons` for the offers list.
+
+---
+
 ## 5. Not in the backend (product decisions, not wiring)
 
 | Asked for by a screen | Today |
 |---|---|
-| A separate "floor price" per SKU | Products have `mrp` and `price` (the selling price) only. Use `price`. |
-| A vendor-set free-delivery threshold | A platform setting, set by an admin: `freeDeliveryThresholdPaise` in `/settings/public`. |
-| A "rider network" toggle (own riders only vs the platform pool) | Dispatch always uses both. |
-| A per-order breakdown inside one settlement | The settlement gives totals and the UTR; per-order lines come from `GET /vendor/earnings/ledger` for the same dates. |
 | A "siren" notification preference | The ringtone comes from the app's `staff_summon` channel (§3); there is no server setting for it. |
-| A vendor-side pickup confirmation or pickup OTP | The rider confirms pickup. |
-| Rider bank account, UPI and wallet withdrawal | Not built. Rider earnings are calculated from delivered orders but never credited to the wallet, so there is no balance to withdraw yet. Decide how riders are paid (weekly bank transfer, wallet credit, COD netting) before building it. |
-| COD cash settlement (cash-in-hand reconciliation) | Not built. `codCollectedPaise` is reported per rider in `/delivery/earnings`; there is no remittance record yet. |
-| Promotional banners | No banner endpoint. Build the home strip from `GET /coupons`. |
+
+Everything else that used to be listed here (floor price, store free-delivery threshold, rider network toggle, settlement order lines, pickup confirmation, rider withdrawals, COD settlement and banners) is now built. See the release notes above.
 
 ## 6. Data and environment (server, not code)
 
 - **Razorpay keys:** until `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set, `POST /checkout/validate` returns `payment.online.available: false` with a reason, and the app should offer COD only. That is the correct behaviour, not a bug.
 - **Product photos:** a product with an empty `images` list shows the app's fallback image. Vendors add photos with the upload in §2.2, which needs S3 configured on the server.
 - **FCM:** push needs `FCM_SERVICE_ACCOUNT_JSON`. Until it is set, only the socket and the in-app inbox work.
+- **HTTPS:** the API is moving behind a domain with TLS (`docs/DEPLOY_HTTPS.md`). Make the base URL configurable and switch to `https://api.<domain>/api/v1` and the socket URL `https://api.<domain>` when the server team announces it. iOS release builds need it.
+- **S3 uploads:** the bucket's CORS allows `PUT` from the web origin. The native apps send no Origin header and are unaffected.
 
 ## Errors
 

@@ -30,12 +30,32 @@ const contentSecurityPolicy = (isDev) => {
   const socketOrigin = origin(socketUrl);
   const wsOrigin = socketOrigin.replace(/^http/, 'ws');
 
+  // Object storage. The browser PUTs product, KYC, proof and banner images
+  // straight to the presigned S3 URL and then shows them, so the storage
+  // host belongs in connect-src AND img-src. AWS S3 is covered by default;
+  // NEXT_PUBLIC_MEDIA_ORIGINS adds others (a MinIO / R2 endpoint, a CDN in
+  // front of the bucket) as a comma-separated list of https origins.
+  // Optional on purpose: an empty list only means "AWS S3 or nothing".
+  const media = (process.env.NEXT_PUBLIC_MEDIA_ORIGINS ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => {
+      const parsed = new URL(value);
+      if (parsed.protocol !== 'https:') {
+        throw new Error(`NEXT_PUBLIC_MEDIA_ORIGINS entries must be https origins, got: ${value}`);
+      }
+      return parsed.origin;
+    });
+  const storage = ['https://*.s3.amazonaws.com', ...media];
+
   const connect = [
     "'self'",
     apiOrigin,
     socketOrigin,
     wsOrigin,
     'https://*.sentry.io',
+    ...storage,
   ];
 
   return [
@@ -46,7 +66,7 @@ const contentSecurityPolicy = (isDev) => {
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://checkout.razorpay.com https://maps.googleapis.com`,
     // Next injects inline <style> for critical CSS; there is no way around this.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.s3.amazonaws.com https://maps.gstatic.com https://maps.googleapis.com",
+    `img-src 'self' data: blob: ${storage.join(' ')} https://maps.gstatic.com https://maps.googleapis.com`,
     `connect-src ${connect.join(' ')}`,
     'frame-src https://api.razorpay.com',
     "worker-src 'self' blob:",

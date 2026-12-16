@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
@@ -25,6 +25,11 @@ export class ListCouponsQueryDto extends AdminListQueryDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  // The raw query value: implicit conversion reads "false" as true,
+  // which turned `?isActive=false` into a list of the ACTIVE coupons.
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) =>
+    obj[key] === 'true' ? true : obj[key] === 'false' ? false : obj[key],
+  )
   @IsBoolean()
   isActive?: boolean;
 

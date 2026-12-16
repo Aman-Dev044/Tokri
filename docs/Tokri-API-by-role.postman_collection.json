@@ -338,6 +338,58 @@
       "description": "**Who can call these:** Super Admin only\n\nToken with role `super_admin` only.",
       "item": [
         {
+          "name": "cod",
+          "item": [
+            {
+              "name": "[SUPER ADMIN] Net COD cash against the rider wallet",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{superAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/cod/riders/:partnerId/settle",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "cod",
+                    "riders",
+                    ":partnerId",
+                    "settle"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Super Admin only\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/admin/cod/riders/:partnerId/settle`\n\n---\n\nNet COD cash against the rider wallet\n\n**Auth** — bearer token, role must be `super_admin`.\n\n**Responses** — `200` `{ remittance, balancePaise, cashInHandPaise }` · `403` for ADMIN · `409 INSUFFICIENT_WALLET_BALANCE`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountPaise\": 50000,\n  \"note\": \"Weekly COD netting\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "payments",
           "item": [
             {
@@ -533,6 +585,57 @@
                   "port": "9988"
                 },
                 "description": "**👤 Role:** Super Admin only\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/admin/reports`\n\n---\n\nRun one report over a window (SUPER_ADMIN only)\n\n`report` picks the read model; `grouping` must be one it supports. Rows are sparse (no row for an empty bucket) and answer in the usual `{ data, meta }` envelope, unpaged. Money is INTEGER PAISE, percentages are 0–100, and `null` means \"not measurable for this row\" — never zero. Buckets are UTC days.\n\nRow keys — sales: date, orders, gmvPaise, aovPaise, discountPaise, commissionPaise · vendor_performance: vendorId, vendor, city, orders, gmvPaise, commissionPaise, cancelPct · product_performance: aisleKey, products, units, gmvPaise, sharePct · delivery_performance: date, deliveries, avgMinutes, onTimePct, failed · tax_summary: slab, orders, taxablePaise, taxPaise.\n\n**Auth** — bearer token, role must be `super_admin`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "rider-payouts",
+          "item": [
+            {
+              "name": "[SUPER ADMIN] Mark a withdrawal paid, with the UTR",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{superAdminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/rider-payouts/:id/pay",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "rider-payouts",
+                    ":id",
+                    "pay"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Super Admin only\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/admin/rider-payouts/:id/pay`\n\n---\n\nMark a withdrawal paid, with the UTR\n\nCall after the bank / UPI transfer. A second call is `409`, never a second payout.\n\n**Auth** — bearer token, role must be `super_admin`.\n\n**Responses** — `200` status `paid` · `403` for ADMIN · `409 WITHDRAWAL_NOT_OPEN`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"utr\": \"HDFCN52026121612345\",\n  \"note\": \"NEFT batch 16-Dec\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             }
@@ -1513,6 +1616,225 @@
           ]
         },
         {
+          "name": "banners",
+          "item": [
+            {
+              "name": "[ADMIN] Every banner (CMS list)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/banners",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "state",
+                      "value": "live",
+                      "disabled": true
+                    },
+                    {
+                      "key": "placement",
+                      "value": "home",
+                      "disabled": true
+                    },
+                    {
+                      "key": "isActive",
+                      "value": "true",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/admin/banners`\n\n---\n\nEvery banner (CMS list)\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` `{ data: [{ id, title, imageUrl, link, placement, vendorId, priority, validFrom, validTo, isActive, state, storeName }], meta }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Create a banner",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/banners",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/admin/banners`\n\n---\n\nCreate a banner\n\n`imageUrl` must be https. `link.type` ∈ none, store, category, product, coupon, url (https).\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `201` the banner · `400 BANNER_LINK_INVALID / BANNER_WINDOW_INVALID`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Diwali sweets are here\",\n  \"subtitle\": \"Up to 20% off\",\n  \"imageUrl\": \"https://cdn.example.com/banners/diwali.webp\",\n  \"ctaLabel\": \"Shop now\",\n  \"link\": {\n    \"type\": \"coupon\",\n    \"value\": \"DIWALI20\"\n  },\n  \"placement\": \"home\",\n  \"priority\": 10,\n  \"validFrom\": \"2026-10-20T00:00:00+05:30\",\n  \"validTo\": \"2026-11-05T23:59:59+05:30\",\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Edit a banner (isActive:false switches it off)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/banners/:id",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners",
+                    ":id"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/admin/banners/:id`\n\n---\n\nEdit a banner (isActive:false switches it off)\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` · `404`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isActive\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Delete a banner",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/banners/:id",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners",
+                    ":id"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `DELETE http://49.13.70.253:9988/api/v1/admin/banners/:id`\n\n---\n\nDelete a banner\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `204` · `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Presigned S3 upload for a banner image",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/banners/image-upload",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners",
+                    "image-upload"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/admin/banners/image-upload`\n\n---\n\nPresigned S3 upload for a banner image\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `201` `{ uploadUrl, method, headers, publicUrl, expiresAt }` · `503` S3 not configured",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contentType\": \"image/webp\",\n  \"sizeBytes\": 240000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "categories",
           "item": [
             {
@@ -1672,6 +1994,185 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"\",\n  \"aisleKey\": \"fruits\",\n  \"parentId\": \"\",\n  \"imageUrl\": \"\",\n  \"sortOrder\": 0,\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "cod",
+          "item": [
+            {
+              "name": "[ADMIN] Riders holding COD cash, most first",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/cod/balances",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "cod",
+                    "balances"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "minCashPaise",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/admin/cod/balances`\n\n---\n\nRiders holding COD cash, most first\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` `{ data: [{ partnerId, name, phone, cashInHandPaise, balancePaise, pendingRemittancePaise }], meta }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] COD deposits riders reported",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/cod/remittances",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "cod",
+                    "remittances"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "submitted",
+                      "disabled": true
+                    },
+                    {
+                      "key": "partnerId",
+                      "value": "<partnerId>",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/admin/cod/remittances`\n\n---\n\nCOD deposits riders reported\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` `{ data, meta }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Confirm a deposit (lowers cash in hand)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/cod/remittances/:id/verify",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "cod",
+                    "remittances",
+                    ":id",
+                    "verify"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/admin/cod/remittances/:id/verify`\n\n---\n\nConfirm a deposit (lowers cash in hand)\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` · `409 REMITTANCE_NOT_OPEN / REMITTANCE_EXCEEDS_CASH_IN_HAND`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Reject a deposit that does not match",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/cod/remittances/:id/reject",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "cod",
+                    "remittances",
+                    ":id",
+                    "reject"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/admin/cod/remittances/:id/reject`\n\n---\n\nReject a deposit that does not match\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` · `409 REMITTANCE_NOT_OPEN`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"No matching UPI credit\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3739,6 +4240,142 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"hidden\": true,\n  \"reason\": \"Contains a phone number\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "rider-payouts",
+          "item": [
+            {
+              "name": "[ADMIN] Rider withdrawal requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/rider-payouts",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "rider-payouts"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "requested",
+                      "disabled": true
+                    },
+                    {
+                      "key": "partnerId",
+                      "value": "<partnerId>",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/admin/rider-payouts`\n\n---\n\nRider withdrawal requests\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` `{ data, meta }` (account numbers masked)"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] One withdrawal with the full account number (audited)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/rider-payouts/:id",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "rider-payouts",
+                    ":id"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/admin/rider-payouts/:id`\n\n---\n\nOne withdrawal with the full account number (audited)\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` with `destination.accountNumber` · `404`"
+              },
+              "response": []
+            },
+            {
+              "name": "[ADMIN] Reject a withdrawal (money back to the wallet)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/admin/rider-payouts/:id/reject",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "rider-payouts",
+                    ":id",
+                    "reject"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Admin or Super Admin\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/admin/rider-payouts/:id/reject`\n\n---\n\nReject a withdrawal (money back to the wallet)\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200` · `409 WITHDRAWAL_NOT_OPEN`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Bank account name does not match KYC\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -7394,6 +8031,52 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "[VENDOR] Confirm handover with the rider’s pickup code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/orders/:id/handover",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "orders",
+                    ":id",
+                    "handover"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/orders/:id/handover`\n\n---\n\nConfirm handover with the rider’s pickup code\n\nThe rider shows a 4-digit `pickupCode`. A match moves the order ASSIGNED → PICKED_UP. Required when the store has `requirePickupOtp`. Permission `orders.update`.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200` order detail · `400 PICKUP_CODE_INVALID` · `409 HANDOVER_NOT_EXPECTED` · `423 PICKUP_CODE_LOCKED`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"4821\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
             }
           ]
         },
@@ -8047,7 +8730,7 @@
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/vendor/profile`\n\n---\n\nUpdate the store profile\n\nCommission, approval status, slug and rating are NOT editable here — they are platform decisions. Sending one is a 400, not a silent no-op.\n\nAlso: `tagline` (≤150), `primaryCategory`, `contact{ownerName, phone, email, whatsapp}`, `gstin`, `fssaiLicense`, `autoAcceptOrders`, address `unit` / `building` / `landmark`. `null` clears an optional field.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `400`, `403`",
+                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/vendor/profile`\n\n---\n\nUpdate the store profile\n\nCommission, approval status, slug and rating are NOT editable here — they are platform decisions. Sending one is a 400, not a silent no-op.\n\nAlso: `tagline` (≤150), `primaryCategory`, `contact{ownerName, phone, email, whatsapp}`, `gstin`, `fssaiLicense`, `autoAcceptOrders`, address `unit` / `building` / `landmark`. `null` clears an optional field.\n\nAlso: `freeDeliveryThresholdPaise` (null = platform default), `dispatchMode` (`mixed` | `own_riders_only` | `platform_only`), `requirePickupOtp`.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `200`, `400`, `403`",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"storeName\": \"Sharma Fresh Mandi\",\n  \"tagline\": \"Fresh from the mandi every morning\",\n  \"primaryCategory\": \"Grocery\",\n  \"gstin\": \"27AAPFU0939F1ZV\",\n  \"fssaiLicense\": \"11223344556677\",\n  \"contact\": {\n    \"ownerName\": \"Ramesh Sharma\",\n    \"phone\": \"9876543210\",\n    \"email\": \"orders@sharmafresh.in\",\n    \"whatsapp\": \"9876500000\"\n  },\n  \"autoAcceptOrders\": false,\n  \"address\": {\n    \"line1\": \"MG Road\",\n    \"unit\": \"Shop 4\",\n    \"building\": \"Shivaji Market\",\n    \"landmark\": \"Opposite the bus depot\",\n    \"city\": \"Pune\",\n    \"state\": \"Maharashtra\",\n    \"pincode\": \"411001\"\n  },\n  \"serviceRadiusKm\": 5\n}",
@@ -8825,6 +9508,136 @@
           ]
         },
         {
+          "name": "cod",
+          "item": [
+            {
+              "name": "[RIDER] COD cash you are holding",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/cod",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "cod"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/delivery/cod`\n\n---\n\nCOD cash you are holding\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200` `{ cashInHandPaise, pendingRemittancePaise, remittablePaise, lifetimeCollectedPaise, lifetimeRemittedPaise }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[RIDER] Report a COD cash deposit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/cod/remittances",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "cod",
+                    "remittances"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/delivery/cod/remittances`\n\n---\n\nReport a COD cash deposit\n\n`mode` ∈ cash_deposit, upi, bank_transfer, store_handover. `reference` required for upi / bank_transfer; `vendorId` for store_handover. Nothing moves until an admin verifies it.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `201` `{ id, amountPaise, mode, reference, status, submittedAt, processedAt, rejectionReason }` · `409 REMITTANCE_EXCEEDS_CASH_IN_HAND`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountPaise\": 125000,\n  \"mode\": \"upi\",\n  \"reference\": \"412345678901\",\n  \"note\": \"Paid to company UPI\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[RIDER] Your reported deposits",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/cod/remittances",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "cod",
+                    "remittances"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "submitted",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/delivery/cod/remittances`\n\n---\n\nYour reported deposits\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200` `{ data: [{ id, amountPaise, mode, reference, status, submittedAt, processedAt, rejectionReason }], meta }`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "earnings",
           "item": [
             {
@@ -9500,6 +10313,86 @@
           ]
         },
         {
+          "name": "payout-account",
+          "item": [
+            {
+              "name": "[RIDER] Your bank account / UPI id for withdrawals",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/payout-account",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "payout-account"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/delivery/payout-account`\n\n---\n\nYour bank account / UPI id for withdrawals\n\n`null` until saved. The account number is masked (last four digits).\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200` `{ method, accountHolderName, accountNumberMasked, ifsc, bankName, upiId, updatedAt }` or `null`"
+              },
+              "response": []
+            },
+            {
+              "name": "[RIDER] Save the payout account (bank or UPI)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/payout-account",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "payout-account"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/delivery/payout-account`\n\n---\n\nSave the payout account (bank or UPI)\n\nBank: `accountNumber` (9–18 digits) + `ifsc`. UPI: `{ method: \"upi\", accountHolderName, upiId: \"name@bank\" }`. Switching method clears the other half.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200` the saved account · `400` validation",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"method\": \"bank\",\n  \"accountHolderName\": \"Ravi Kumar\",\n  \"accountNumber\": \"50100123456789\",\n  \"ifsc\": \"HDFC0001234\",\n  \"bankName\": \"HDFC Bank\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "profile",
           "item": [
             {
@@ -9902,6 +10795,167 @@
                   "port": "9988"
                 },
                 "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/delivery/wallet/transactions`\n\n---\n\nThe ledger, newest first\n\nPaginated `{ data, meta }`. `amountPaise` is SIGNED — positive credits, negative debits — and `balanceAfterPaise` is the stored running balance at the instant the row was written, so the ledger can be reconciled rather than merely read.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`"
+              },
+              "response": []
+            },
+            {
+              "name": "[RIDER] What you can withdraw now (and why not)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals/summary",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "wallet",
+                    "withdrawals",
+                    "summary"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals/summary`\n\n---\n\nWhat you can withdraw now (and why not)\n\n`withdrawablePaise` = balance − COD cash in hand. `blockedReason` ∈ KYC_NOT_VERIFIED, RIDER_SUSPENDED, PAYOUT_ACCOUNT_REQUIRED, WITHDRAWAL_PENDING, BELOW_MIN_WITHDRAWAL.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200` `{ balancePaise, codCashInHandPaise, withdrawablePaise, minWithdrawalPaise, payoutAccount, pendingWithdrawal, canWithdraw, blockedReason }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[RIDER] Request a withdrawal to your account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "wallet",
+                    "withdrawals"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals`\n\n---\n\nRequest a withdrawal to your account\n\nThe amount is held from the wallet immediately; an admin transfers it and records the UTR. One open request at a time.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `201` `{ id, amountPaise, status, destination { method, accountHolderName, accountNumberMasked, ifsc, upiId }, requestedAt, processedAt, utr, rejectionReason }` · `400 BELOW_MIN_WITHDRAWAL` · `403 KYC_NOT_VERIFIED` · `409 PAYOUT_ACCOUNT_REQUIRED / WITHDRAWAL_PENDING / INSUFFICIENT_WITHDRAWABLE_BALANCE`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountPaise\": 50000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[RIDER] Your withdrawal history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "wallet",
+                    "withdrawals"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "requested",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals`\n\n---\n\nYour withdrawal history\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200` `{ data: [{ id, amountPaise, status, destination { method, accountHolderName, accountNumberMasked, ifsc, upiId }, requestedAt, processedAt, utr, rejectionReason }], meta }`"
+              },
+              "response": []
+            },
+            {
+              "name": "[RIDER] Cancel an open withdrawal (money comes back)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{riderToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals/:id/cancel",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "delivery",
+                    "wallet",
+                    "withdrawals",
+                    ":id",
+                    "cancel"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/delivery/wallet/withdrawals/:id/cancel`\n\n---\n\nCancel an open withdrawal (money comes back)\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200` status `cancelled` · `404` · `409 WITHDRAWAL_NOT_OPEN`"
               },
               "response": []
             }
@@ -11717,6 +12771,53 @@
                     }
                   }
                 }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "banners",
+          "item": [
+            {
+              "name": "[PUBLIC] Live promotional banners",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/banners",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "banners"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "placement",
+                      "value": "home",
+                      "disabled": true
+                    },
+                    {
+                      "key": "vendorId",
+                      "value": "<storeId>",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/banners`\n\n---\n\nLive promotional banners\n\nActive and in date, highest priority first. `placement` defaults to `home`. With `vendorId`: that store’s banners + platform-wide.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200` `{ data: [{ id, title, subtitle, imageUrl, ctaLabel, link { type, value }, placement, vendorId, validTo }], meta }`"
               },
               "response": []
             }

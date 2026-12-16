@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 
@@ -35,6 +37,9 @@ import {
   PresignedUpload,
 } from './proof-photo.service';
 import { applyTransition } from './order-transition.util';
+import { pickupCodeFor } from './pickup-code';
+import { RiderWalletService } from './rider-wallet.service';
+import { problem } from '../shop/common/problem';
 import { ActiveOrder, DeliveryTracking, Waypoint } from './types';
 
 /** RFC 4918 423 Locked — absent from Nest's HttpStatus enum. */
@@ -81,6 +86,8 @@ export class DeliveryOrdersService {
     private readonly geo: GeoService,
     private readonly realtime: RealtimeService,
     private readonly proofPhoto: DeliveryProofPhotoService,
+    private readonly wallet: RiderWalletService,
+    private readonly config: ConfigService,
   ) {}
 
   // ──────────────────────────────────────────────────────────────────
@@ -226,8 +233,33 @@ export class DeliveryOrdersService {
   //  Transitions
   // ──────────────────────────────────────────────────────────────────
 
-  /** ASSIGNED → PICKED_UP. The goods have left the store. */
-  pickedUp(user: JwtUser, orderId: string): Promise<ActiveOrder> {
+  /**
+   * ASSIGNED → PICKED_UP. The goods have left the store.
+   *
+   * A store with `requirePickupOtp` confirms the handover itself, by
+   * entering the rider's pickup code — which moves the order on its own.
+   * The rider's tap is refused there until that has happened, so a rider
+   * cannot mark goods collected that the store never handed over.
+   */
+  async pickedUp(user: JwtUser, orderId: string): Promise<ActiveOrder> {
+    const partner = await this.delivery.requirePartner(user);
+    const order = await this.riderOrder(orderId, partner._id);
+    if (order.status === OrderStatus.ASSIGNED && !order.proof?.pickupVerifiedAt) {
+      const store = await this.vendors
+        .findById(order.vendorId)
+        .select('requirePickupOtp')
+        .lean<{ requirePickupOtp?: boolean } | null>()
+        .exec();
+      if (store?.requirePickupOtp) {
+        throw new ConflictException(
+          problem(
+            'PICKUP_HANDOVER_REQUIRED',
+            'Show your pickup code to the store. They confirm the handover, ' +
+              'and the order moves to picked up on its own.',
+          ),
+        );
+      }
+    }
     return this.transition(user, orderId, OrderStatus.PICKED_UP, null);
   }
 
@@ -412,10 +444,40 @@ export class DeliveryOrdersService {
     order.proof.otpVerifiedAt = now;
     if (dto.photoUrl) order.proof.photoUrl = dto.photoUrl;
 
+    // The payout is the figure the offer card promised: the same
+    // `GeoService.payoutPaise` on the same store→drop distance.
+    const store = await this.vendors
+      .findById(order.vendorId)
+      .select('location')
+      .lean<{ location?: VendorDocument['location'] | null } | null>()
+      .exec();
+    const payoutPaise = this.geo.payoutPaise(
+      this.geo.distanceKm(store?.location ?? null, order.address.location),
+    );
+    const codCollectedPaise = codAmountOf(order);
+
+    // Outside the transaction: an upsert racing its own unique index
+    // inside one would abort the delivery for a reason unrelated to it.
+    await this.wallet.ensureWallet(partner._id);
+
+    let credited: { balanceAfterPaise: number } | null = null;
+
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
         await order.save({ session });
+
+        // Paid in the SAME transaction as the delivery: an order is never
+        // DELIVERED without its EARNING row, and the UNIQUE
+        // `one_earning_per_order` index means a retry can never pay twice.
+        credited = await this.wallet.creditDelivery({
+          partnerId: partner._id,
+          orderId: order._id,
+          orderNo: order.orderNo,
+          payoutPaise,
+          codCollectedPaise,
+          session,
+        });
 
         // Freed and credited in the SAME transaction as the delivery: a
         // rider still held against a delivered order can never be
@@ -442,6 +504,12 @@ export class DeliveryOrdersService {
       now,
       Role.DELIVERY,
     );
+
+    // After the commit, never inside it — see `announceBalance`.
+    const applied = credited as unknown as { balanceAfterPaise: number } | null;
+    if (applied) {
+      await this.wallet.announceBalance(user.sub, applied.balanceAfterPaise);
+    }
 
     return this.toActiveOrder(order, assignment);
   }
@@ -514,11 +582,12 @@ export class DeliveryOrdersService {
     const [vendor, customer] = await Promise.all([
       this.vendors
         .findById(order.vendorId)
-        .select('storeName location address')
+        .select('storeName location address requirePickupOtp')
         .lean<{
           storeName: string;
           location?: VendorDocument['location'] | null;
           address?: { line1?: string; city?: string } | null;
+          requirePickupOtp?: boolean;
         } | null>()
         .exec(),
       this.users
@@ -581,6 +650,20 @@ export class DeliveryOrdersService {
       etaMinutes: this.geo.etaMinutes(distanceKm),
       payoutPaise: this.geo.payoutPaise(distanceKm),
       otp: otpStateOf(assignment),
+      pickupCode:
+        order.status === OrderStatus.ASSIGNED && order.deliveryPartnerId
+          ? pickupCodeFor(
+              this.config.getOrThrow<string>('jwt.accessSecret'),
+              order._id.toString(),
+              order.deliveryPartnerId.toString(),
+            )
+          : null,
+      pickupHandover: {
+        required: vendor?.requirePickupOtp ?? false,
+        verifiedAt: order.proof?.pickupVerifiedAt
+          ? order.proof.pickupVerifiedAt.toISOString()
+          : null,
+      },
     };
   }
 

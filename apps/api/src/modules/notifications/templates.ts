@@ -280,6 +280,60 @@ export const NotificationTemplates = {
     };
   },
 
+  /** A withdrawal reached the rider's bank / UPI. */
+  withdrawalPaid(amountPaise: number, utr: string): NotificationEvent {
+    return {
+      type: NotificationType.RIDER_PAYOUT,
+      title: 'Payout sent',
+      body:
+        `₹${rupees(amountPaise)} has been sent to your account. ` +
+        `Reference: ${utr}.`,
+      data: { amountPaise, utr, status: 'paid' },
+    };
+  },
+
+  /** A withdrawal was refused; the held money is back in the wallet. */
+  withdrawalRejected(amountPaise: number, reason: string): NotificationEvent {
+    return {
+      type: NotificationType.RIDER_PAYOUT,
+      title: 'Withdrawal not processed',
+      body:
+        `Your withdrawal of ₹${rupees(amountPaise)} was not processed: ` +
+        `${reason}. The amount is back in your wallet.`,
+      data: { amountPaise, status: 'rejected' },
+    };
+  },
+
+  /** An admin decided a COD cash remittance. */
+  codRemittanceDecided(
+    amountPaise: number,
+    verified: boolean,
+    reason: string | null,
+  ): NotificationEvent {
+    return {
+      type: NotificationType.RIDER_COD,
+      title: verified ? 'Cash deposit confirmed' : 'Cash deposit not matched',
+      body: verified
+        ? `Your COD deposit of ₹${rupees(amountPaise)} is confirmed.`
+        : `We could not match your COD deposit of ₹${rupees(amountPaise)}` +
+          (reason ? `: ${reason}.` : '.') +
+          ' Please check the reference and submit it again.',
+      data: { amountPaise, status: verified ? 'verified' : 'rejected' },
+    };
+  },
+
+  /** COD cash was netted against the rider's wallet by an admin. */
+  codSettledFromWallet(amountPaise: number, balancePaise: number): NotificationEvent {
+    return {
+      type: NotificationType.RIDER_COD,
+      title: 'COD cash settled from wallet',
+      body:
+        `₹${rupees(amountPaise)} of COD cash you were holding was settled ` +
+        `from your wallet. Your balance is now ₹${rupees(balancePaise)}.`,
+      data: { amountPaise, balancePaise, status: 'settled' },
+    };
+  },
+
   /** The rider has sent their documents in. `slaHours` is the promise. */
   kycSubmitted(slaHours: number): NotificationEvent {
     return {

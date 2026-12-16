@@ -305,6 +305,7 @@ const CART_PRICING = {
   deliveryFee: 2900,
   taxes: CART_TAXES,
   grandTotal: CART_SUBTOTAL + 2900 + CART_TAXES,
+  freeDeliveryThresholdPaise: 49_900,
 };
 
 const CART = {

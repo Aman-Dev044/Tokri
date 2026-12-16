@@ -1182,6 +1182,23 @@
   white-space: nowrap;
 }
 
+/* Banner artwork — one fixed 16:9 crop, so a column of banners lines up
+   whatever size each upload happened to be. */
+.thumb {
+  display: block;
+  width: 6rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-sm);
+  background: var(--glass);
+}
+
+.thumbLarge {
+  width: 100%;
+  max-width: 24rem;
+}
+
 /* --------------------------------------------------------------------------
    Skeletons — shaped like the content they stand in for
    -------------------------------------------------------------------------- */

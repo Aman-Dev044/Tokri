@@ -24,7 +24,11 @@ import {
   DeliveryAssignmentDocument,
   AssignmentStatus,
 } from '../../database/schemas/delivery-assignment.schema';
-import { Vendor, VendorDocument } from '../../database/schemas/vendor.schema';
+import {
+  DispatchMode,
+  Vendor,
+  VendorDocument,
+} from '../../database/schemas/vendor.schema';
 import { RealtimeService } from '../../realtime/realtime.service';
 import {
   MAX_ASSIGNMENT_ATTEMPTS,
@@ -153,7 +157,7 @@ export class AssignmentService {
 
     const vendor = await this.vendors
       .findById(order.vendorId)
-      .select('storeName location serviceRadiusKm address')
+      .select('storeName location serviceRadiusKm address dispatchMode')
       .exec();
     if (!vendor) return { result: 'not_dispatchable' };
 
@@ -275,9 +279,10 @@ export class AssignmentService {
               isAvailable: true,
               activeOrderId: null,
               _id: { $nin: exclude },
-              // A store's own riders plus the shared platform pool.
-              // Another vendor's rider is not a candidate.
-              $or: [{ vendorId: vendor._id }, { vendorId: null }],
+              // Another vendor's rider is never a candidate. Whether the
+              // store's own riders, the platform pool or both are, is
+              // the store's `dispatchMode`.
+              ...riderPoolFilter(vendor),
             },
           },
         },
@@ -1160,6 +1165,28 @@ export class AssignmentService {
 }
 
 /** Cash the rider must collect: zero unless this is an unpaid COD order. */
+/**
+ * The rider pool a store's orders may be offered to.
+ *
+ *   mixed            own riders + the platform pool (the default, and what
+ *                    a store with no `dispatchMode` stored gets)
+ *   own_riders_only  `vendorId` = this store
+ *   platform_only    `vendorId` = null
+ */
+export const riderPoolFilter = (vendor: {
+  _id: Types.ObjectId;
+  dispatchMode?: DispatchMode | null;
+}): Record<string, unknown> => {
+  switch (vendor.dispatchMode) {
+    case DispatchMode.OWN_RIDERS_ONLY:
+      return { vendorId: vendor._id };
+    case DispatchMode.PLATFORM_ONLY:
+      return { vendorId: null };
+    default:
+      return { $or: [{ vendorId: vendor._id }, { vendorId: null }] };
+  }
+};
+
 export const codAmountOf = (order: OrderDocument): number =>
   order.payment.method === PaymentMethod.COD &&
   order.payment.status !== PaymentStatus.PAID

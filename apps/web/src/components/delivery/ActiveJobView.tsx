@@ -24,9 +24,19 @@
  * 5. A wrong code is 400 with `errors: { attemptsRemaining, locked }`; the
  *    FIFTH wrong code is 423 LOCKED, not 429. Reading 429 as the lock (the
  *    previous build did) meant the rider hit the real lock with no warning.
+ *
+ * ── THE PICKUP CODE ─────────────────────────────────────────────────────────
+ * While the order is ASSIGNED the API sends a 4-digit `pickupCode` for the
+ * rider to SHOW at the counter — the opposite of the delivery OTP, which is
+ * typed and never shown. A store with `pickupHandover.required` confirms the
+ * handover by typing that code, and that confirmation is what moves the
+ * order to PICKED_UP; the rider's own "Picked up" tap is refused there with
+ * 409 `PICKUP_HANDOVER_REQUIRED`. So on such a store the button becomes a
+ * waiting state, and the screen re-reads the job every few seconds (on top
+ * of the `order.status_changed` socket event) until the store has confirmed.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import styles from './delivery.module.css';
@@ -40,14 +50,16 @@ import { TrackingPanel } from './TrackingPanel';
 import { CardSkeleton } from './Skeletons';
 import { useHideNav } from './RiderShell';
 import { useRider } from './RiderProvider';
-import { IconBox, IconCheck, IconStore, IconWallet } from './icons';
+import { IconBox, IconCheck, IconClock, IconStore, IconWallet } from './icons';
 import { ApiError } from '@/lib/api-client';
 import { APP_NAME } from '@/config/brand';
 import {
   deliverOrder,
   failDelivery,
+  fetchActiveOrder,
   markOutForDelivery,
   markPickedUp,
+  problemCode,
   readOtpFailure,
 } from '@/lib/delivery/api';
 import { distanceKm, etaMinutes, money, rupeesOnly } from '@/lib/delivery/format';
@@ -69,6 +81,12 @@ const FAIL_REASONS = [
 
 /** The OTP the customer reads out is four digits — `randomInt(0, 10_000)`. */
 const OTP_LENGTH = 4;
+
+/**
+ * How often the job is re-read while the store is confirming the handover.
+ * The socket usually gets there first; this is the floor for when it does not.
+ */
+const HANDOVER_POLL_MS = 5_000;
 
 export function ActiveJobView({ orderId }: { orderId: string }) {
   useHideNav();
@@ -116,6 +134,15 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
   const [failOpen, setFailOpen] = useState(false);
   const [done, setDone] = useState(false);
 
+  /**
+   * Set when the API refused "Picked up" with PICKUP_HANDOVER_REQUIRED. The
+   * active order says the same thing in `pickupHandover.required`, but a
+   * store can switch the setting on mid-job — the refusal is the newer fact.
+   * `handoverDetail` is the API's own sentence, shown as it was sent.
+   */
+  const [handoverRefused, setHandoverRefused] = useState(false);
+  const [handoverDetail, setHandoverDetail] = useState<string | null>(null);
+
   const job: ActiveOrder | null = activeOrder;
   const status = job?.status;
   const step: JobStep = status === undefined ? 'GO_TO_STORE' : stepForStatus(status, arrived);
@@ -141,8 +168,49 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
 
   /* Moving forward clears the local "arrived" flag for the next job. */
   useEffect(() => {
-    if (status !== 'ASSIGNED') setArrived(false);
+    if (status !== 'ASSIGNED') {
+      setArrived(false);
+      setHandoverRefused(false);
+      setHandoverDetail(null);
+    }
   }, [status]);
+
+  const pickupCode = status === 'ASSIGNED' ? (job?.pickupCode ?? null) : null;
+  /** The store must type the code, and has not yet. */
+  const awaitingHandover =
+    status === 'ASSIGNED' &&
+    job !== null &&
+    job.pickupHandover.verifiedAt === null &&
+    (job.pickupHandover.required || handoverRefused);
+
+  /*
+    While the store is confirming, re-read the job every few seconds so the
+    screen moves on by itself the moment the code is accepted. Only on the
+    collect step — the rider is at the counter — and only while the tab is
+    visible. The socket's `order.status_changed` usually wins; this is the
+    floor for when it is down.
+  */
+  const pollingHandover = awaitingHandover && step === 'AT_STORE' && !jobIsSample;
+  const pollBusy = useRef(false);
+  useEffect(() => {
+    if (!pollingHandover) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || pollBusy.current) return;
+      pollBusy.current = true;
+      void fetchActiveOrder()
+        .then((next) => {
+          if (next === null) refresh();
+          else setActiveOrder(next);
+        })
+        .catch(() => {
+          // A missed poll is not news; the next tick, or the socket, tries again.
+        })
+        .finally(() => {
+          pollBusy.current = false;
+        });
+    }, HANDOVER_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [pollingHandover, refresh, setActiveOrder]);
 
   const advance = useCallback(
     async (action: () => Promise<ActiveOrder | null>) => {
@@ -156,7 +224,17 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
         if (next !== null) setActiveOrder(next);
         refresh();
       } catch (cause) {
-        if (cause instanceof ApiError && cause.status === 409) {
+        if (
+          cause instanceof ApiError &&
+          cause.status === 409 &&
+          problemCode(cause) === 'PICKUP_HANDOVER_REQUIRED'
+        ) {
+          // Not a failure: this store confirms the handover itself. Switch to
+          // the waiting state and let the store's confirmation move the order.
+          setHandoverRefused(true);
+          setHandoverDetail(cause.problem.detail ?? null);
+          refresh();
+        } else if (cause instanceof ApiError && cause.status === 409) {
           setProblem(`This order has already moved on. Pulling the latest from ${APP_NAME}…`);
           refresh();
         } else {
@@ -256,7 +334,7 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
           </span>
           <h1 className={styles.h1}>Delivered</h1>
           <p className={styles.lede}>
-            Nice work. Your earnings update once {APP_NAME} settles the order.
+            Nice work. Your payout for this job has been added to your wallet.
           </p>
         </div>
         <Dock>
@@ -403,6 +481,17 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
               {distanceKm(job.distanceKm)} total · you earn {money(job.payoutPaise)}
             </p>
 
+            {pickupCode === null ? null : (
+              <PickupCodeCard
+                code={pickupCode}
+                hint={
+                  job.pickupHandover.required
+                    ? 'The store types this in to hand the order over.'
+                    : 'Show this at the counter if the store asks for it.'
+                }
+              />
+            )}
+
             <PlaceCard kind="pickup" place={job.pickup} showMap />
           </>
         ) : null}
@@ -412,6 +501,31 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
             <h1 className={styles.h1}>
               Collect {job.itemCount} item{job.itemCount === 1 ? '' : 's'}
             </h1>
+
+            {pickupCode === null ? null : (
+              <PickupCodeCard
+                code={pickupCode}
+                hint={
+                  awaitingHandover
+                    ? 'Show this code at the counter. The store types it in to hand the order over.'
+                    : 'Show this code at the counter if the store asks for it.'
+                }
+              />
+            )}
+
+            {awaitingHandover ? (
+              <>
+                <div className={styles.pickupWait} role="status" aria-live="polite">
+                  <IconClock size={22} />
+                  <span>Waiting for the store to confirm</span>
+                </div>
+                <p className={styles.lede}>
+                  {handoverDetail ??
+                    'This store confirms the handover itself. Once they enter your code the order moves to picked up on its own — you do not need to tap anything.'}
+                </p>
+              </>
+            ) : null}
+
             <section className={styles.panel}>
               <ul className={styles.items}>
                 {job.items.map((item, index) => (
@@ -564,12 +678,20 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
 
       {step === 'AT_STORE' ? (
         <Dock>
-          <PrimaryButton
-            onClick={() => void advance(() => markPickedUp(job.orderId))}
-            disabled={busy}
-          >
-            <IconCheck size={24} /> {busy ? 'Saving…' : 'Picked up'}
-          </PrimaryButton>
+          {awaitingHandover ? (
+            // Not a button that fails on tap: the store's confirmation is the
+            // transition here, so the rider is told what is happening instead.
+            <PrimaryButton disabled>
+              <IconClock size={24} /> Waiting for the store
+            </PrimaryButton>
+          ) : (
+            <PrimaryButton
+              onClick={() => void advance(() => markPickedUp(job.orderId))}
+              disabled={busy}
+            >
+              <IconCheck size={24} /> {busy ? 'Saving…' : 'Picked up'}
+            </PrimaryButton>
+          )}
         </Dock>
       ) : null}
 
@@ -604,6 +726,23 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
         </p>
       ) : null}
     </>
+  );
+}
+
+/**
+ * The code the rider holds up at the counter. Big, mono, spaced like a PIN,
+ * and announced to a screen reader as separate digits rather than as "four
+ * thousand two hundred and seven".
+ */
+function PickupCodeCard({ code, hint }: { code: string; hint: string }) {
+  return (
+    <section className={styles.pickupCode} aria-label="Pickup code">
+      <span className={styles.pickupCodeLabel}>Pickup code</span>
+      <span className={styles.pickupCodeValue} aria-label={code.split('').join(' ')}>
+        {code}
+      </span>
+      <p className={styles.lede}>{hint}</p>
+    </section>
   );
 }
 

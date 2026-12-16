@@ -70,6 +70,9 @@ const WALLET_TXN_TYPES: readonly WalletTxnType[] = [
   'earning',
   'adjustment',
   'refund',
+  'withdrawal',
+  'withdrawal_reversal',
+  'cod_settlement',
 ];
 
 /**
@@ -98,6 +101,11 @@ export function normaliseWallet(raw: unknown): WalletSummary {
     totalDelivered: num(b['totalDelivered'], 0),
     pickFeeMinPaise: num(b['pickFeeMinPaise'], 0),
     pickFeeMaxPaise: num(b['pickFeeMaxPaise'], 0),
+    lifetimeWithdrawnPaise: num(b['lifetimeWithdrawnPaise'], 0),
+    codCashInHandPaise: num(b['codCashInHandPaise'], 0),
+    // Absent ⇒ 0, not the balance. Calling the whole balance withdrawable
+    // would offer the rider the platform's COD cash.
+    withdrawablePaise: num(b['withdrawablePaise'], 0),
   };
 }
 

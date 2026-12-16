@@ -249,6 +249,9 @@ describe('Admin RBAC (integration)', () => {
         // gateway to reconcile it against — money out of nowhere, so it
         // sits with settlements rather than with day-to-day operations.
         'post /admin/riders/:id/wallet/credit',
+        'get /admin/rider-payouts',
+        'get /admin/cod/balances',
+        'get /admin/banners',
       ]),
     );
   });
@@ -356,6 +359,10 @@ describe('Admin RBAC (integration)', () => {
         'get /admin/payments',
         'post /admin/payments/:id/refund',
         'get /admin/reports',
+        // A rider withdrawal marked paid, and COD cash netted against a
+        // wallet — both move real money, so both sit with settlements.
+        'post /admin/rider-payouts/:id/pay',
+        'post /admin/cod/riders/:partnerId/settle',
       ]),
     );
   });

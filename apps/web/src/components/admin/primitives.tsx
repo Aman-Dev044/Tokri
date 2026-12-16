@@ -190,7 +190,10 @@ export type StatusKind =
   | 'payment'
   | 'settlement'
   | 'kyc'
-  | 'review';
+  | 'review'
+  | 'withdrawal'
+  | 'remittance'
+  | 'banner';
 
 /**
  * Status -> semantic tone, per domain.
@@ -249,6 +252,27 @@ const TONES: Record<StatusKind, Record<string, PillTone>> = {
   review: {
     visible: 'good',
     hidden: 'warn',
+  },
+  // A rider's withdrawal request. REQUESTED is money someone has to send.
+  withdrawal: {
+    requested: 'warn',
+    paid: 'good',
+    rejected: 'crit',
+    cancelled: 'neutral',
+  },
+  // A COD cash deposit a rider reported. SUBMITTED waits on a check.
+  remittance: {
+    submitted: 'warn',
+    verified: 'good',
+    settled: 'good',
+    rejected: 'crit',
+  },
+  // A promotional banner's derived state — is a customer seeing it now?
+  banner: {
+    live: 'good',
+    scheduled: 'info',
+    expired: 'neutral',
+    inactive: 'neutral',
   },
 };
 

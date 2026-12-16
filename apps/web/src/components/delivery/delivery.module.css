@@ -3805,6 +3805,122 @@
    its NUMBER, its RING and its colour — only the pulse goes — and the online
    switch's knob still sits on the correct side. */
 
+/* ══ PAYOUTS & COD CASH ════════════════════════════════════════════════════
+   Withdrawals, the payout account and deposits of COD cash. Built from the
+   same glass rows and pills as the ledger; the only new pieces are a status
+   chip and a pressed state for the method toggle. */
+
+/* A status, as a word in a pill. The WORD is the information; the tone is a
+   second, redundant cue — never the only one. */
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 2px var(--s-3);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-strong);
+  color: var(--ink-soft);
+  font-family: var(--body);
+  font-size: var(--t-2xs);
+  font-weight: 700;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.statusChip[data-tone='good'] {
+  background: color-mix(in oklab, var(--go) 14%, transparent);
+  border-color: color-mix(in oklab, var(--go) 40%, transparent);
+  color: var(--go-ink);
+}
+
+.statusChip[data-tone='warn'] {
+  background: color-mix(in oklab, var(--warn) 14%, transparent);
+  border-color: color-mix(in oklab, var(--warn) 45%, transparent);
+  color: var(--warn-ink);
+}
+
+.statusChip[data-tone='crit'] {
+  background: color-mix(in oklab, var(--stop) 12%, transparent);
+  border-color: color-mix(in oklab, var(--stop) 40%, transparent);
+  color: var(--stop-ink);
+}
+
+/* The right-hand column of a payout row: the amount over its status. */
+.rowSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-1);
+  flex: 0 0 auto;
+}
+
+/* Bank / UPI: two equal pills, the chosen one filled. `aria-pressed` is the
+   state, so the style cannot disagree with what a screen reader hears. */
+.topupChip[aria-pressed='true'] {
+  background: var(--act);
+  border-color: var(--act);
+  color: var(--act-on);
+}
+
+/* ── The pickup code — shown at the store counter ─────────────────────────
+   Read by somebody on the other side of a counter, so it is the biggest
+   type on the step after the ETA, mono, and spaced like a PIN. */
+.pickupCode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-5);
+  border-radius: var(--r-2xl);
+  background: color-mix(in oklab, var(--act) 12%, transparent);
+  border: 2px solid var(--act);
+  box-shadow: var(--card-lift);
+  min-width: 0;
+  animation: rdZoom var(--t-enter) var(--spring) backwards;
+}
+
+.pickupCodeLabel {
+  font-family: var(--body);
+  font-size: var(--t-2xs);
+  font-weight: 700;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--act-ink);
+}
+
+.pickupCodeValue {
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(2.75rem, 1.7rem + 6.5vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  color: var(--ink);
+}
+
+/* "Waiting for the store to confirm" — a calm, live status, not an error. */
+.pickupWait {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  min-height: var(--tap);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  color: var(--ink-soft);
+  font-family: var(--body);
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.pickupWait > svg {
+  flex: none;
+  color: var(--act-ink);
+  animation: rdSpin 2.4s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .headerTop,
   .toggle,
@@ -3881,6 +3997,8 @@
   .feeNote,
   .feeAmount,
   .topupChip,
+  .pickupCode,
+  .pickupWait > svg,
   .trackLegendRow,
   .secHead,
   .need,

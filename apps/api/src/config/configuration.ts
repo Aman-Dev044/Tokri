@@ -25,6 +25,9 @@ export const configuration = () => ({
     credentials: process.env.CORS_CREDENTIALS === 'true',
   },
 
+  /** Express `trust proxy`, raw; unset/empty = off. See env.validation.ts. */
+  trustProxy: process.env.TRUST_PROXY as string | undefined,
+
   cookie: {
     domain: process.env.COOKIE_DOMAIN as string,
     secure: process.env.COOKIE_SECURE === 'true',

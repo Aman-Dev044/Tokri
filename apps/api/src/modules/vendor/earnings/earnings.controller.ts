@@ -19,6 +19,7 @@ import {
   EarningsSummary,
   LedgerRow,
   SalesReport,
+  SettlementDetail,
   SettlementRow,
   TopProductsReport,
   VendorEarningsService,
@@ -98,16 +99,19 @@ export class VendorEarningsController {
   @RequirePermission(Permission.EARNINGS_VIEW)
   @Get('settlements/:id')
   @ApiOperation({
-    summary: 'One of the store’s own settlements',
+    summary: 'One of the store’s own settlements, order by order',
     description:
-      'Another vendor’s settlement is a 404 — never a 403, which would ' +
-      'confirm the id is real.',
+      'The totals plus `orders[]` — every order in the payout with its ' +
+      'sale, commission, refund and net (INTEGER PAISE) — and ' +
+      '`adjustments[]` for ledger rows that belong to no order. Another ' +
+      'vendor’s settlement is a 404 — never a 403, which would confirm ' +
+      'the id is real.',
   })
   @ApiNotFoundResponse({ description: 'No such settlement in this store.' })
   settlement(
     @VendorScope() scope: string,
     @Param('id') id: string,
-  ): Promise<SettlementRow> {
+  ): Promise<SettlementDetail> {
     return this.earnings.findSettlement(scope, id);
   }
 

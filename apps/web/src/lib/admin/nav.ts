@@ -22,9 +22,9 @@
  * reach it — and the governance sections are appended, badged, for the one
  * role that owns them.
  *
- *   ADMIN       14 destinations, ops queues at the top
- *   SUPER_ADMIN the same 14, plus Payments, Settlements, Reports, Team,
- *               Settings — 19 in total
+ *   ADMIN       17 destinations, ops queues at the top
+ *   SUPER_ADMIN the same 17, plus Payments, Settlements, Reports, Team,
+ *               Settings — 22 in total
  *
  * ── THE HREFS ARE A CONTRACT ────────────────────────────────────────────────
  * Each one is a folder under `app/admin/`. Changing a path here without moving
@@ -49,6 +49,9 @@ export type NavIconKey =
   | 'payments'
   | 'settlements'
   | 'coupons'
+  | 'banners'
+  | 'riderPayouts'
+  | 'cod'
   | 'reports'
   | 'audit'
   | 'faqs'
@@ -140,12 +143,33 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: '/admin/riders', label: 'Riders', icon: 'riders', hint: 'Fleet, availability, assignments' },
       { href: '/admin/catalog', label: 'Catalog', icon: 'catalog', hint: 'Products, categories, stock levels' },
       { href: '/admin/coupons', label: 'Coupons', icon: 'coupons', hint: 'Codes, limits, redemption' },
+      {
+        href: '/admin/banners',
+        label: 'Banners',
+        icon: 'banners',
+        hint: 'Promotional strips on home, cart and store pages',
+      },
     ],
   },
   {
-    // Money is governance. A plain ADMIN sees none of it.
+    // Money is governance, so most of it is super-admin only. The two rider
+    // queues are the exception: a plain ADMIN works them day to day (reject
+    // a payout, verify a deposit) — only paying out and settling from a
+    // wallet are SUPER_ADMIN, and the API's RolesGuard draws that line.
     label: 'Money',
     items: [
+      {
+        href: '/admin/rider-payouts',
+        label: 'Rider payouts',
+        icon: 'riderPayouts',
+        hint: 'Withdrawal requests — pay with a UTR, or reject',
+      },
+      {
+        href: '/admin/cod',
+        label: 'COD cash',
+        icon: 'cod',
+        hint: 'Cash riders hold, and the deposits they report',
+      },
       {
         href: '/admin/payments',
         label: 'Payments',

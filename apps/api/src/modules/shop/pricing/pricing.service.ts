@@ -99,6 +99,11 @@ export class PricingService {
     lines: readonly PricedLine[];
     vendorId: Types.ObjectId;
     commissionPct: number;
+    /**
+     * The store's own free-delivery threshold, INTEGER PAISE. `null` or
+     * absent = the platform setting.
+     */
+    freeDeliveryThresholdPaise?: number | null;
     customerId: Types.ObjectId;
     couponCode?: string;
     strict: boolean;
@@ -152,7 +157,8 @@ export class PricingService {
       lines: input.lines,
       coupon: applicable,
       deliveryFeePaise: settings.deliveryFeePaise,
-      freeDeliveryThresholdPaise: settings.freeDeliveryThresholdPaise,
+      freeDeliveryThresholdPaise:
+        input.freeDeliveryThresholdPaise ?? settings.freeDeliveryThresholdPaise,
       gstPct: GST_PCT,
       commissionPct: input.commissionPct,
     });

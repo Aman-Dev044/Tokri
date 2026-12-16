@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -17,6 +19,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { Roles } from '../../../common/decorators/roles.decorator';
 import {
@@ -43,6 +46,7 @@ import {
   ListOrdersQueryDto,
   RejectOrderDto,
   UpdateOrderItemsDto,
+  VerifyHandoverDto,
   UpdateOrderStatusDto,
 } from './dto';
 
@@ -194,5 +198,28 @@ export class VendorOrdersController {
     @CurrentUser() actor: JwtUser,
   ): Promise<OrderDetail> {
     return this.orders.assign(scope, id, dto, actor);
+  }
+
+  @RequirePermission(Permission.ORDERS_UPDATE)
+  @Post(':id/handover')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Confirm the handover with the rider’s pickup code',
+    description:
+      'The rider shows a 4-digit code (`pickupCode` on their active ' +
+      'order). A match records the handover and moves the order ' +
+      'ASSIGNED → PICKED_UP. Required when the store has ' +
+      '`requirePickupOtp`; optional otherwise. Five wrong codes lock the ' +
+      'handover for 15 minutes (423 PICKUP_CODE_LOCKED).',
+  })
+  @ApiConflictResponse({ description: 'HANDOVER_NOT_EXPECTED.' })
+  verifyHandover(
+    @VendorScope() scope: string,
+    @Param('id') id: string,
+    @Body() dto: VerifyHandoverDto,
+    @CurrentUser() actor: JwtUser,
+  ): Promise<OrderDetail> {
+    return this.orders.verifyHandover(scope, id, dto, actor);
   }
 }

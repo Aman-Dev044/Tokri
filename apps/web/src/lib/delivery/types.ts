@@ -231,6 +231,27 @@ export interface ActiveOrder {
   etaMinutes: number | null;
   payoutPaise: number;
   otp: OtpState;
+  /**
+   * The 4-digit code the rider shows at the store counter. The API sends it
+   * ONLY while the order is ASSIGNED — null at every other status — so it
+   * never outlives the handover it exists for. Unlike the delivery OTP this
+   * one is the rider's to show: the store types it, not the rider.
+   */
+  pickupCode: string | null;
+  pickupHandover: PickupHandover;
+}
+
+/**
+ * Whether the store must confirm the handover itself.
+ *
+ * When `required` is true the rider's "Picked up" tap is refused (409
+ * `PICKUP_HANDOVER_REQUIRED`) until the store enters `pickupCode`, and the
+ * store's confirmation is what moves the order to PICKED_UP.
+ */
+export interface PickupHandover {
+  required: boolean;
+  /** ISO timestamp of the store's confirmation, or null until it happens. */
+  verifiedAt: string | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -421,7 +442,13 @@ export type WalletTxnType =
   | 'pick_fee'
   | 'earning'
   | 'adjustment'
-  | 'refund';
+  | 'refund'
+  /** Money held for a payout request. Negative. */
+  | 'withdrawal'
+  /** A cancelled or rejected payout, handed back. Positive. */
+  | 'withdrawal_reversal'
+  /** COD cash netted against the wallet by an admin. Negative. */
+  | 'cod_settlement';
 
 export interface WalletSummary {
   /** Integer paise. */
@@ -442,6 +469,15 @@ export interface WalletSummary {
    */
   pickFeeMinPaise: number;
   pickFeeMaxPaise: number;
+  lifetimeWithdrawnPaise: number;
+  /**
+   * COD cash the rider is holding. It sits INSIDE the balance (every COD
+   * delivery is credited like any other) but it is the platform's money, so
+   * it cannot be withdrawn until it has been deposited.
+   */
+  codCashInHandPaise: number;
+  /** `balancePaise − codCashInHandPaise`, never below 0. Server-computed. */
+  withdrawablePaise: number;
 }
 
 export interface WalletLedgerRow {
@@ -595,4 +631,123 @@ export interface DeliveryTracking {
   customerName: string | null;
   customerPhone: string;
   codAmountPaise: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* PAYOUTS — /delivery/payout-account, /delivery/wallet/withdrawals    */
+/* ------------------------------------------------------------------ */
+
+export type PayoutMethod = 'bank' | 'upi';
+
+/**
+ * Where withdrawals go. The account number arrives MASKED
+ * (`XXXXXXXXXX6789`) — this app never receives it whole, exactly like the
+ * KYC numbers.
+ */
+export interface PayoutAccount {
+  method: PayoutMethod;
+  accountHolderName: string;
+  /** Null for UPI. */
+  accountNumberMasked: string | null;
+  ifsc: string | null;
+  bankName: string | null;
+  upiId: string | null;
+  updatedAt: string | null;
+}
+
+/** The body of `PUT /delivery/payout-account`, one half per method. */
+export type PayoutAccountInput =
+  | {
+      method: 'bank';
+      accountHolderName: string;
+      accountNumber: string;
+      ifsc: string;
+      bankName?: string;
+    }
+  | { method: 'upi'; accountHolderName: string; upiId: string };
+
+export type WithdrawalStatus = 'requested' | 'paid' | 'rejected' | 'cancelled';
+
+/** The account a withdrawal was REQUESTED to — frozen at that moment. */
+export type WithdrawalDestination = Omit<PayoutAccount, 'updatedAt'>;
+
+export interface Withdrawal {
+  id: string;
+  amountPaise: number;
+  status: WithdrawalStatus;
+  destination: WithdrawalDestination;
+  requestedAt: string;
+  processedAt: string | null;
+  /** The bank / UPI reference, once paid. */
+  utr: string | null;
+  note: string | null;
+  rejectionReason: string | null;
+}
+
+/**
+ * Why a withdrawal cannot be requested right now. The SERVER decides; the
+ * screen turns the code into a sentence instead of failing on the tap.
+ */
+export type WithdrawalBlock =
+  | 'KYC_NOT_VERIFIED'
+  | 'RIDER_SUSPENDED'
+  | 'PAYOUT_ACCOUNT_REQUIRED'
+  | 'WITHDRAWAL_PENDING'
+  | 'BELOW_MIN_WITHDRAWAL';
+
+/** `GET /delivery/wallet/withdrawals/summary`. */
+export interface WithdrawalSummary {
+  balancePaise: number;
+  codCashInHandPaise: number;
+  withdrawablePaise: number;
+  minWithdrawalPaise: number;
+  lifetimeWithdrawnPaise: number;
+  payoutAccount: PayoutAccount | null;
+  pendingWithdrawal: Withdrawal | null;
+  canWithdraw: boolean;
+  blockedReason: WithdrawalBlock | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* COD CASH — /delivery/cod, /delivery/cod/remittances                 */
+/* ------------------------------------------------------------------ */
+
+/** `GET /delivery/cod`. Every figure is integer paise. */
+export interface CodSummary {
+  /** Cash collected on COD deliveries and not yet handed back. */
+  cashInHandPaise: number;
+  /** Deposits reported and not yet checked by an admin. */
+  pendingRemittancePaise: number;
+  /** What may still be reported: in hand minus pending. */
+  remittablePaise: number;
+  lifetimeCollectedPaise: number;
+  lifetimeRemittedPaise: number;
+}
+
+export type RemittanceMode = 'cash_deposit' | 'upi' | 'bank_transfer' | 'store_handover';
+
+export type RemittanceStatus = 'submitted' | 'verified' | 'rejected' | 'settled';
+
+export interface Remittance {
+  id: string;
+  amountPaise: number;
+  mode: RemittanceMode;
+  reference: string | null;
+  vendorId: string | null;
+  note: string | null;
+  status: RemittanceStatus;
+  submittedAt: string;
+  processedAt: string | null;
+  rejectionReason: string | null;
+}
+
+/** The body of `POST /delivery/cod/remittances`. */
+export interface RemittanceInput {
+  amountPaise: number;
+  mode: RemittanceMode;
+  /** Required (4–64) for `upi` and `bank_transfer`. */
+  reference?: string;
+  /** Required for `store_handover`. */
+  vendorId?: string;
+  note?: string;
 }

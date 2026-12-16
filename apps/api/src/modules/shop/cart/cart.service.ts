@@ -54,6 +54,8 @@ export interface CartPricing {
   deliveryFee: number;
   taxes: number;
   grandTotal: number;
+  /** This store's free-delivery threshold, INTEGER PAISE. Absent on an empty cart. */
+  freeDeliveryThresholdPaise?: number;
 }
 
 export interface ParkedCartSummary {
@@ -100,6 +102,7 @@ interface VendorLean {
   isOpen: boolean;
   commissionPct: number;
   status: VendorStatus;
+  freeDeliveryThresholdPaise?: number | null;
 }
 
 interface ProductLean {
@@ -536,6 +539,11 @@ export class CartService {
       this.vendors.findById(cart.vendorId).lean<VendorLean | null>().exec(),
     ]);
 
+    // The store's own threshold when it set one, else the platform's —
+    // the same rule the checkout prices with.
+    const freeDeliveryThresholdPaise =
+      vendor?.freeDeliveryThresholdPaise ?? settings.freeDeliveryThresholdPaise;
+
     // Priced from the LIVE price, so the total on screen is the total the
     // checkout will charge. The snapshot is still reported per line, and
     // flagged, so the customer can see what moved.
@@ -545,7 +553,7 @@ export class CartService {
         .map((line) => ({ price: line.currentPrice, qty: line.qty })),
       coupon: null,
       deliveryFeePaise: settings.deliveryFeePaise,
-      freeDeliveryThresholdPaise: settings.freeDeliveryThresholdPaise,
+      freeDeliveryThresholdPaise: freeDeliveryThresholdPaise,
       gstPct: GST_PCT,
       commissionPct: vendor?.commissionPct ?? 0,
     });
@@ -569,6 +577,9 @@ export class CartService {
         deliveryFee: pricing.deliveryFee,
         taxes: pricing.taxes,
         grandTotal: pricing.grandTotal,
+        // For the "add ₹X more for free delivery" bar — this store's
+        // threshold, so the app never hardcodes one.
+        freeDeliveryThresholdPaise,
       },
       hasIssues: lines.some((line) => line.flags.length > 0),
       parkedCarts,

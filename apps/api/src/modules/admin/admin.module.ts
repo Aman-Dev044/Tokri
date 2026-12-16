@@ -69,6 +69,7 @@ import { AdminTeamService } from './team/team.service';
 import { AdminSettingsController } from './settings/settings.controller';
 import { AdminSettingsService } from './settings/settings.service';
 import { AdminRidersController } from './riders/riders.controller';
+import { AdminRiderFinanceController } from './rider-finance/rider-finance.controller';
 import { AdminRidersService } from './riders/riders.service';
 import { AdminPaymentsController } from './payments/payments.controller';
 import { AdminPaymentsService } from './payments/payments.service';
@@ -174,6 +175,7 @@ import { OpsCardsService } from './ops/ops-cards.service';
     AdminTeamController,
     AdminSettingsController,
     AdminRidersController,
+    AdminRiderFinanceController,
     AdminPaymentsController,
     AdminReportsController,
 

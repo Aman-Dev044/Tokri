@@ -12,6 +12,9 @@ export type WalletTransactionDocument = HydratedDocument<WalletTransaction>;
  *   EARNING    a delivery payout credited to the wallet
  *   ADJUSTMENT a human moved it, with `createdBy` set — the audited case
  *   REFUND     a PICK_FEE given back because the order was taken away
+ *   WITHDRAWAL money held for a bank / UPI payout the rider asked for
+ *   WITHDRAWAL_REVERSAL  a held withdrawal given back (cancelled/rejected)
+ *   COD_SETTLEMENT  COD cash the rider owed, settled against the balance
  */
 export enum WalletTxnType {
   TOPUP = 'topup',
@@ -19,6 +22,9 @@ export enum WalletTxnType {
   EARNING = 'earning',
   ADJUSTMENT = 'adjustment',
   REFUND = 'refund',
+  WITHDRAWAL = 'withdrawal',
+  WITHDRAWAL_REVERSAL = 'withdrawal_reversal',
+  COD_SETTLEMENT = 'cod_settlement',
 }
 
 /**
@@ -95,3 +101,16 @@ WalletTransactionSchema.index({ partnerId: 1, createdAt: -1 });
 // The refund path asks "was this order already charged / refunded?" —
 // an equality lookup on two fields, which the index above cannot serve.
 WalletTransactionSchema.index({ orderId: 1, type: 1 });
+
+// One EARNING per order, enforced by the database: a delivery retried
+// after a timeout, or a second replica, must not pay the rider twice.
+// The key order differs from the index above on purpose — two indexes
+// may not share a key pattern.
+WalletTransactionSchema.index(
+  { type: 1, orderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { type: WalletTxnType.EARNING },
+    name: 'one_earning_per_order',
+  },
+);

@@ -27,6 +27,7 @@
  *   PlacedOrder    POST /checkout                     → PlacedOrder
  *   ReorderPreview GET /orders/:id/reorder-preview    → ReorderPreview
  *   PopularSearches GET /search/popular               → PopularSearches
+ *   PublicBanner   GET /banners                       → Paginated<PublicBanner>
  *
  * The readers stay — but they are now NARROWING, not translating. They accept
  * `unknown`, check the one spelling the API actually uses, and fall back to a
@@ -487,6 +488,13 @@ export interface CartPricing {
   deliveryFee: number;
   taxes: number;
   grandTotal: number;
+  /**
+   * THIS store's free-delivery threshold — its own override when it set one,
+   * else the platform's. At or above it (before any coupon, which only exists
+   * at checkout) delivery is free. `null` when the API did not send one: it is
+   * absent on an empty cart.
+   */
+  freeDeliveryThresholdPaise: number | null;
 }
 
 export interface CartStore {
@@ -522,6 +530,7 @@ export const EMPTY_CART_PRICING: CartPricing = {
   deliveryFee: 0,
   taxes: 0,
   grandTotal: 0,
+  freeDeliveryThresholdPaise: null,
 };
 
 export function readCartLine(value: unknown): CartLine | null {
@@ -553,6 +562,7 @@ function readCartPricing(value: Dict | null): CartPricing {
     deliveryFee: int(value, 'deliveryFee'),
     taxes: int(value, 'taxes'),
     grandTotal: int(value, 'grandTotal'),
+    freeDeliveryThresholdPaise: num(value, 'freeDeliveryThresholdPaise'),
   };
 }
 
@@ -1380,5 +1390,76 @@ export function readPopularSearches(value: unknown): PopularSearches {
       const term = str(row, 'term');
       return term === null ? null : { term, count: int(row, 'count') };
     }),
+  };
+}
+
+/* ═══════════════════════════════ banners ═══════════════════════════════ */
+
+export const BANNER_LINK_TYPES = ['none', 'store', 'category', 'product', 'coupon', 'url'] as const;
+export type BannerLinkType = (typeof BANNER_LINK_TYPES)[number];
+
+function isBannerLinkType(value: unknown): value is BannerLinkType {
+  return typeof value === 'string' && (BANNER_LINK_TYPES as readonly string[]).includes(value);
+}
+
+/**
+ * `GET /banners?placement=home|cart|store&vendorId=` → `Paginated<PublicBanner>`.
+ * Public, so it is read anonymously.
+ *
+ * `link.value` is an ID for store / category / product (not a slug — the
+ * storefront route needs one resolved), the CODE for a coupon, and an https
+ * URL for `url`. `none` carries a null value.
+ */
+export interface PublicBanner {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string;
+  ctaLabel: string | null;
+  link: {
+    type: BannerLinkType;
+    value: string | null;
+    /** Store links: the storefront slug, resolved by the API. */
+    storeSlug?: string | null;
+    /** Category links: the aisle the category sits in, resolved by the API. */
+    aisleKey?: string | null;
+  };
+  placement: string;
+  /** Set when the banner is about one store; null = platform-wide. */
+  vendorId: string | null;
+  validTo: string | null;
+}
+
+export function readPublicBanner(value: unknown): PublicBanner | null {
+  if (!isDict(value)) return null;
+  const id = str(value, 'id');
+  const title = str(value, 'title');
+  const imageUrl = str(value, 'imageUrl');
+  // A banner with no picture or no words is not a banner worth drawing.
+  if (id === null || title === null || imageUrl === null) return null;
+
+  const link = dict(value, 'link');
+  const type = link !== null && isBannerLinkType(link['type']) ? link['type'] : 'none';
+  const linkValue = link === null ? null : str(link, 'value');
+
+  return {
+    id,
+    title,
+    subtitle: str(value, 'subtitle'),
+    imageUrl,
+    ctaLabel: str(value, 'ctaLabel'),
+    // A link that needs a value and has none is no link at all.
+    link:
+      type !== 'none' && linkValue === null
+        ? { type: 'none', value: null }
+        : {
+            type,
+            value: linkValue,
+            storeSlug: link === null ? null : str(link, 'storeSlug'),
+            aisleKey: link === null ? null : str(link, 'aisleKey'),
+          },
+    placement: str(value, 'placement') ?? 'home',
+    vendorId: str(value, 'vendorId'),
+    validTo: str(value, 'validTo'),
   };
 }

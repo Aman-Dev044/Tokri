@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -29,6 +30,8 @@ import { Order, OrderDocument } from '../../../database/schemas/order.schema';
 import { AisleKey } from '../../../common/constants/aisle.enum';
 import { IN_FLIGHT_STATUSES } from '../../../common/constants/order-status.enum';
 import { JwtUser } from '../../../common/decorators/current-user.decorator';
+import { Permission } from '../../../common/constants/permissions';
+import { problem } from '../../shop/common/problem';
 import { Paginated, paginate } from '../../../common/dto/paginated';
 import { AuditService } from '../../admin/audit/audit.service';
 import {
@@ -82,6 +85,8 @@ export interface ProductRow {
   mrp: number;
   /** INTEGER PAISE. */
   price: number;
+  /** Minimum selling price, INTEGER PAISE; `null` = none. */
+  floorPrice: number | null;
   discountPct: number;
   isActive: boolean;
   stock: number;
@@ -112,6 +117,7 @@ interface ProductAggregateRow {
   barcode?: string | null;
   mrp: number;
   price: number;
+  floorPrice?: number | null;
   discountPct: number;
   isActive: boolean;
   createdAt?: Date;
@@ -506,6 +512,10 @@ export class VendorCatalogService {
     if (dto.price > dto.mrp) {
       throw new BadRequestException('price cannot exceed mrp');
     }
+    if (dto.floorPrice !== undefined && dto.floorPrice !== null) {
+      assertMayManageFloor(actor);
+    }
+    assertPriceRules(dto.mrp, dto.price, dto.floorPrice ?? null);
 
     const vendorId = scopeId(vendorScope);
     const category = await this.assertUsableCategory(vendorScope, dto.categoryId);
@@ -533,6 +543,7 @@ export class VendorCatalogService {
               barcode: dto.barcode ?? null,
               mrp: dto.mrp,
               price: dto.price,
+              floorPrice: dto.floorPrice ?? null,
               discountPct:
                 dto.mrp > 0
                   ? Math.round(((dto.mrp - dto.price) / dto.mrp) * 100)
@@ -622,9 +633,15 @@ export class VendorCatalogService {
       name: product.name,
       price: product.price,
       mrp: product.mrp,
+      floorPrice: product.floorPrice ?? null,
       isActive: product.isActive,
       categoryId: product.categoryId.toString(),
     };
+
+    if (dto.floorPrice !== undefined) {
+      assertMayManageFloor(actor);
+      product.floorPrice = dto.floorPrice;
+    }
 
     if (dto.categoryId !== undefined) {
       const category = await this.assertUsableCategory(
@@ -647,6 +664,7 @@ export class VendorCatalogService {
     if (product.price > product.mrp) {
       throw new BadRequestException('price cannot exceed mrp');
     }
+    assertPriceRules(product.mrp, product.price, product.floorPrice ?? null);
 
     product.discountPct =
       product.mrp > 0
@@ -676,6 +694,7 @@ export class VendorCatalogService {
         name: product.name,
         price: product.price,
         mrp: product.mrp,
+        floorPrice: product.floorPrice ?? null,
         isActive: product.isActive,
         categoryId: product.categoryId.toString(),
       },
@@ -875,6 +894,7 @@ function toProductRow(row: ProductAggregateRow): ProductRow {
     barcode: row.barcode ?? null,
     mrp: row.mrp,
     price: row.price,
+    floorPrice: row.floorPrice ?? null,
     discountPct: row.discountPct,
     isActive: row.isActive,
     stock,
@@ -884,4 +904,38 @@ function toProductRow(row: ProductAggregateRow): ProductRow {
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
   };
+}
+
+/**
+ * The floor is a minimum-margin rule set by whoever runs the store, so
+ * setting or clearing it needs `store.manage` — otherwise anyone who can
+ * edit a price could lower the floor first and then the price.
+ */
+function assertMayManageFloor(actor: JwtUser): void {
+  if (actor.permissions?.includes(Permission.STORE_MANAGE)) return;
+  throw new ForbiddenException(
+    problem(
+      'FLOOR_PRICE_FORBIDDEN',
+      'Only the store owner, or staff with store management access, can change a floor price.',
+    ),
+  );
+}
+
+/** `floor ≤ price ≤ mrp`, and the floor itself may not exceed the MRP. */
+function assertPriceRules(mrp: number, price: number, floor: number | null): void {
+  if (floor === null) return;
+  if (floor > mrp) {
+    throw new BadRequestException(
+      problem('FLOOR_ABOVE_MRP', 'The floor price cannot be above the MRP.', { floorPrice: floor, mrp }),
+    );
+  }
+  if (price < floor) {
+    throw new BadRequestException(
+      problem(
+        'PRICE_BELOW_FLOOR',
+        `The selling price cannot go below the floor price of ₹${(floor / 100).toFixed(2)}.`,
+        { floorPrice: floor, price },
+      ),
+    );
+  }
 }

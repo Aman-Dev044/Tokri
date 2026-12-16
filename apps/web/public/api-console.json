@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-16T06:35:35.420Z",
+  "generatedAt": "2026-12-16T12:41:49.942Z",
   "baseUrl": "http://49.13.70.253:9988/api/v1",
-  "endpointCount": 264,
+  "endpointCount": 290,
   "logins": [
     {
       "label": "Super Admin",
@@ -425,6 +425,64 @@
                 ]
               },
               "addedAt": null
+            }
+          ]
+        },
+        {
+          "name": "banners",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/banners",
+              "summary": "Live promotional banners",
+              "description": "Active and inside their window, highest `priority` first. `placement` defaults to `home`. With `vendorId`, only that store’s banners plus platform-wide ones. A store banner disappears while the store is not approved. Display-only: a banner never carries a discount — `link.type = coupon` points at a code from `GET /coupons`.",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "placement",
+                  "type": "home | cart | store",
+                  "required": false,
+                  "example": "home",
+                  "description": "Default `home`."
+                },
+                {
+                  "name": "vendorId",
+                  "type": "string",
+                  "required": false,
+                  "example": "",
+                  "description": "Only this store's banners plus platform-wide ones."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
             }
           ]
         },
@@ -4555,6 +4613,46 @@
               "addedAt": null
             },
             {
+              "method": "POST",
+              "path": "/vendor/orders/{id}/handover",
+              "summary": "Confirm the handover with the rider’s pickup code",
+              "description": "The rider shows a 4-digit code (`pickupCode` on their active order). A match records the handover and moves the order ASSIGNED → PICKED_UP. Required when the store has `requirePickupOtp`; optional otherwise. Five wrong codes lock the handover for 15 minutes (423 PICKUP_CODE_LOCKED).",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "code": "4821"
+                },
+                "fields": [
+                  {
+                    "name": "code",
+                    "type": "string",
+                    "required": true,
+                    "description": "Exactly 4 digits."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            },
+            {
               "method": "PATCH",
               "path": "/vendor/orders/{id}/items",
               "summary": "Partial fulfilment — drop lines and auto-refund",
@@ -5081,6 +5179,7 @@
                   "barcode": "8901063010277",
                   "mrp": 0,
                   "price": 0,
+                  "floorPrice": {},
                   "openingStock": 0,
                   "lowStockThreshold": 10,
                   "isActive": true
@@ -5151,6 +5250,12 @@
                     "type": "number",
                     "required": true,
                     "description": "INTEGER PAISE. Must not exceed `mrp`."
+                  },
+                  {
+                    "name": "floorPrice",
+                    "type": "object",
+                    "required": false,
+                    "description": "Minimum selling price, INTEGER PAISE (`null` = none). Needs the `store.manage` permission. `price` may never go below it."
                   },
                   {
                     "name": "openingStock",
@@ -5267,6 +5372,7 @@
                   "unitValue": 0,
                   "mrp": 0,
                   "price": 0,
+                  "floorPrice": {},
                   "isActive": true
                 },
                 "fields": [
@@ -5329,6 +5435,12 @@
                     "type": "number",
                     "required": false,
                     "description": "INTEGER PAISE."
+                  },
+                  {
+                    "name": "floorPrice",
+                    "type": "object",
+                    "required": false,
+                    "description": "Minimum selling price, INTEGER PAISE; `null` removes it. Needs the `store.manage` permission."
                   },
                   {
                     "name": "isActive",
@@ -5465,7 +5577,10 @@
                   },
                   "gstin": "27AAPFU0939F1ZV",
                   "fssaiLicense": "11223344556677",
-                  "codMaxAmount": 0
+                  "codMaxAmount": 0,
+                  "freeDeliveryThresholdPaise": 29900,
+                  "dispatchMode": "mixed",
+                  "requirePickupOtp": true
                 },
                 "fields": [
                   {
@@ -5557,6 +5672,24 @@
                     "type": "number",
                     "required": false,
                     "description": "INTEGER PAISE. Platform ceiling is 200000 (Rs 2,000)."
+                  },
+                  {
+                    "name": "freeDeliveryThresholdPaise",
+                    "type": "object",
+                    "required": false,
+                    "description": "This store's free-delivery threshold, INTEGER PAISE. `null` = use the platform setting (`GET /settings/public`)."
+                  },
+                  {
+                    "name": "dispatchMode",
+                    "type": "mixed | own_riders_only | platform_only",
+                    "required": false,
+                    "description": "Who dispatch offers this store's orders to: `mixed` (own riders + platform pool, default), `own_riders_only`, or `platform_only`."
+                  },
+                  {
+                    "name": "requirePickupOtp",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Require the store to enter the rider's pickup code before an order counts as picked up."
                   }
                 ]
               },
@@ -5732,8 +5865,8 @@
             {
               "method": "GET",
               "path": "/vendor/settlements/{id}",
-              "summary": "One of the store’s own settlements",
-              "description": "Another vendor’s settlement is a 404 — never a 403, which would confirm the id is real.",
+              "summary": "One of the store’s own settlements, order by order",
+              "description": "The totals plus `orders[]` — every order in the payout with its sale, commission, refund and net (INTEGER PAISE) — and `adjustments[]` for ledger rows that belong to no order. Another vendor’s settlement is a 404 — never a 403, which would confirm the id is real.",
               "public": false,
               "roles": [
                 "VENDOR",
@@ -6454,6 +6587,141 @@
           ]
         },
         {
+          "name": "cod",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/delivery/cod",
+              "summary": "COD cash the rider is holding",
+              "description": "`cashInHandPaise` rises on every COD delivery and falls when an admin verifies a deposit or nets it against the wallet. `remittablePaise` is what is left to report.",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "GET",
+              "path": "/delivery/cod/remittances",
+              "summary": "Deposits the rider reported, newest first",
+              "description": "",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "status",
+                  "type": "submitted | verified | rejected | settled",
+                  "required": false,
+                  "example": "submitted",
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/delivery/cod/remittances",
+              "summary": "Report a COD cash deposit",
+              "description": "Creates a `submitted` remittance. Nothing moves until an admin verifies it against the deposit. `reference` (UTR / UPI ref) is required for `upi` and `bank_transfer`; `vendorId` for `store_handover`.",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "amountPaise": 125000,
+                  "mode": "upi",
+                  "reference": "412345678901",
+                  "vendorId": "",
+                  "note": "Deposited at the Kothrud hub"
+                },
+                "fields": [
+                  {
+                    "name": "amountPaise",
+                    "type": "number",
+                    "required": true,
+                    "description": "INTEGER PAISE."
+                  },
+                  {
+                    "name": "mode",
+                    "type": "cash_deposit | upi | bank_transfer | store_handover",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "reference",
+                    "type": "string",
+                    "required": false,
+                    "description": "UTR / UPI reference / deposit-slip number. Required for every mode except `cash_deposit` and `store_handover`."
+                  },
+                  {
+                    "name": "vendorId",
+                    "type": "string",
+                    "required": false,
+                    "description": "STORE_HANDOVER only: the store that took the cash."
+                  },
+                  {
+                    "name": "note",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            }
+          ]
+        },
+        {
           "name": "earnings",
           "endpoints": [
             {
@@ -6980,6 +7248,98 @@
           ]
         },
         {
+          "name": "payout-account",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/delivery/payout-account",
+              "summary": "The bank account or UPI id withdrawals go to",
+              "description": "`null` until the rider saves one. The account number is returned MASKED (`accountNumberMasked`, last four digits) — never in full.",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "PUT",
+              "path": "/delivery/payout-account",
+              "summary": "Save the payout account (replaces it)",
+              "description": "`method: \"bank\"` needs `accountNumber` (9–18 digits) and `ifsc`; `method: \"upi\"` needs `upiId`. Switching method clears the other half. A withdrawal already requested keeps the account it was requested to — editing this cannot redirect money in flight.",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "method": "bank",
+                  "accountHolderName": "Ravi Kumar",
+                  "accountNumber": "50100123456789",
+                  "ifsc": "HDFC0001234",
+                  "bankName": "HDFC Bank",
+                  "upiId": "ravi@okhdfcbank"
+                },
+                "fields": [
+                  {
+                    "name": "method",
+                    "type": "bank | upi",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "accountHolderName",
+                    "type": "string",
+                    "required": true,
+                    "description": "As printed on the passbook / UPI app."
+                  },
+                  {
+                    "name": "accountNumber",
+                    "type": "string",
+                    "required": false,
+                    "description": "BANK only. 9–18 digits."
+                  },
+                  {
+                    "name": "ifsc",
+                    "type": "string",
+                    "required": false,
+                    "description": "BANK only."
+                  },
+                  {
+                    "name": "bankName",
+                    "type": "string",
+                    "required": false,
+                    "description": "BANK only, optional."
+                  },
+                  {
+                    "name": "upiId",
+                    "type": "string",
+                    "required": false,
+                    "description": "UPI only."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            }
+          ]
+        },
+        {
           "name": "profile",
           "endpoints": [
             {
@@ -7353,6 +7713,135 @@
               ],
               "body": null,
               "addedAt": null
+            },
+            {
+              "method": "GET",
+              "path": "/delivery/wallet/withdrawals",
+              "summary": "The rider's withdrawal requests, newest first",
+              "description": "",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "status",
+                  "type": "requested | paid | rejected | cancelled",
+                  "required": false,
+                  "example": "requested",
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/delivery/wallet/withdrawals",
+              "summary": "Ask to be paid out",
+              "description": "The amount is HELD from the wallet immediately (a `withdrawal` ledger row) and an admin transfers it to the saved account. One open request at a time.",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "amountPaise": 50000
+                },
+                "fields": [
+                  {
+                    "name": "amountPaise",
+                    "type": "number",
+                    "required": true,
+                    "description": "INTEGER PAISE. At least the platform minimum (`minWithdrawalPaise` on `GET /delivery/wallet/withdrawals/summary`), at most ₹50,000 per request."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/delivery/wallet/withdrawals/{id}/cancel",
+              "summary": "Cancel an open withdrawal — the held amount goes back",
+              "description": "",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403",
+                "404",
+                "409"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "GET",
+              "path": "/delivery/wallet/withdrawals/summary",
+              "summary": "What the rider can withdraw now, and why not if they cannot",
+              "description": "`withdrawablePaise` = balance − COD cash in hand. `canWithdraw` and `blockedReason` (KYC_NOT_VERIFIED | RIDER_SUSPENDED | PAYOUT_ACCOUNT_REQUIRED | WITHDRAWAL_PENDING | BELOW_MIN_WITHDRAWAL) let the app explain a disabled button instead of failing on tap.",
+              "public": false,
+              "roles": [
+                "DELIVERY"
+              ],
+              "tokenVar": "riderToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "403"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
             }
           ]
         }
@@ -7689,6 +8178,374 @@
           ]
         },
         {
+          "name": "banners",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/admin/banners",
+              "summary": "Every banner, live ones first",
+              "description": "Filter by `placement`, `isActive` or derived `state`.",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "placement",
+                  "type": "home | cart | store",
+                  "required": false,
+                  "example": "home",
+                  "description": ""
+                },
+                {
+                  "name": "isActive",
+                  "type": "boolean",
+                  "required": false,
+                  "example": true,
+                  "description": ""
+                },
+                {
+                  "name": "state",
+                  "type": "live | scheduled | expired | inactive",
+                  "required": false,
+                  "example": "live",
+                  "description": ""
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/admin/banners",
+              "summary": "Create a banner",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201"
+              ],
+              "body": {
+                "example": {
+                  "title": "Diwali sweets are here",
+                  "subtitle": "Up to 20% off at Sharma Sweets",
+                  "imageUrl": "https://cdn.example.com/banners/diwali.webp",
+                  "ctaLabel": "Shop now",
+                  "link": {
+                    "type": "store",
+                    "value": "66f0c0ffee0000000000abcd"
+                  },
+                  "placement": "home",
+                  "vendorId": "",
+                  "priority": 0,
+                  "validFrom": "2026-10-20T00:00:00+05:30",
+                  "validTo": "2026-11-05T23:59:59+05:30",
+                  "isActive": true
+                },
+                "fields": [
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "subtitle",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "imageUrl",
+                    "type": "string",
+                    "required": true,
+                    "description": "https only. Upload with `POST /admin/banners/image-upload` and use the returned `publicUrl`, or paste a CDN link."
+                  },
+                  {
+                    "name": "ctaLabel",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "link",
+                    "type": "BannerLinkDto",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "placement",
+                    "type": "home | cart | store",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "vendorId",
+                    "type": "string",
+                    "required": false,
+                    "description": "A banner about one store. Null / omitted = platform-wide."
+                  },
+                  {
+                    "name": "priority",
+                    "type": "number",
+                    "required": false,
+                    "description": "Higher shows first."
+                  },
+                  {
+                    "name": "validFrom",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "validTo",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "isActive",
+                    "type": "boolean",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "DELETE",
+              "path": "/admin/banners/{id}",
+              "summary": "Delete a banner",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "204"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "GET",
+              "path": "/admin/banners/{id}",
+              "summary": "",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "PATCH",
+              "path": "/admin/banners/{id}",
+              "summary": "Edit a banner (switch it off with `isActive: false`)",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "title": "",
+                  "subtitle": "",
+                  "imageUrl": "",
+                  "ctaLabel": "",
+                  "link": {
+                    "type": "store",
+                    "value": "66f0c0ffee0000000000abcd"
+                  },
+                  "placement": "home",
+                  "vendorId": "",
+                  "priority": 0,
+                  "validFrom": "",
+                  "validTo": "",
+                  "isActive": true
+                },
+                "fields": [
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "subtitle",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "imageUrl",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "ctaLabel",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "link",
+                    "type": "BannerLinkDto",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "placement",
+                    "type": "home | cart | store",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "vendorId",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "priority",
+                    "type": "number",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "validFrom",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "validTo",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  },
+                  {
+                    "name": "isActive",
+                    "type": "boolean",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/admin/banners/image-upload",
+              "summary": "Presigned S3 PUT for a banner image",
+              "description": "PUT the file to `uploadUrl` with the returned headers, then save `publicUrl` as the banner’s `imageUrl`. 503 while object storage is not configured — paste an https image URL instead.",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "503"
+              ],
+              "body": {
+                "example": {
+                  "contentType": "image/webp",
+                  "sizeBytes": 240000
+                },
+                "fields": [
+                  {
+                    "name": "contentType",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "sizeBytes",
+                    "type": "number",
+                    "required": true,
+                    "description": "Exact byte size; at most 5 MB."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            }
+          ]
+        },
+        {
           "name": "categories",
           "endpoints": [
             {
@@ -7872,6 +8729,176 @@
                 ]
               },
               "addedAt": null
+            }
+          ]
+        },
+        {
+          "name": "cod",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/admin/cod/balances",
+              "summary": "Riders holding COD cash, most first",
+              "description": "`cashInHandPaise` is what each rider owes the platform; `pendingRemittancePaise` is what they have reported depositing.",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "minCashPaise",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": "Only riders holding at least this much cash, INTEGER PAISE."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "GET",
+              "path": "/admin/cod/remittances",
+              "summary": "COD deposits riders reported, newest first",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "status",
+                  "type": "submitted | verified | rejected | settled",
+                  "required": false,
+                  "example": "submitted",
+                  "description": ""
+                },
+                {
+                  "name": "partnerId",
+                  "type": "string",
+                  "required": false,
+                  "example": "",
+                  "description": "One rider (DeliveryPartner id)."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/admin/cod/remittances/{id}/reject",
+              "summary": "Reject a deposit that does not match",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "reason": "Bank account name does not match KYC"
+                },
+                "fields": [
+                  {
+                    "name": "reason",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/admin/cod/remittances/{id}/verify",
+              "summary": "Confirm a deposit — lowers the rider's cash in hand",
+              "description": "",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
             }
           ]
         },
@@ -9813,6 +10840,128 @@
           ]
         },
         {
+          "name": "rider-payouts",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/admin/rider-payouts",
+              "summary": "Rider withdrawal requests",
+              "description": "Filter by `status` (requested | paid | rejected | cancelled) and `partnerId`. Account numbers are MASKED here.",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "status",
+                  "type": "requested | paid | rejected | cancelled",
+                  "required": false,
+                  "example": "requested",
+                  "description": ""
+                },
+                {
+                  "name": "partnerId",
+                  "type": "string",
+                  "required": false,
+                  "example": "",
+                  "description": "One rider (DeliveryPartner id)."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "GET",
+              "path": "/admin/rider-payouts/{id}",
+              "summary": "One withdrawal, with the FULL account number",
+              "description": "The person making the transfer needs the whole number. Every call is audited as `admin.rider_payouts.read`.",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "404"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/admin/rider-payouts/{id}/reject",
+              "summary": "Reject a withdrawal — the held amount goes back to the wallet",
+              "description": "The reason is shown to the rider verbatim.",
+              "public": false,
+              "roles": [
+                "ADMIN"
+              ],
+              "tokenVar": "adminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "reason": "Bank account name does not match KYC"
+                },
+                "fields": [
+                  {
+                    "name": "reason",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            }
+          ]
+        },
+        {
           "name": "riders",
           "endpoints": [
             {
@@ -10659,6 +11808,55 @@
       "note": "Token with role `super_admin` only.",
       "groups": [
         {
+          "name": "cod",
+          "endpoints": [
+            {
+              "method": "POST",
+              "path": "/admin/cod/riders/{partnerId}/settle",
+              "summary": "Net COD cash against the rider's wallet (SUPER_ADMIN)",
+              "description": "Takes `amountPaise` from the wallet balance and lowers cash in hand by the same amount, in one transaction. Both must cover it.",
+              "public": false,
+              "roles": [
+                "SUPER_ADMIN"
+              ],
+              "tokenVar": "superAdminToken",
+              "pathParams": [
+                {
+                  "name": "partnerId",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "amountPaise": 50000,
+                  "note": "Weekly COD netting"
+                },
+                "fields": [
+                  {
+                    "name": "amountPaise",
+                    "type": "number",
+                    "required": true,
+                    "description": "INTEGER PAISE."
+                  },
+                  {
+                    "name": "note",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            }
+          ]
+        },
+        {
           "name": "payments",
           "endpoints": [
             {
@@ -10841,6 +12039,55 @@
           ]
         },
         {
+          "name": "rider-payouts",
+          "endpoints": [
+            {
+              "method": "POST",
+              "path": "/admin/rider-payouts/{id}/pay",
+              "summary": "Mark a withdrawal paid (SUPER_ADMIN)",
+              "description": "Call AFTER the bank / UPI transfer, with its UTR. The rider is notified. Conditional on `requested`, so a second click is a 409, never a second payout.",
+              "public": false,
+              "roles": [
+                "SUPER_ADMIN"
+              ],
+              "tokenVar": "superAdminToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "utr": "HDFCN52026121612345",
+                  "note": ""
+                },
+                "fields": [
+                  {
+                    "name": "utr",
+                    "type": "string",
+                    "required": true,
+                    "description": "Bank UTR / UPI reference of the transfer."
+                  },
+                  {
+                    "name": "note",
+                    "type": "string",
+                    "required": false,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            }
+          ]
+        },
+        {
           "name": "riders",
           "endpoints": [
             {
@@ -10921,7 +12168,8 @@
                   "supportPhone": "9876543210",
                   "maintenanceMode": true,
                   "slaMinutes": 30,
-                  "stuckOrderGraceMinutes": 10
+                  "stuckOrderGraceMinutes": 10,
+                  "riderMinWithdrawalPaise": 10000
                 },
                 "fields": [
                   {
@@ -10989,6 +12237,12 @@
                     "type": "number",
                     "required": false,
                     "description": "Minimum order age, in minutes, before it may be reported as stuck. A floor on the order age, not extra slack on each per-status threshold."
+                  },
+                  {
+                    "name": "riderMinWithdrawalPaise",
+                    "type": "number",
+                    "required": false,
+                    "description": "The smallest withdrawal a rider may request, INTEGER PAISE. Read by `POST /delivery/wallet/withdrawals`."
                   }
                 ]
               },

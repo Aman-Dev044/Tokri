@@ -125,6 +125,16 @@ export interface ActiveOrder {
   etaMinutes: number | null;
   payoutPaise: number;
   otp: OtpState;
+  /**
+   * The code the rider shows the store at pickup. Present only while the
+   * order is ASSIGNED (waiting at the counter); null afterwards.
+   */
+  pickupCode: string | null;
+  pickupHandover: {
+    /** The store must enter `pickupCode` before the order counts as picked up. */
+    required: boolean;
+    verifiedAt: string | null;
+  };
 }
 
 export interface DeliveryHistoryRow {
@@ -177,6 +187,15 @@ export interface WalletSummary {
   lifetimeEarnedPaise: number;
   lifetimeToppedUpPaise: number;
   lifetimeSpentPaise: number;
+  /** Paid out to the rider's bank / UPI. */
+  lifetimeWithdrawnPaise: number;
+  /** COD cash the rider collected and has not handed back yet. */
+  codCashInHandPaise: number;
+  /**
+   * `balancePaise - codCashInHandPaise`, never below 0 — what a
+   * withdrawal may take.
+   */
+  withdrawablePaise: number;
   /** Lifetime completed deliveries — `DeliveryPartner.completedCount`. */
   totalDelivered: number;
   /**

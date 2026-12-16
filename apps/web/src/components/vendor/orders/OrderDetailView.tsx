@@ -35,6 +35,18 @@
  * Every transition the backend recorded, with actor and reason (plan §5.3,
  * `statusHistory`). It is the answer to "who cancelled this and when", which is
  * the question that otherwise costs a support agent twenty minutes.
+ *
+ * ── ★ THE RIDER HANDOVER ────────────────────────────────────────────────────
+ * Once a rider is ASSIGNED, the rider's app shows a 4-digit pickup code. The
+ * counter types it here (`POST /vendor/orders/:id/handover`, `{ code }`) and a
+ * match moves the order to PICKED_UP — the reply is the updated order. When
+ * the store requires the code, this is the ONLY way the order leaves the shop:
+ * the rider's own "picked up" is refused until it happens.
+ *
+ *   400 PICKUP_CODE_INVALID  — `errors.attemptsRemaining` counts down, and
+ *                              `errors.locked` is true on the last miss
+ *   423 PICKUP_CODE_LOCKED   — `errors.lockedUntil`; nothing to do but wait
+ *   409 HANDOVER_NOT_EXPECTED — the order moved on; the screen refetches
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -43,8 +55,10 @@ import { useVendorMutation, useVendorQuery } from '@/hooks';
 import { useVendorSession } from '@/lib/vendor/session';
 import { formatDate } from '../format';
 import { NEXT_STATUS, REJECT_REASONS, STATUS_AISLE, previewFulfilment } from '@/lib/vendor/orders';
+import type { ApiError } from '@/lib/api-client';
 import type {
   FulfilmentUpdate,
+  HandoverVerify,
   OrderStatusUpdate,
   Paged,
   PartialFulfilmentResult,
@@ -57,6 +71,33 @@ import { Btn, EndpointError, Money, OrderStatusPill, RelativeTime, SkelStat, Wri
 
 /** Re-picking is only legal while the order is still in the shop's hands. */
 const REPICKABLE = new Set(['ACCEPTED', 'PACKING']);
+
+const PICKUP_CODE = /^\d{4}$/;
+
+/** A refused handover, read from the problem body into one sentence. */
+function handoverFailure(error: ApiError): string {
+  const errors = (error.problem.errors ?? {}) as unknown as Record<string, unknown>;
+  const code = typeof errors['code'] === 'string' ? errors['code'] : null;
+
+  if (error.status === 423 || code === 'PICKUP_CODE_LOCKED') {
+    const until = typeof errors['lockedUntil'] === 'string' ? errors['lockedUntil'] : null;
+    return until === null
+      ? 'Too many wrong codes — the handover is locked for a few minutes. Contact support if the rider is waiting.'
+      : `Too many wrong codes — the handover is locked until ${formatDate(until, 'time')}. Contact support if the rider is waiting.`;
+  }
+
+  if (code === 'PICKUP_CODE_INVALID') {
+    if (errors['locked'] === true) {
+      return 'That code does not match, and that was the last try — the handover is locked for a few minutes.';
+    }
+    const left = typeof errors['attemptsRemaining'] === 'number' ? errors['attemptsRemaining'] : null;
+    return left === null
+      ? 'That code does not match this order’s rider. Check it with them and try again.'
+      : `That code does not match this order’s rider. ${left} ${left === 1 ? 'attempt' : 'attempts'} left before it locks.`;
+  }
+
+  return error.friendlyMessage;
+}
 
 export function OrderDetailView({ orderId }: { orderId: string }) {
   const path = `/vendor/orders/${orderId}`;
@@ -111,6 +152,12 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
     '/vendor/orders/:id/assign',
     'POST',
   );
+  const handover = useVendorMutation<HandoverVerify, VendorOrderDetail>(
+    '/vendor/orders/:id/handover',
+    'POST',
+  );
+  const [pickupCode, setPickupCode] = useState('');
+  const [handoverError, setHandoverError] = useState<string | null>(null);
 
   const preview = useMemo(() => {
     if (!order.data || !kept) return null;
@@ -214,6 +261,27 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
         invalidate,
         onSuccess: () => setDialog(null),
         onError: (error) => setFailure(error.friendlyMessage),
+      },
+    );
+  };
+
+  const confirmHandover = () => {
+    if (!PICKUP_CODE.test(pickupCode)) return;
+    setHandoverError(null);
+    void handover.mutate(
+      { code: pickupCode },
+      {
+        params: { id: data.id },
+        // `/vendor/orders` is a prefix of this order's path, so the detail
+        // refetches too and lands on PICKED_UP.
+        invalidate,
+        onSuccess: () => setPickupCode(''),
+        onError: (error) => {
+          setHandoverError(handoverFailure(error));
+          // A wrong code is worth retyping; anything else is not.
+          setPickupCode('');
+          if (error.status === 409) order.refetch();
+        },
       },
     );
   };
@@ -367,6 +435,61 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
         </div>
 
         <div className="ven-stack">
+          {data.status === 'ASSIGNED' && canUpdate ? (
+            <VenSection
+              title="Rider handover"
+              description="Ask the rider for the 4-digit pickup code on their app and type it here. A match marks the order picked up."
+              panel
+            >
+              <form
+                className="ven-panel--pad ven-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  confirmHandover();
+                }}
+              >
+                <div className="ven-field">
+                  <label className="ven-field__label" htmlFor="ven-handover-code">
+                    Pickup code
+                    {data.deliveryPartner?.name ? ` from ${data.deliveryPartner.name}` : ''}
+                  </label>
+                  <div className="ven-row">
+                    <input
+                      id="ven-handover-code"
+                      className="ven-input ven-mono ven-pickup-code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="\d{4}"
+                      maxLength={4}
+                      placeholder="0000"
+                      value={pickupCode}
+                      disabled={handover.loading}
+                      onChange={(event) =>
+                        setPickupCode(event.target.value.replace(/\D/g, '').slice(0, 4))
+                      }
+                    />
+                    <Btn
+                      type="submit"
+                      variant="primary"
+                      disabled={handover.loading || !PICKUP_CODE.test(pickupCode)}
+                    >
+                      {handover.loading ? 'Checking…' : 'Confirm handover'}
+                    </Btn>
+                  </div>
+                  {handoverError ? (
+                    <span className="ven-field__error" role="alert">
+                      {handoverError}
+                    </span>
+                  ) : (
+                    <span className="ven-field__hint">
+                      Hand the bag over only once the code is accepted.
+                    </span>
+                  )}
+                </div>
+              </form>
+            </VenSection>
+          ) : null}
+
           <VenSection title="Money" description="Recomputed live as you untick lines.">
             <div className="ven-sum">
               <span className="ven-sum__label">Items</span>
@@ -460,6 +583,15 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                   <>
                     <dt>Rider</dt>
                     <dd>{data.deliveryPartner.name}</dd>
+                  </>
+                ) : null}
+                {data.proof.pickupVerifiedAt ? (
+                  <>
+                    <dt>Handover</dt>
+                    <dd>
+                      Handover confirmed at {formatDate(data.proof.pickupVerifiedAt, 'long')}, with
+                      the rider’s pickup code
+                    </dd>
                   </>
                 ) : null}
               </dl>

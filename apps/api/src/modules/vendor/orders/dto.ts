@@ -120,3 +120,14 @@ export class AssignPartnerDto {
   @IsMongoId()
   partnerId: string;
 }
+
+/**
+ * `POST /vendor/orders/:id/handover` — the 4-digit code the rider shows
+ * at the counter (`pickupCode` on the rider's active order).
+ */
+export class VerifyHandoverDto {
+  @ApiProperty({ example: '4821', description: 'Exactly 4 digits.' })
+  @IsString()
+  @Matches(/^\d{4}$/, { message: 'code must be 4 digits' })
+  code: string;
+}

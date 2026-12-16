@@ -39,6 +39,10 @@
  * third rail, "Order Again", needs the customer's order history, which this
  * page does not load — reordering stays on /orders, where that data lives.
  *
+ * Above the categories, on the plain home only, sits the promo strip
+ * (`PromoBanners`, `GET /banners?placement=home`). It draws nothing when no
+ * banner is live, so the home without one is exactly the page described here.
+ *
  * ── AN EMPTY AISLE IS A REAL ANSWER ─────────────────────────────────────────
  * `electronics` exists as an aisle and as a category and has NO products in
  * it, deliberately — the demo catalogue was wiped and inventing rows would put
@@ -64,6 +68,7 @@ import {
 } from '@/lib/shop/types';
 import { ErrorNotice, FixtureBanner } from './notices';
 import { ProductCard, ProductCardSkeleton } from './ProductCard';
+import { PromoBanners } from './PromoBanners';
 
 /** One screenful. Deep paging on a catalogue browse is a scroll, not a page. */
 const PAGE_SIZE = 24;
@@ -188,6 +193,9 @@ export function ShopView() {
           )}
         </p>
       </header>
+
+      {/* ── offers — admin-run banners; absent when none is live ───────── */}
+      {isHome ? <PromoBanners /> : null}
 
       {/* ── shop by category ──────────────────────────────────────────────
           All nine aisles, always — including the ones with nothing in them.

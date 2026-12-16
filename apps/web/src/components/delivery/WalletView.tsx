@@ -30,6 +30,14 @@
  * is rendered with its sign and its own colour, and every row carries the
  * running balance the server stored at that moment — so a rider can reconcile
  * the list against the number at the top rather than taking it on trust.
+ *
+ * ── GETTING PAID OUT ────────────────────────────────────────────────────────
+ * Every delivery credits its payout here as an `earning`, so the wallet is
+ * also where a rider withdraws. That lives in `PayoutsSection`: what is
+ * withdrawable (the balance minus COD cash still in hand), the payout
+ * account, the request in flight and the history. COD cash itself — the
+ * figure and the deposit form — is on Earnings, next to the deliveries that
+ * collected it.
  */
 
 import Link from 'next/link';
@@ -38,6 +46,7 @@ import { useCallback, useEffect, useState } from 'react';
 import styles from './delivery.module.css';
 import { Notice } from './Banners';
 import { CardSkeleton } from './Skeletons';
+import { PayoutsSection } from './PayoutsSection';
 import { useRider } from './RiderProvider';
 import { IconBox, IconCheck, IconWallet } from './icons';
 import { ApiError } from '@/lib/api-client';
@@ -58,6 +67,9 @@ const TXN_LABEL: Record<WalletTxnType, string> = {
   earning: 'Delivery earning',
   adjustment: 'Adjustment',
   refund: 'Refund',
+  withdrawal: 'Withdrawal',
+  withdrawal_reversal: 'Withdrawal returned',
+  cod_settlement: 'COD cash settled',
 };
 
 /** "+₹500" / "−₹38". The sign is the direction and is never dropped. */
@@ -238,6 +250,9 @@ export function WalletView() {
         ) : null}
       </section>
 
+      {/* ── Withdraw, payout account, withdrawal history ────────────── */}
+      <PayoutsSection />
+
       {/* ── The ledger ──────────────────────────────────────────────── */}
       <h2 className={styles.h2}>Transactions</h2>
 
@@ -252,8 +267,8 @@ export function WalletView() {
       ) : rows.length === 0 ? (
         <section className={styles.panel}>
           <p className={styles.lede}>
-            Nothing here yet. Pick fees, top-ups and refunds all appear on this
-            list with the balance after each one.
+            Nothing here yet. Earnings, pick fees, top-ups, withdrawals and
+            refunds all appear on this list with the balance after each one.
           </p>
         </section>
       ) : (

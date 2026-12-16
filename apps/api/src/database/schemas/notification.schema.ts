@@ -30,6 +30,10 @@ export enum NotificationType {
   KYC_SUBMITTED = 'kyc_submitted',
   KYC_VERIFIED = 'kyc_verified',
   KYC_REJECTED = 'kyc_rejected',
+  /** A withdrawal was paid, rejected — or a new one awaits an admin. */
+  RIDER_PAYOUT = 'rider_payout',
+  /** A COD cash remittance was verified, rejected or settled. */
+  RIDER_COD = 'rider_cod',
 
   /** Offers and promotions — gated by the user's `offers` preference. */
   PROMOTION = 'promotion',

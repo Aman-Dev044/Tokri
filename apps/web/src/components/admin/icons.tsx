@@ -105,6 +105,33 @@ export const IconCoupons = (p: IconProps) => (
   </Icon>
 );
 
+/** A picture frame with a ribbon — a promotional banner. */
+export const IconBanners = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="11" rx="1.5" />
+    <path d="m6.5 13 3-3.5 2.5 2.5 2-2 3.5 3" />
+    <path d="M9 16v4l3-1.5 3 1.5v-4" />
+  </Icon>
+);
+
+/** A wallet with an arrow leaving it — money paid out to a rider. */
+export const IconRiderPayouts = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 7.5h13a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5h14.5" />
+    <path d="M15.5 13.5h3.5" />
+    <path d="M17 1.5 20 4.5l-3 3" />
+  </Icon>
+);
+
+/** A banknote in hand — cash collected on delivery. */
+export const IconCod = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5.5" width="18" height="9" rx="1.5" />
+    <circle cx="12" cy="10" r="2" />
+    <path d="M3.5 18.5h4l3 1.5h5.5l4.5-3" />
+  </Icon>
+);
+
 export const IconReports = (p: IconProps) => (
   <Icon {...p}>
     <path d="M6 3.5h8l4 4v13H6z" />
@@ -205,6 +232,9 @@ export const NAV_ICONS: Record<NavIconKey, (p: IconProps) => React.JSX.Element> 
   payments: IconPayments,
   settlements: IconSettlements,
   coupons: IconCoupons,
+  banners: IconBanners,
+  riderPayouts: IconRiderPayouts,
+  cod: IconCod,
   reports: IconReports,
   audit: IconAudit,
   faqs: IconFaqs,

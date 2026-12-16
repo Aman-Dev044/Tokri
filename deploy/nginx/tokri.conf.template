@@ -1,0 +1,108 @@
+# ════════════════════════════════════════════════════════════════════════
+#  Tokri behind HTTPS — nginx site template
+# ════════════════════════════════════════════════════════════════════════
+#
+#  Rendered by deploy/setup-https.sh, which replaces:
+#    __WEB_DOMAIN__   the storefront / consoles   (e.g. tokri.example.in)
+#    __API_DOMAIN__   REST + Socket.IO            (e.g. api.tokri.example.in)
+#
+#  The Node processes keep listening on 9988 (API) and 9989 (web); nginx
+#  terminates TLS on 443 and proxies to them over loopback. Set
+#  TRUST_PROXY=loopback in apps/api/.env so the API sees the real client
+#  IP (rate limits) instead of 127.0.0.1.
+#
+#  Certificates come from Let's Encrypt (certbot, webroot challenge) and
+#  are renewed by certbot's systemd timer, which reloads nginx afterwards.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+# ── HTTP → HTTPS (certbot's challenge is served before the redirect) ──
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __WEB_DOMAIN__ __API_DOMAIN__;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# ── API: REST under /api/v1 and Socket.IO under /socket.io ─────────────
+server {
+    # `listen … http2` rather than `http2 on;`: the stock nginx on Ubuntu
+    # 22.04 (1.18) does not know the newer directive.
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name __API_DOMAIN__;
+
+    ssl_certificate     /etc/letsencrypt/live/__API_DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__API_DOMAIN__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:TokriSSL:10m;
+    ssl_session_timeout 1d;
+
+    # Product images and KYC photos go straight to S3 with a presigned
+    # URL; nothing large comes through here. 10 MB covers any JSON body.
+    client_max_body_size 10m;
+
+    location /socket.io/ {
+        proxy_pass http://127.0.0.1:9988;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # A rider's socket idles between heartbeats (30 s); keep it open.
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:9988;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
+
+# ── Web: storefront, admin, vendor and rider consoles ─────────────────
+server {
+    # `listen … http2` rather than `http2 on;`: the stock nginx on Ubuntu
+    # 22.04 (1.18) does not know the newer directive.
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name __WEB_DOMAIN__;
+
+    ssl_certificate     /etc/letsencrypt/live/__WEB_DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__WEB_DOMAIN__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:TokriSSL:10m;
+    ssl_session_timeout 1d;
+
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:9989;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

@@ -1,9 +1,11 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, FilterQuery, Model, PipelineStage, Types } from 'mongoose';
 
@@ -30,6 +32,13 @@ import { JwtUser } from '../../../common/decorators/current-user.decorator';
 import { Paginated, paginate } from '../../../common/dto/paginated';
 import { AuditService } from '../../admin/audit/audit.service';
 import { RealtimeService } from '../../../realtime/realtime.service';
+import {
+  MAX_PICKUP_CODE_ATTEMPTS,
+  PICKUP_CODE_LOCK_MS,
+  pickupCodeFor,
+  pickupCodeMatches,
+} from '../../delivery/pickup-code';
+import { problem } from '../../shop/common/problem';
 import { escapeRegex, iso, resolveRange } from '../common/dto';
 import { scopeId, toObjectIdOrNull } from '../common/vendor-scope.decorator';
 import {
@@ -43,6 +52,7 @@ import {
   RejectOrderDto,
   UpdateOrderItemsDto,
   UpdateOrderStatusDto,
+  VerifyHandoverDto,
 } from './dto';
 
 export interface OrderItemRow {
@@ -115,7 +125,12 @@ export interface OrderDetail extends OrderRow {
     reason: string | null;
     at: string | null;
   } | null;
-  proof: { otpVerifiedAt: string | null; photoUrl: string | null };
+  proof: {
+    otpVerifiedAt: string | null;
+    photoUrl: string | null;
+    /** When the store confirmed the handover with the rider's pickup code. */
+    pickupVerifiedAt: string | null;
+  };
 }
 
 export interface PartialFulfilmentResult {
@@ -170,7 +185,11 @@ interface OrderAggregateRow {
     reason?: string | null;
     at?: Date | null;
   } | null;
-  proof?: { otpVerifiedAt?: Date | null; photoUrl?: string | null } | null;
+  proof?: {
+    otpVerifiedAt?: Date | null;
+    photoUrl?: string | null;
+    pickupVerifiedAt?: Date | null;
+  } | null;
   placedAt?: Date;
   acceptedAt?: Date | null;
   readyAt?: Date | null;
@@ -229,6 +248,7 @@ export class VendorOrdersService {
     private readonly ledger: Model<LedgerEntryDocument>,
     private readonly audit: AuditService,
     private readonly realtime: RealtimeService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -793,6 +813,130 @@ export class VendorOrdersService {
     }
   }
 
+  // ══════════════════════════════════════════════════════════════════
+  //  Pickup handover
+  // ══════════════════════════════════════════════════════════════════
+
+  /**
+   * The store confirms the rider at the counter is the one the platform
+   * assigned, by entering the code the rider's app shows. A match is the
+   * handover: the order moves ASSIGNED → PICKED_UP in one conditional
+   * update, so it cannot race the rider's own tap.
+   */
+  async verifyHandover(
+    vendorScope: string,
+    id: string,
+    dto: VerifyHandoverDto,
+    actor: JwtUser,
+  ): Promise<OrderDetail> {
+    const order = await this.mustFindOwn(vendorScope, id);
+    const now = new Date();
+
+    if (order.status !== OrderStatus.ASSIGNED || !order.deliveryPartnerId) {
+      throw new ConflictException(
+        problem(
+          'HANDOVER_NOT_EXPECTED',
+          'This order is not waiting for a rider at the counter.',
+          { status: order.status },
+        ),
+      );
+    }
+
+    const lockedUntil = order.proof?.pickupCodeLockedUntil ?? null;
+    if (lockedUntil && lockedUntil > now) {
+      throw new HttpException(
+        problem(
+          'PICKUP_CODE_LOCKED',
+          'Too many wrong codes. Try again in a few minutes, or contact support.',
+          { lockedUntil: lockedUntil.toISOString() },
+        ),
+        // 423 LOCKED — absent from Nest's HttpStatus enum.
+        423,
+      );
+    }
+
+    const expected = pickupCodeFor(
+      this.config.getOrThrow<string>('jwt.accessSecret'),
+      order._id.toString(),
+      order.deliveryPartnerId.toString(),
+    );
+
+    if (!pickupCodeMatches(expected, dto.code)) {
+      const attempts = (order.proof?.pickupCodeAttempts ?? 0) + 1;
+      const locks = attempts >= MAX_PICKUP_CODE_ATTEMPTS;
+      await this.orders
+        .updateOne(
+          { _id: order._id },
+          {
+            $set: {
+              'proof.pickupCodeAttempts': locks ? 0 : attempts,
+              'proof.pickupCodeLockedUntil': locks
+                ? new Date(now.getTime() + PICKUP_CODE_LOCK_MS)
+                : null,
+            },
+          },
+        )
+        .exec();
+      throw new BadRequestException(
+        problem('PICKUP_CODE_INVALID', 'That code does not match this order’s rider.', {
+          attemptsRemaining: locks ? 0 : MAX_PICKUP_CODE_ATTEMPTS - attempts,
+          locked: locks,
+        }),
+      );
+    }
+
+    const actorId = toObjectIdOrNull(actor.sub);
+    const moved = await this.orders
+      .updateOne(
+        {
+          _id: order._id,
+          status: OrderStatus.ASSIGNED,
+          deliveryPartnerId: order.deliveryPartnerId,
+        },
+        {
+          $set: {
+            status: OrderStatus.PICKED_UP,
+            pickedUpAt: now,
+            'proof.pickupVerifiedAt': now,
+            'proof.pickupVerifiedBy': actorId,
+            'proof.pickupCodeAttempts': 0,
+            'proof.pickupCodeLockedUntil': null,
+          },
+          $push: {
+            statusHistory: {
+              from: OrderStatus.ASSIGNED,
+              to: OrderStatus.PICKED_UP,
+              byUserId: actorId,
+              byRole: actor.role,
+              reason: 'Handover confirmed with the rider’s pickup code',
+              at: now,
+            },
+          },
+        },
+      )
+      .exec();
+
+    if (moved.modifiedCount === 0) {
+      throw new ConflictException(
+        problem('HANDOVER_NOT_EXPECTED', 'The order moved on while the code was being checked.'),
+      );
+    }
+
+    await this.audit.record({
+      action: 'vendor.order.handover',
+      entity: 'Order',
+      entityId: id,
+      before: { status: OrderStatus.ASSIGNED },
+      after: { status: OrderStatus.PICKED_UP, pickupVerifiedAt: now.toISOString() },
+      actor,
+    });
+    this.announce(id, OrderStatus.ASSIGNED, OrderStatus.PICKED_UP, now, actor);
+
+    // The rider's app is subscribed to the order room on its pickup
+    // screen, so `announce` reaches it as well as the customer.
+    return this.findOne(vendorScope, id);
+  }
+
   private async mustFindOwn(
     vendorScope: string,
     id: string,
@@ -961,6 +1105,7 @@ function toOrderDetail(row: OrderAggregateRow): OrderDetail {
     proof: {
       otpVerifiedAt: iso(row.proof?.otpVerifiedAt),
       photoUrl: row.proof?.photoUrl ?? null,
+      pickupVerifiedAt: iso(row.proof?.pickupVerifiedAt),
     },
   };
 }

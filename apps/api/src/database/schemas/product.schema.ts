@@ -61,6 +61,15 @@ export class Product {
   @Prop({ type: Number, required: true, min: 0 })
   price: number;
 
+  /**
+   * The lowest selling price allowed, INTEGER PAISE — the store's
+   * minimum-margin rule. `null` = no floor. Only someone holding
+   * `store.manage` (the owner, or staff granted it) may set it; anyone
+   * who can edit prices is then refused a price below it.
+   */
+  @Prop({ type: Number, default: null, min: 0 })
+  floorPrice?: number | null;
+
   @Prop({ type: Number, default: 0, min: 0, max: 100 })
   discountPct: number;
 

@@ -71,11 +71,33 @@ export class VendorImagesService {
     contentType: string,
     sizeBytes: number,
   ): PresignedUpload {
+    return this.presign(
+      `vendors/${vendorScope}/products/${productId}`,
+      contentType,
+      sizeBytes,
+    );
+  }
+
+  /** A home / offer banner image, uploaded from the admin console. */
+  presignBannerImage(contentType: string, sizeBytes: number): PresignedUpload {
+    return this.presign('platform/banners', contentType, sizeBytes);
+  }
+
+  /**
+   * The SigV4 presign itself. `prefix` is decided by the caller from the
+   * verified scope — never from the request — and the file name is
+   * random, so an upload can only ever land under that prefix.
+   */
+  private presign(
+    prefix: string,
+    contentType: string,
+    sizeBytes: number,
+  ): PresignedUpload {
     const s3 = this.s3Config();
 
     const extension = contentType.slice('image/'.length);
     const key =
-      `vendors/${vendorScope}/products/${productId}/` +
+      `${prefix}/` +
       `${Date.now()}-${randomBytes(8).toString('hex')}.${extension}`;
 
     const now = new Date();

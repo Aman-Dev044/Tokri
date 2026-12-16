@@ -56,6 +56,7 @@ export {
   Segmented,
   Field,
   RupeeInput,
+  OptionalRupeeInput,
   EmptyState,
   EndpointError,
   WriteFailure,
@@ -80,6 +81,7 @@ export type {
   SegmentedOption,
   FieldProps,
   RupeeInputProps,
+  OptionalRupeeInputProps,
   EmptyStateProps,
   EndpointErrorProps,
 } from './primitives';

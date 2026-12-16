@@ -609,6 +609,70 @@ export function RupeeInput({ id, value, onChange, disabled }: RupeeInputProps) {
   );
 }
 
+export interface OptionalRupeeInputProps {
+  id: string;
+  /** INTEGER PAISE, or `null` for "not set". */
+  value: number | null;
+  onChange: (paise: number | null) => void;
+  disabled?: boolean;
+  placeholder?: string;
+}
+
+/** Rupees typed → integer paise, or `null` for an empty box. */
+const toPaiseOrNull = (text: string): number | null => {
+  if (text.trim() === '') return null;
+  const parsed = Number.parseFloat(text);
+  return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed * 100)) : null;
+};
+
+/**
+ * `<RupeeInput/>` for a field where EMPTY is a real answer — a floor price
+ * nobody set, a threshold left to the platform. An empty box is `null`, never
+ * `0`: a ₹0 floor and no floor are different rules on the server.
+ *
+ * The typed text is held locally so "29." survives the round trip through
+ * paise; it is re-seeded only when the value changes from outside (a discard,
+ * a refetch) to something the box does not already say.
+ */
+export function OptionalRupeeInput({
+  id,
+  value,
+  onChange,
+  disabled,
+  placeholder,
+}: OptionalRupeeInputProps) {
+  const [text, setText] = useState(value === null ? '' : (value / 100).toFixed(2));
+
+  useEffect(() => {
+    setText((current) =>
+      toPaiseOrNull(current) === value ? current : value === null ? '' : (value / 100).toFixed(2),
+    );
+  }, [value]);
+
+  return (
+    <span className="ven-rupee">
+      <span className="ven-rupee__sign" aria-hidden="true">
+        ₹
+      </span>
+      <input
+        id={id}
+        className="ven-input ven-input--num"
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step="0.01"
+        value={text}
+        placeholder={placeholder}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+          setText(event.target.value);
+          onChange(toPaiseOrNull(event.target.value));
+        }}
+        disabled={disabled}
+      />
+    </span>
+  );
+}
+
 /* ================================================================== */
 /* Empty state                                                         */
 /* ================================================================== */

@@ -54,6 +54,27 @@ export class RiderWallet {
 
   @Prop({ type: Number, required: true, default: 0 })
   lifetimeEarnedPaise: number;
+
+  /** Paid out to the rider's bank / UPI (withdrawals marked paid). */
+  @Prop({ type: Number, required: true, default: 0 })
+  lifetimeWithdrawnPaise: number;
+
+  /**
+   * Cash collected on COD deliveries that the rider still holds and owes
+   * the platform. Raised in the same transaction as the delivery, lowered
+   * when a remittance is verified or settled against the balance.
+   *
+   * Withdrawable money is `balancePaise - codCashInHandPaise`: a rider
+   * holding the platform's cash is paid the difference, never both.
+   */
+  @Prop({ type: Number, required: true, default: 0, min: 0 })
+  codCashInHandPaise: number;
+
+  @Prop({ type: Number, required: true, default: 0 })
+  lifetimeCodCollectedPaise: number;
+
+  @Prop({ type: Number, required: true, default: 0 })
+  lifetimeCodRemittedPaise: number;
 }
 
 export const RiderWalletSchema = SchemaFactory.createForClass(RiderWallet);

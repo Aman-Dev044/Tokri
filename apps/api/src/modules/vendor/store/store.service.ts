@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 
 import {
+  DispatchMode,
   Vendor,
   VendorDocument,
   VendorStatus,
@@ -76,6 +77,10 @@ export interface StoreProfile {
   codEnabled: boolean;
   /** INTEGER PAISE. */
   codMaxAmount: number;
+  /** This store's override, INTEGER PAISE; `null` = platform setting. */
+  freeDeliveryThresholdPaise: number | null;
+  dispatchMode: DispatchMode;
+  requirePickupOtp: boolean;
   isOpen: boolean;
   openingHours: { day: number; open: string; close: string }[];
   status: VendorStatus;
@@ -192,6 +197,13 @@ export class VendorStoreService {
     if (dto.codMaxAmount !== undefined) vendor.codMaxAmount = dto.codMaxAmount;
     if (dto.autoAcceptOrders !== undefined) {
       vendor.autoAcceptOrders = dto.autoAcceptOrders;
+    }
+    if (dto.freeDeliveryThresholdPaise !== undefined) {
+      vendor.freeDeliveryThresholdPaise = dto.freeDeliveryThresholdPaise;
+    }
+    if (dto.dispatchMode !== undefined) vendor.dispatchMode = dto.dispatchMode;
+    if (dto.requirePickupOtp !== undefined) {
+      vendor.requirePickupOtp = dto.requirePickupOtp;
     }
     if (dto.tagline !== undefined) vendor.tagline = dto.tagline;
     if (dto.primaryCategory !== undefined) {
@@ -617,6 +629,9 @@ function toProfile(vendor: VendorRecord): StoreProfile {
     email: vendor.contact?.email ?? null,
     codEnabled: vendor.codEnabled,
     codMaxAmount: vendor.codMaxAmount,
+    freeDeliveryThresholdPaise: vendor.freeDeliveryThresholdPaise ?? null,
+    dispatchMode: vendor.dispatchMode ?? DispatchMode.MIXED,
+    requirePickupOtp: vendor.requirePickupOtp ?? false,
     isOpen: vendor.isOpen,
     openingHours: (vendor.openingHours ?? []).map((hour) => ({
       day: hour.day,

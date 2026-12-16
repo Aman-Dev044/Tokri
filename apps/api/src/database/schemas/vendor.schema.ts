@@ -10,6 +10,22 @@ export enum VendorStatus {
   SUSPENDED = 'suspended',
 }
 
+/**
+ * Which riders dispatch may offer this store's orders to.
+ *
+ *   MIXED            the store's own riders AND the platform pool (default)
+ *   OWN_RIDERS_ONLY  only riders attached to this store (`vendorId`)
+ *   PLATFORM_ONLY    only the shared platform pool
+ *
+ * A store's manual "assign to my rider" is not affected: it is the store
+ * choosing, not dispatch.
+ */
+export enum DispatchMode {
+  MIXED = 'mixed',
+  OWN_RIDERS_ONLY = 'own_riders_only',
+  PLATFORM_ONLY = 'platform_only',
+}
+
 @Schema({ _id: false })
 export class VendorAddress {
   @Prop({ required: true, trim: true })
@@ -159,6 +175,26 @@ export class Vendor {
    */
   @Prop({ type: Boolean, default: false })
   autoAcceptOrders: boolean;
+
+  /**
+   * The store's own free-delivery threshold, INTEGER PAISE. `null` means
+   * "use the platform setting" — the default for every store, so the
+   * global value keeps working until a store chooses otherwise.
+   */
+  @Prop({ type: Number, default: null, min: 0 })
+  freeDeliveryThresholdPaise?: number | null;
+
+  @Prop({ type: String, enum: DispatchMode, default: DispatchMode.MIXED })
+  dispatchMode: DispatchMode;
+
+  /**
+   * When true, the rider cannot mark an order picked up on their own: the
+   * store must enter the rider's pickup code
+   * (`POST /vendor/orders/:id/handover`), which records the handover and
+   * moves the order to PICKED_UP.
+   */
+  @Prop({ type: Boolean, default: false })
+  requirePickupOtp: boolean;
 
   /** One line under the store name. Max 150 characters. */
   @Prop({ type: String, default: null, trim: true })

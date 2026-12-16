@@ -41,6 +41,10 @@ export interface PlatformSettings {
    * incident without redefining what "PLACED > 10 minutes" means.
    */
   stuckOrderGraceMinutes: number;
+
+  // ── Rider payouts (read by /delivery/wallet/withdrawals) ──────────
+  /** The smallest withdrawal a rider may request, INTEGER PAISE. */
+  riderMinWithdrawalPaise: number;
 }
 
 export interface SettingsResponse extends PlatformSettings {
@@ -78,6 +82,7 @@ const NUMERIC_DEFAULTS = {
   maintenanceMode: false,
   slaMinutes: 30,
   stuckOrderGraceMinutes: 10,
+  riderMinWithdrawalPaise: 10000,
 } as const;
 
 /** The brand-dependent half, resolved from APP_NAME at construction. */

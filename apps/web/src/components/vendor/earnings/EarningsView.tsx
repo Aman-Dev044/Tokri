@@ -26,6 +26,7 @@
  *     GET /vendor/earnings?from&to            → the summary
  *     GET /vendor/earnings/ledger?from&to     → paginated LedgerRow
  *     GET /vendor/settlements                 → paginated SettlementRow
+ *     GET /vendor/settlements/:id             → one row + orders[] + adjustments[]
  *     GET /vendor/reports/sales?from&to&groupBy
  *     GET /vendor/reports/top-products?from&to&limit
  *
@@ -42,6 +43,12 @@
  * `commissionPct` on this payload — there isn't one, because different orders
  * in the same window can carry different rates. The EFFECTIVE rate is derived
  * and labelled as such.
+ *
+ * ── A SETTLEMENT, OPENED ────────────────────────────────────────────────────
+ * A settlement row is four totals. Clicking one opens a drawer with what made
+ * them: every order in it (sale, commission, refund, net) and every ledger
+ * row that belongs to no order — the adjustments. That is the answer to
+ * "which orders is this payout for", which the totals alone cannot give.
  *
  * ── PAISE ───────────────────────────────────────────────────────────────────
  * Every figure here arrives as integer paise and is handed to `<Money/>`
@@ -64,6 +71,9 @@ import type {
   LedgerEntryRow,
   Paged,
   SalesReport,
+  SettlementAdjustmentLine,
+  SettlementDetail,
+  SettlementOrderLine,
   SettlementRow,
   TopProductsReport,
 } from '@/lib/vendor/types';
@@ -78,6 +88,7 @@ import {
   IconRefresh,
   IconStaff,
 } from '../icons';
+import { Drawer } from '../overlay';
 import { VenPage, VenSection } from '../Page';
 import {
   ChartPanel,
@@ -130,6 +141,7 @@ export function EarningsView() {
   const settlements = useVendorQuery<Paged<SettlementRow>>('/vendor/settlements', {
     limit: SETTLEMENT_LIMIT,
   });
+  const [openSettlement, setOpenSettlement] = useState<SettlementRow | null>(null);
 
   const data = earnings.data;
 
@@ -414,9 +426,12 @@ export function EarningsView() {
           <SettlementTable
             rows={settlements.data?.data ?? []}
             loading={settlements.loading && !settlements.hasLoadedOnce}
+            onOpen={setOpenSettlement}
           />
         )}
       </VenSection>
+
+      <SettlementDrawer row={openSettlement} onClose={() => setOpenSettlement(null)} />
     </VenPage>
   );
 }
@@ -499,7 +514,15 @@ function toneForLedger(type: LedgerEntryRow['type']): 'good' | 'warn' | 'crit' |
   }
 }
 
-function SettlementTable({ rows, loading }: { rows: SettlementRow[]; loading: boolean }) {
+function SettlementTable({
+  rows,
+  loading,
+  onOpen,
+}: {
+  rows: SettlementRow[];
+  loading: boolean;
+  onOpen: (row: SettlementRow) => void;
+}) {
   const columns: Column<SettlementRow>[] = [
     {
       key: 'period',
@@ -567,6 +590,8 @@ function SettlementTable({ rows, loading }: { rows: SettlementRow[]; loading: bo
       loading={loading}
       rowKey={(row) => row.id}
       skeletonRows={4}
+      onRowClick={onOpen}
+      caption="Settlements — open one to see the orders in it"
       empty={
         <EmptyState
           title="No settlements yet"
@@ -575,5 +600,225 @@ function SettlementTable({ rows, loading }: { rows: SettlementRow[]; loading: bo
         />
       }
     />
+  );
+}
+
+/* ================================================================== */
+/* One settlement, opened                                              */
+/* ================================================================== */
+
+const PAYMENT_WORD: Record<string, string> = {
+  cod: 'Cash on delivery',
+  online: 'Online',
+};
+
+/**
+ * The drawer behind a settlement row: `GET /vendor/settlements/:id`.
+ *
+ * The header repeats the row's own totals — gross, commission, refunds, net
+ * payable — so the breakdown underneath can be checked against them without
+ * closing the drawer.
+ */
+function SettlementDrawer({ row, onClose }: { row: SettlementRow | null; onClose: () => void }) {
+  const path = `/vendor/settlements/${row?.id ?? ''}`;
+  const detail = useVendorQuery<SettlementDetail>(path, undefined, { enabled: row !== null });
+  // A stale answer for the previously opened row is never shown under a new title.
+  const data = detail.data !== null && detail.data.id === row?.id ? detail.data : null;
+  const loading = row !== null && data === null && detail.error === null;
+
+  const orderColumns: Column<SettlementOrderLine>[] = [
+    {
+      key: 'orderNo',
+      header: 'Order',
+      numeric: true,
+      render: (line) => (
+        <Link href={`/vendor/orders/${line.orderId}`}>{line.orderNo ?? 'Open order'}</Link>
+      ),
+    },
+    {
+      key: 'deliveredAt',
+      header: 'Delivered',
+      render: (line) => (line.deliveredAt === null ? '—' : formatDate(line.deliveredAt, 'short')),
+    },
+    {
+      key: 'paymentMethod',
+      header: 'Payment',
+      render: (line) =>
+        line.paymentMethod === null ? '—' : (PAYMENT_WORD[line.paymentMethod] ?? line.paymentMethod),
+    },
+    {
+      key: 'salePaise',
+      header: 'Sale',
+      align: 'right',
+      numeric: true,
+      render: (line) => <Money value={line.salePaise} />,
+    },
+    {
+      key: 'commissionPaise',
+      header: 'Commission',
+      align: 'right',
+      numeric: true,
+      render: (line) => <Money value={-line.commissionPaise} />,
+    },
+    {
+      key: 'refundPaise',
+      header: 'Refund',
+      align: 'right',
+      numeric: true,
+      render: (line) => <Money value={-line.refundPaise} />,
+    },
+    {
+      key: 'netPaise',
+      header: 'Net',
+      align: 'right',
+      numeric: true,
+      render: (line) => (
+        <strong>
+          <Money value={line.netPaise} />
+        </strong>
+      ),
+    },
+  ];
+
+  const adjustmentColumns: Column<SettlementAdjustmentLine>[] = [
+    {
+      key: 'at',
+      header: 'When',
+      render: (line) => (line.at === null ? '—' : formatDate(line.at, 'short')),
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (line) => <Pill tone={toneForLedger(line.type)}>{line.type}</Pill>,
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      align: 'right',
+      numeric: true,
+      render: (line) => <Money value={line.amount} />,
+    },
+    {
+      key: 'note',
+      header: 'Note',
+      render: (line) => line.note ?? '—',
+    },
+  ];
+
+  const header = data ?? row;
+
+  return (
+    <Drawer
+      open={row !== null}
+      onClose={onClose}
+      title="Settlement"
+      subtitle={
+        header === null
+          ? undefined
+          : `${header.periodStart === null ? '—' : formatDate(header.periodStart, 'day')} → ${
+              header.periodEnd === null ? '—' : formatDate(header.periodEnd, 'day')
+            }`
+      }
+      width="min(860px, 96vw)"
+    >
+      {header === null ? null : (
+        <div className="ven-stack">
+          {detail.isFixture ? (
+            <p className="ven-note">Sample data — the settlement service could not be reached.</p>
+          ) : null}
+
+          <div className="ven-panel ven-panel--pad">
+            <dl className="ven-dl">
+              <dt>Status</dt>
+              <dd>
+                <SettlementStatusPill status={header.status} />
+                {header.failureReason ? (
+                  <span className="ven-dim"> · {header.failureReason}</span>
+                ) : null}
+              </dd>
+              <dt>Gross sales</dt>
+              <dd>
+                <Money value={header.grossSales} />
+              </dd>
+              <dt>Commission</dt>
+              <dd>
+                <Money value={-header.totalCommission} />
+              </dd>
+              <dt>Refunds</dt>
+              <dd>
+                <Money value={-header.refunds} />
+              </dd>
+              <dt>Net payable</dt>
+              <dd>
+                <strong>
+                  <Money value={header.netPayable} />
+                </strong>
+              </dd>
+              <dt>Orders</dt>
+              <dd className="ven-num">{formatCount(header.orderCount)}</dd>
+              {header.paidAt ? (
+                <>
+                  <dt>Paid</dt>
+                  <dd>{formatDate(header.paidAt, 'long')}</dd>
+                </>
+              ) : null}
+              {header.reference ? (
+                <>
+                  <dt>Reference</dt>
+                  <dd className="ven-mono">{header.reference}</dd>
+                </>
+              ) : null}
+            </dl>
+          </div>
+
+          {detail.error !== null && data === null ? (
+            <EndpointError
+              path={path}
+              message={detail.error.friendlyMessage}
+              status={detail.error.status}
+              onRetry={detail.refetch}
+            />
+          ) : (
+            <>
+              <VenSection
+                title="Orders in this settlement"
+                description="What each order added and what was taken from it. Net is sale − commission − refund."
+              >
+                <VenTable
+                  columns={orderColumns}
+                  rows={data?.orders ?? []}
+                  loading={loading}
+                  rowKey={(line) => line.orderId}
+                  skeletonRows={4}
+                  empty={
+                    <EmptyState
+                      title="No orders in this settlement"
+                      body="It is made up of adjustments only."
+                      icon={<IconInbox />}
+                      tight
+                    />
+                  }
+                />
+              </VenSection>
+
+              {loading || (data !== null && data.adjustments.length > 0) ? (
+                <VenSection
+                  title="Adjustments"
+                  description="Ledger entries in this settlement that belong to no single order."
+                >
+                  <VenTable
+                    columns={adjustmentColumns}
+                    rows={data?.adjustments ?? []}
+                    loading={loading}
+                    rowKey={(line) => line.id}
+                    skeletonRows={2}
+                  />
+                </VenSection>
+              ) : null}
+            </>
+          )}
+        </div>
+      )}
+    </Drawer>
   );
 }

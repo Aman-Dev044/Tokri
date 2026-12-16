@@ -4090,6 +4090,15 @@ textarea.ven-input {
   font-variant-numeric: tabular-nums;
 }
 
+/* The rider's 4-digit pickup code — read off a phone held up at the counter,
+   so it is typed big and spaced like the code on that screen. */
+.ven-pickup-code {
+  width: 10ch;
+  font-size: var(--t-lg);
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
 .ven-permchips {
   display: flex;
   flex-wrap: wrap;

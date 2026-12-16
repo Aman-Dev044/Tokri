@@ -55,6 +55,19 @@ async function bootstrap() {
     maxAge: 86_400,
   });
 
+  // ── Behind a reverse proxy (HTTPS nginx) ──────────────────────────
+  // Only when TRUST_PROXY is set: then `req.ip` — which the rate limiter
+  // keys on — is the client's address from X-Forwarded-For instead of
+  // the proxy's, and `req.secure` reflects the original HTTPS request.
+  // Optional by design (unset = trust nothing), so `get`, not `getOrThrow`.
+  const trustProxyRaw = config.get<string>('trustProxy');
+  if (trustProxyRaw) {
+    // A bare hop count is a number to Express; anything else is a list.
+    const trustProxy = /^\d{1,2}$/.test(trustProxyRaw) ? Number(trustProxyRaw) : trustProxyRaw;
+    app.getHttpAdapter().getInstance().set('trust proxy', trustProxy);
+    logger.log(`Trusting reverse proxy: ${String(trustProxy)}`);
+  }
+
   // ── Transport hardening ───────────────────────────────────────────
   app.use(
     helmet({

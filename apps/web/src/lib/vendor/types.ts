@@ -122,6 +122,15 @@ export interface VendorProfile {
   codEnabled: boolean;
   /** INTEGER PAISE. Platform ceiling 200000. */
   codMaxAmount: number;
+  /**
+   * This store's free-delivery threshold, INTEGER PAISE. `null` = the
+   * platform setting (`GET /settings/public`) applies.
+   */
+  freeDeliveryThresholdPaise: number | null;
+  /** Who dispatch offers this store's orders to. */
+  dispatchMode: DispatchMode;
+  /** The store types the rider's 4-digit pickup code before an order counts as picked up. */
+  requirePickupOtp: boolean;
   isOpen: boolean;
   openingHours: OpeningHour[];
   status: VendorStatus;
@@ -129,6 +138,14 @@ export interface VendorProfile {
   createdAt: string | null;
   updatedAt: string | null;
 }
+
+/**
+ * `DispatchMode` in `vendor.schema.ts`: `mixed` offers an order to the
+ * store's own riders and the platform pool, `own_riders_only` to the store's
+ * riders alone (no active store rider → the order waits), `platform_only` to
+ * the pool alone.
+ */
+export type DispatchMode = 'mixed' | 'own_riders_only' | 'platform_only';
 
 /**
  * The body of `PUT /vendor/profile` — `UpdateStoreProfileDto`.
@@ -171,6 +188,10 @@ export interface VendorProfileUpdate {
   contact?: Partial<VendorContact>;
   gstin?: string | null;
   fssaiLicense?: string | null;
+  /** INTEGER PAISE, 0–10,000,000; `null` = use the platform default. */
+  freeDeliveryThresholdPaise?: number | null;
+  dispatchMode?: DispatchMode;
+  requirePickupOtp?: boolean;
 }
 
 /** The body of `PUT /vendor/store/hours`. A full replacement, not a merge. */
@@ -357,7 +378,25 @@ export interface VendorOrderDetail extends VendorOrder {
     reason: string | null;
     at: string | null;
   } | null;
-  proof: { otpVerifiedAt: string | null; photoUrl: string | null };
+  proof: {
+    otpVerifiedAt: string | null;
+    photoUrl: string | null;
+    /** When the store confirmed the handover with the rider's pickup code. */
+    pickupVerifiedAt: string | null;
+  };
+}
+
+/**
+ * The body of `POST /vendor/orders/:id/handover` — the 4-digit code the
+ * rider shows at the counter. Only an ASSIGNED order takes one; a match
+ * moves it to PICKED_UP and the reply is the updated `OrderDetail`.
+ *
+ *   409 HANDOVER_NOT_EXPECTED — the order is not ASSIGNED
+ *   400 PICKUP_CODE_INVALID   — `errors.attemptsRemaining`, `errors.locked`
+ *   423 PICKUP_CODE_LOCKED    — `errors.lockedUntil`
+ */
+export interface HandoverVerify {
+  code: string;
 }
 
 /** The body of `PATCH /vendor/orders/:id/items` — send EVERY line. */
@@ -428,6 +467,11 @@ export interface VendorProduct {
   mrp: number;
   /** INTEGER PAISE. */
   price: number;
+  /**
+   * INTEGER PAISE — the lowest the selling price may go, or `null` for no
+   * floor. Setting or clearing it needs `store.manage`.
+   */
+  floorPrice: number | null;
   discountPct: number;
   isActive: boolean;
   stock: number;
@@ -459,6 +503,12 @@ export interface ProductCreate {
   mrp: number;
   /** INTEGER PAISE, must not exceed `mrp`. */
   price: number;
+  /**
+   * INTEGER PAISE, `floor ≤ price` and `floor ≤ mrp`; `null` clears it. Sent
+   * ONLY when it changed: any `floorPrice` key, even an unchanged one, is a
+   * 403 FLOOR_PRICE_FORBIDDEN for staff without `store.manage`.
+   */
+  floorPrice?: number | null;
   openingStock?: number;
   lowStockThreshold?: number;
   isActive?: boolean;
@@ -485,6 +535,8 @@ export interface ProductDraft {
   unitValue: number;
   mrp: number;
   price: number;
+  /** INTEGER PAISE; `null` = no floor. */
+  floorPrice: number | null;
   isActive: boolean;
 }
 
@@ -659,6 +711,38 @@ export interface SettlementRow {
   paidAt: string | null;
   reference: string | null;
   failureReason: string | null;
+}
+
+/** One order inside a settlement — what it added and what was taken. */
+export interface SettlementOrderLine {
+  orderId: string;
+  orderNo: string | null;
+  deliveredAt: string | null;
+  paymentMethod: PaymentMethod | null;
+  /** INTEGER PAISE — the `sale` ledger row. */
+  salePaise: number;
+  /** INTEGER PAISE, POSITIVE — the commission taken. */
+  commissionPaise: number;
+  /** INTEGER PAISE, POSITIVE — refunds charged back on this order. */
+  refundPaise: number;
+  /** INTEGER PAISE — sale − commission − refund ± adjustments on this order. */
+  netPaise: number;
+}
+
+/** A ledger row in the settlement that belongs to no order. */
+export interface SettlementAdjustmentLine {
+  id: string;
+  type: LedgerType;
+  /** SIGNED INTEGER PAISE, from the vendor's point of view. */
+  amount: number;
+  note: string | null;
+  at: string | null;
+}
+
+/** `GET /vendor/settlements/:id` — the row's totals plus every order in them. */
+export interface SettlementDetail extends SettlementRow {
+  orders: SettlementOrderLine[];
+  adjustments: SettlementAdjustmentLine[];
 }
 
 /**

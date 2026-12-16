@@ -101,6 +101,20 @@ export function dayLabel(isoDate: string): string {
   }).format(d);
 }
 
+/**
+ * "25 Sep, 14:32" — for a payout or a deposit, where the DAY matters as much
+ * as the time and a row from last week must not read as this morning.
+ * Rendered in the rider's own timezone, unlike `dayLabel`, which keys on the
+ * date part of the string.
+ */
+export function dateTime(iso: string | null): string {
+  if (iso === null || iso === '') return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(d);
+  return `${day}, ${timeOfDay(iso)}`;
+}
+
 /** Today's YYYY-MM-DD in the rider's own timezone, not UTC. */
 export function todayKey(now: Date = new Date()): string {
   const y = now.getFullYear();

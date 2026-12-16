@@ -48,6 +48,7 @@ import type {
   PartnerStatus,
   PaymentMethod,
   PaymentStatus,
+  PickupHandover,
   RiderProfile,
   RiderTodayStats,
   VehicleType,
@@ -89,6 +90,17 @@ export const DELIVERY_PATHS = {
   kycVehicle: '/delivery/profile/kyc/vehicle',
   kycDocument: '/delivery/profile/kyc/document',
   kycDocumentAttach: '/delivery/profile/kyc/document/attach',
+
+  // ── Added with payouts and COD cash ─────────────────────────────────
+  // Every one resolves the partner from the token; there is no rider id
+  // in any of them, so a rider can only ever read or move their own money.
+  payoutAccount: '/delivery/payout-account',
+  withdrawalSummary: '/delivery/wallet/withdrawals/summary',
+  withdrawals: '/delivery/wallet/withdrawals',
+  cancelWithdrawal: (id: string) =>
+    `/delivery/wallet/withdrawals/${encodeURIComponent(id)}/cancel`,
+  cod: '/delivery/cod',
+  codRemittances: '/delivery/cod/remittances',
 } as const;
 
 /** How many finished jobs the history screen asks for. The API caps at 100. */
@@ -338,7 +350,46 @@ export function normaliseActiveOrder(raw: unknown): ActiveOrder | null {
     etaMinutes: nullableNum(b['etaMinutes']),
     payoutPaise: num(b['payoutPaise'], 0),
     otp: normaliseOtp(b['otp']),
+    pickupCode: readPickupCode(b['pickupCode']),
+    pickupHandover: normalisePickupHandover(b['pickupHandover']),
   };
+}
+
+/**
+ * Exactly four digits, or null. Anything else is not a code a store could
+ * type, and showing it at the counter would only start an argument.
+ */
+function readPickupCode(value: unknown): string | null {
+  const text = str(value);
+  return /^\d{4}$/.test(text) ? text : null;
+}
+
+/**
+ * Absent ⇒ not required. That is the reading under which the rider's own
+ * "Picked up" tap is offered — and if the store does require the handover,
+ * the API refuses the tap with 409 `PICKUP_HANDOVER_REQUIRED` and the screen
+ * switches to the waiting state then. Defaulting to `true` instead would
+ * strand a rider at a counter that has no way to confirm anything.
+ */
+function normalisePickupHandover(raw: unknown): PickupHandover {
+  const b = bag(raw);
+  return {
+    required: bool(b['required']),
+    verifiedAt: nullableStr(b['verifiedAt']),
+  };
+}
+
+/**
+ * The machine-readable `errors.code` the API puts on a refusal, or ''.
+ *
+ * `ProblemDetails.errors` is typed as the form shape `Record<string,
+ * string[]>`, but on a business refusal it carries `{ code, … }` — so it is
+ * read back through `unknown` rather than trusted, as `readOtpFailure` does.
+ */
+export function problemCode(cause: unknown): string {
+  if (!(cause instanceof ApiError)) return '';
+  const errors: unknown = cause.problem.errors;
+  return str(bag(errors)['code']);
 }
 
 function normaliseHistoryRow(raw: unknown): DeliveryHistoryRow | null {

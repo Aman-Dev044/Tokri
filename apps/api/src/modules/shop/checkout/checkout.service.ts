@@ -154,6 +154,7 @@ interface VendorFull {
   codMaxAmount: number;
   serviceRadiusKm: number;
   location: { type: 'Point'; coordinates: number[] };
+  freeDeliveryThresholdPaise?: number | null;
 }
 
 interface ProductForOrder {
@@ -309,6 +310,7 @@ export class CheckoutService {
         .map((line) => ({ price: line.currentPrice, qty: line.qty })),
       vendorId: vendor._id,
       commissionPct: vendor.commissionPct ?? 0,
+      freeDeliveryThresholdPaise: vendor.freeDeliveryThresholdPaise ?? null,
       customerId: new Types.ObjectId(customerId),
       couponCode: dto.couponCode,
       // Advisory: the preview explains a bad coupon instead of failing.
@@ -646,6 +648,7 @@ export class CheckoutService {
       lines: lines.map((line) => ({ price: line.product.price, qty: line.qty })),
       vendorId: vendor._id,
       commissionPct: vendor.commissionPct ?? 0,
+      freeDeliveryThresholdPaise: vendor.freeDeliveryThresholdPaise ?? null,
       customerId: buyer,
       couponCode: dto.couponCode,
       // The real checkout: a coupon the customer typed either applies or

@@ -11,6 +11,7 @@ import {
   Matches,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 import { AisleKey } from '../../../common/constants/aisle.enum';
@@ -175,6 +176,19 @@ export class CreateProductDto {
   price: number;
 
   @ApiPropertyOptional({
+    description:
+      'Minimum selling price, INTEGER PAISE (`null` = none). Needs the ' +
+      '`store.manage` permission. `price` may never go below it.',
+    nullable: true,
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== null && value !== undefined)
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  floorPrice?: number | null;
+
+  @ApiPropertyOptional({
     description: 'Opening stock. Creates the inventory row and its log.',
     default: 0,
   })
@@ -265,6 +279,19 @@ export class UpdateProductDto {
   @Min(0)
   @Max(100_000_000)
   price?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Minimum selling price, INTEGER PAISE; `null` removes it. Needs ' +
+      'the `store.manage` permission.',
+    nullable: true,
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== null && value !== undefined)
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  floorPrice?: number | null;
 
   @ApiPropertyOptional()
   @IsOptional()

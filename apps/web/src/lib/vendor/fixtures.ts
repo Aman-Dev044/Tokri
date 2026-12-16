@@ -36,6 +36,8 @@ import type {
   SalesBucket,
   SalesGroupBy,
   SalesReport,
+  SettlementDetail,
+  SettlementOrderLine,
   SettlementRow,
   TopProductsReport,
   VendorCategory,
@@ -111,6 +113,9 @@ export const VENDOR_PROFILE_FIXTURE: VendorProfile = {
   commissionPct: COMMISSION_PCT,
   codEnabled: true,
   codMaxAmount: 200000,
+  freeDeliveryThresholdPaise: null,
+  dispatchMode: 'mixed',
+  requirePickupOtp: false,
   isOpen: true,
   openingHours: [
     { day: 0, open: '08:00', close: '13:00' },
@@ -202,6 +207,7 @@ export function productsFixture(): VendorProduct[] {
       barcode: null,
       mrp: entry.mrp,
       price: entry.price,
+      floorPrice: null,
       discountPct: Math.round(((entry.mrp - entry.price) / entry.mrp) * 100),
       isActive: i !== 6 && i !== 17,
       stock,
@@ -517,7 +523,11 @@ export function orderDetailFixture(id: string): VendorOrderDetail {
             at: base.placedAt,
           }
         : null,
-    proof: { otpVerifiedAt: base.deliveredAt, photoUrl: null },
+    proof: {
+      otpVerifiedAt: base.deliveredAt,
+      photoUrl: null,
+      pickupVerifiedAt: null,
+    },
   };
 }
 
@@ -818,6 +828,40 @@ export function settlementsFixture(): SettlementRow[] {
   });
 }
 
+/**
+ * `GET /vendor/settlements/:id` — the row plus its per-order breakdown.
+ *
+ * The lines split the row's own totals, remainder on the last line, so the
+ * columns add up to the figures in the header exactly as the real one does.
+ */
+export function settlementDetailFixture(id: string): SettlementDetail | null {
+  const row = settlementsFixture().find((candidate) => candidate.id === id);
+  if (!row) return null;
+
+  const count = Math.max(1, row.orderCount);
+  const share = (total: number, i: number) =>
+    i === count - 1 ? total - Math.floor(total / count) * (count - 1) : Math.floor(total / count);
+  const end = row.periodEnd === null ? Date.now() : new Date(row.periodEnd).getTime();
+
+  const orders: SettlementOrderLine[] = Array.from({ length: count }, (_, i) => {
+    const salePaise = share(row.grossSales, i);
+    const commissionPaise = share(row.totalCommission, i);
+    const refundPaise = share(row.refunds, i);
+    return {
+      orderId: `ord_${row.id}_${i + 1}`,
+      orderNo: `MND-${row.id.slice(-3)}-${String(i + 1).padStart(3, '0')}`,
+      deliveredAt: new Date(end - (i + 1) * 3 * 60 * MIN).toISOString(),
+      paymentMethod: i % 3 === 0 ? 'cod' : 'online',
+      salePaise,
+      commissionPaise,
+      refundPaise,
+      netPaise: salePaise - commissionPaise - refundPaise,
+    };
+  });
+
+  return { ...row, orders, adjustments: [] };
+}
+
 export function topProductsFixture(params: QueryParams): TopProductsReport {
   const random = lcg(0x70b);
   const limitRaw = Number(params['limit'] ?? 10);
@@ -948,6 +992,8 @@ export function resolveFixture(path: string, params: QueryParams = {}): unknown 
   if (path === '/vendor/earnings') return earningsFixture(params);
   if (path === '/vendor/earnings/ledger') return page(ledgerFixture(), params);
   if (path === '/vendor/settlements') return page(settlementsFixture(), params);
+  const settlementDetail = /^\/vendor\/settlements\/([^/]+)$/.exec(path);
+  if (settlementDetail?.[1]) return settlementDetailFixture(settlementDetail[1]);
   if (path === '/vendor/reports/sales') return salesFixture(params);
   if (path === '/vendor/reports/top-products') return topProductsFixture(params);
 

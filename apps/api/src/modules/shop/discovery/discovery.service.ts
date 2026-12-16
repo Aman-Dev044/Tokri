@@ -1053,7 +1053,10 @@ export class DiscoveryService {
       openingHours: vendor.openingHours ?? [],
       codMaxAmount: vendor.codMaxAmount,
       deliveryFee: settings.deliveryFeePaise,
-      freeDeliveryThreshold: settings.freeDeliveryThresholdPaise,
+      // The store's own threshold when it set one.
+      freeDeliveryThreshold:
+        (vendor as { freeDeliveryThresholdPaise?: number | null }).freeDeliveryThresholdPaise ??
+        settings.freeDeliveryThresholdPaise,
       productCount,
     };
   }

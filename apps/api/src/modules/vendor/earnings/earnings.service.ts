@@ -75,6 +75,38 @@ export interface SettlementRow {
   failureReason: string | null;
 }
 
+/** One order inside a settlement — what it added and what was taken. */
+export interface SettlementOrderLine {
+  orderId: string;
+  orderNo: string | null;
+  deliveredAt: string | null;
+  paymentMethod: string | null;
+  /** INTEGER PAISE, the `sale` ledger row. */
+  salePaise: number;
+  /** INTEGER PAISE, POSITIVE — the platform commission taken. */
+  commissionPaise: number;
+  /** INTEGER PAISE, POSITIVE — refunds charged back on this order. */
+  refundPaise: number;
+  /** INTEGER PAISE — `sale − commission − refund ± adjustments` for this order. */
+  netPaise: number;
+}
+
+/** A ledger row in the settlement that belongs to no order. */
+export interface SettlementAdjustmentLine {
+  id: string;
+  type: LedgerEntryType;
+  /** SIGNED INTEGER PAISE, from the vendor's point of view. */
+  amount: number;
+  note: string | null;
+  at: string | null;
+}
+
+/** `GET /vendor/settlements/:id` — the totals plus every order in them. */
+export interface SettlementDetail extends SettlementRow {
+  orders: SettlementOrderLine[];
+  adjustments: SettlementAdjustmentLine[];
+}
+
 export interface SalesBucket {
   /** `2026-09-25`, `2026-W39` or `2026-09`, per `groupBy`. */
   period: string;
@@ -370,7 +402,7 @@ export class VendorEarningsService {
   async findSettlement(
     vendorScope: string,
     id: string,
-  ): Promise<SettlementRow> {
+  ): Promise<SettlementDetail> {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException('Settlement not found');
     }
@@ -385,6 +417,11 @@ export class VendorEarningsService {
 
     if (!row) throw new NotFoundException('Settlement not found');
 
+    const { orders, adjustments } = await this.settlementLines(
+      scopeId(vendorScope),
+      row._id,
+    );
+
     return {
       id: row._id.toString(),
       periodStart: iso(row.periodStart),
@@ -398,7 +435,98 @@ export class VendorEarningsService {
       paidAt: iso(row.paidAt),
       reference: row.reference ?? null,
       failureReason: row.failureReason ?? null,
+      orders,
+      adjustments,
     };
+  }
+
+  /**
+   * The settlement's ledger rows, folded per order — so the store sees
+   * which orders made up the payout in ONE call instead of cross-reading
+   * `GET /vendor/earnings/ledger`.
+   *
+   * `vendorId` is in the match as well as `settlementId`: the settlement
+   * was already scoped, and this keeps the second query scoped on its
+   * own rather than trusting the first.
+   */
+  private async settlementLines(
+    vendorId: Types.ObjectId,
+    settlementId: Types.ObjectId,
+  ): Promise<{ orders: SettlementOrderLine[]; adjustments: SettlementAdjustmentLine[] }> {
+    const entries = await this.ledger
+      .find({ vendorId, settlementId })
+      .sort({ at: 1 })
+      .select('orderId type amount note at')
+      .lean<
+        {
+          _id: Types.ObjectId;
+          orderId?: Types.ObjectId | null;
+          type: LedgerEntryType;
+          amount: number;
+          note?: string | null;
+          at?: Date;
+        }[]
+      >()
+      .exec();
+
+    const byOrder = new Map<string, SettlementOrderLine>();
+    const adjustments: SettlementAdjustmentLine[] = [];
+
+    for (const entry of entries) {
+      if (!entry.orderId) {
+        adjustments.push({
+          id: entry._id.toString(),
+          type: entry.type,
+          amount: entry.amount,
+          note: entry.note ?? null,
+          at: iso(entry.at),
+        });
+        continue;
+      }
+      const key = entry.orderId.toString();
+      const line = byOrder.get(key) ?? {
+        orderId: key,
+        orderNo: null,
+        deliveredAt: null,
+        paymentMethod: null,
+        salePaise: 0,
+        commissionPaise: 0,
+        refundPaise: 0,
+        netPaise: 0,
+      };
+      if (entry.type === LedgerEntryType.SALE) line.salePaise += entry.amount;
+      else if (entry.type === LedgerEntryType.COMMISSION) line.commissionPaise += Math.abs(entry.amount);
+      else if (entry.type === LedgerEntryType.REFUND) line.refundPaise += Math.abs(entry.amount);
+      line.netPaise += entry.amount;
+      byOrder.set(key, line);
+    }
+
+    if (byOrder.size > 0) {
+      const orders = await this.orders
+        .find({ _id: { $in: [...byOrder.keys()].map((key) => new Types.ObjectId(key)) }, vendorId })
+        .select('orderNo deliveredAt payment.method')
+        .lean<
+          {
+            _id: Types.ObjectId;
+            orderNo: string;
+            deliveredAt?: Date | null;
+            payment?: { method?: string };
+          }[]
+        >()
+        .exec();
+      for (const order of orders) {
+        const line = byOrder.get(order._id.toString());
+        if (!line) continue;
+        line.orderNo = order.orderNo;
+        line.deliveredAt = iso(order.deliveredAt ?? undefined);
+        line.paymentMethod = order.payment?.method ?? null;
+      }
+    }
+
+    const orders = [...byOrder.values()].sort((a, b) =>
+      (a.deliveredAt ?? '').localeCompare(b.deliveredAt ?? ''),
+    );
+    return { orders, adjustments };
   }
 
   // ──────────────────────────────────────────────────────────────────

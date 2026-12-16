@@ -41,12 +41,30 @@ export interface PickFeeCharge {
 /** One credit to write. `amountPaise` is always POSITIVE here. */
 export interface CreditInput {
   partnerId: Types.ObjectId;
-  type: WalletTxnType.TOPUP | WalletTxnType.EARNING | WalletTxnType.ADJUSTMENT | WalletTxnType.REFUND;
+  type:
+    | WalletTxnType.TOPUP
+    | WalletTxnType.EARNING
+    | WalletTxnType.ADJUSTMENT
+    | WalletTxnType.REFUND
+    | WalletTxnType.WITHDRAWAL_REVERSAL;
   amountPaise: number;
   orderId?: Types.ObjectId | null;
   reference?: string | null;
   note?: string | null;
   createdBy?: Types.ObjectId | null;
+  /** Join the caller's transaction. Omitted, the credit stands alone. */
+  session?: ClientSession;
+}
+
+/** One guarded debit. `amountPaise` is POSITIVE; the row is written negative. */
+export interface DebitInput {
+  partnerId: Types.ObjectId;
+  type: WalletTxnType.WITHDRAWAL | WalletTxnType.COD_SETTLEMENT;
+  amountPaise: number;
+  reference?: string | null;
+  note?: string | null;
+  createdBy?: Types.ObjectId | null;
+  session: ClientSession;
 }
 
 /**
@@ -324,25 +342,252 @@ export class RiderWalletService {
       .findOneAndUpdate(
         { partnerId: input.partnerId },
         { $inc: inc, $setOnInsert: { partnerId: input.partnerId } },
-        { new: true, upsert: true },
+        { new: true, upsert: true, session: input.session },
       )
       .exec();
 
-    const row = await this.ledger.create({
-      partnerId: input.partnerId,
-      type: input.type,
-      amountPaise: input.amountPaise,
-      balanceAfterPaise: wallet.balancePaise,
-      orderId: input.orderId ?? null,
-      reference: input.reference ?? null,
-      note: input.note ?? null,
-      createdBy: input.createdBy ?? null,
-    });
+    const [row] = await this.ledger.create(
+      [
+        {
+          partnerId: input.partnerId,
+          type: input.type,
+          amountPaise: input.amountPaise,
+          balanceAfterPaise: wallet.balancePaise,
+          orderId: input.orderId ?? null,
+          reference: input.reference ?? null,
+          note: input.note ?? null,
+          createdBy: input.createdBy ?? null,
+        },
+      ],
+      { session: input.session },
+    );
 
     return {
       balanceAfterPaise: wallet.balancePaise,
       transactionId: row._id.toString(),
     };
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  //  A delivery: the rider's payout, and the cash they now hold
+  // ══════════════════════════════════════════════════════════════════
+
+  /**
+   * Credits the delivery payout as an EARNING and records any COD cash
+   * the rider collected — both inside the delivery's own transaction, so
+   * an order is never DELIVERED without the rider being paid for it, and
+   * never paid for twice: `one_earning_per_order` is a UNIQUE index, so a
+   * replayed delivery aborts instead of crediting again.
+   *
+   * The wallet must already exist (`ensureWallet` before the transaction
+   * opens) — an upsert inside a transaction races its own unique index.
+   */
+  async creditDelivery(input: {
+    partnerId: Types.ObjectId;
+    orderId: Types.ObjectId;
+    orderNo: string;
+    payoutPaise: number;
+    codCollectedPaise: number;
+    session: ClientSession;
+  }): Promise<{ balanceAfterPaise: number; codCashInHandPaise: number }> {
+    const payout = Math.max(0, Math.round(input.payoutPaise));
+    const cod = Math.max(0, Math.round(input.codCollectedPaise));
+
+    const wallet = await this.wallets
+      .findOneAndUpdate(
+        { partnerId: input.partnerId },
+        {
+          $inc: {
+            balancePaise: payout,
+            lifetimeEarnedPaise: payout,
+            codCashInHandPaise: cod,
+            lifetimeCodCollectedPaise: cod,
+          },
+        },
+        { new: true, session: input.session },
+      )
+      .exec();
+
+    if (!wallet) {
+      throw new HttpException(
+        problem('WALLET_NOT_FOUND', 'The rider has no wallet yet.'),
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    if (payout > 0) {
+      await this.ledger.create(
+        [
+          {
+            partnerId: input.partnerId,
+            type: WalletTxnType.EARNING,
+            amountPaise: payout,
+            balanceAfterPaise: wallet.balancePaise,
+            orderId: input.orderId,
+            reference: input.orderNo,
+            note:
+              cod > 0
+                ? `Delivery payout · collected ₹${(cod / 100).toFixed(2)} cash`
+                : 'Delivery payout',
+            createdBy: null,
+          },
+        ],
+        { session: input.session },
+      );
+    }
+
+    return {
+      balanceAfterPaise: wallet.balancePaise,
+      codCashInHandPaise: wallet.codCashInHandPaise,
+    };
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  //  Guarded debits — withdrawals and COD netting
+  // ══════════════════════════════════════════════════════════════════
+
+  /**
+   * Takes money out under a guard, inside the caller's transaction.
+   *
+   * A WITHDRAWAL may only spend what is WITHDRAWABLE — the balance less
+   * the COD cash the rider is holding — so the guard compares against
+   * `balancePaise - codCashInHandPaise`. A COD_SETTLEMENT is the opposite
+   * move: it spends the balance to clear that cash, so it lowers both
+   * figures together and needs both to cover it.
+   *
+   * The guard and the decrement are one operation, exactly like the pick
+   * fee: a null result means the money was not there, and nothing moved.
+   */
+  async debit(
+    input: DebitInput,
+  ): Promise<{ balanceAfterPaise: number; transactionId: Types.ObjectId }> {
+    if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+      throw new HttpException(
+        problem(
+          'INVALID_AMOUNT',
+          'The amount must be a positive whole number of paise.',
+        ),
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const amount = input.amountPaise;
+    const isWithdrawal = input.type === WalletTxnType.WITHDRAWAL;
+
+    const guard = isWithdrawal
+      ? {
+          partnerId: input.partnerId,
+          $expr: {
+            $gte: [
+              { $subtract: ['$balancePaise', { $ifNull: ['$codCashInHandPaise', 0] }] },
+              amount,
+            ],
+          },
+        }
+      : {
+          partnerId: input.partnerId,
+          balancePaise: { $gte: amount },
+          codCashInHandPaise: { $gte: amount },
+        };
+
+    const inc: Record<string, number> = isWithdrawal
+      ? { balancePaise: -amount }
+      : {
+          balancePaise: -amount,
+          codCashInHandPaise: -amount,
+          lifetimeCodRemittedPaise: amount,
+        };
+
+    const wallet = await this.wallets
+      .findOneAndUpdate(guard, { $inc: inc }, { new: true, session: input.session })
+      .exec();
+
+    if (!wallet) {
+      throw new HttpException(
+        isWithdrawal
+          ? problem(
+              'INSUFFICIENT_WITHDRAWABLE_BALANCE',
+              'That is more than you can withdraw right now. Cash you are ' +
+                'holding from COD orders is kept back until it is settled.',
+              { requestedPaise: amount },
+            )
+          : problem(
+              'INSUFFICIENT_WALLET_BALANCE',
+              'The wallet balance or the cash in hand is lower than this amount.',
+              { requestedPaise: amount },
+            ),
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const [row] = await this.ledger.create(
+      [
+        {
+          partnerId: input.partnerId,
+          type: input.type,
+          amountPaise: -amount,
+          balanceAfterPaise: wallet.balancePaise,
+          orderId: null,
+          reference: input.reference ?? null,
+          note: input.note ?? null,
+          createdBy: input.createdBy ?? null,
+        },
+      ],
+      { session: input.session },
+    );
+
+    return { balanceAfterPaise: wallet.balancePaise, transactionId: row._id };
+  }
+
+  /**
+   * Lowers cash-in-hand for a remittance an admin verified. No balance
+   * moves — the cash went to the platform's account, not the wallet — so
+   * there is no wallet ledger row; the remittance record is the trail.
+   */
+  async clearCodCash(
+    partnerId: Types.ObjectId,
+    amountPaise: number,
+    session: ClientSession,
+  ): Promise<number> {
+    const wallet = await this.wallets
+      .findOneAndUpdate(
+        { partnerId, codCashInHandPaise: { $gte: amountPaise } },
+        {
+          $inc: {
+            codCashInHandPaise: -amountPaise,
+            lifetimeCodRemittedPaise: amountPaise,
+          },
+        },
+        { new: true, session },
+      )
+      .exec();
+
+    if (!wallet) {
+      throw new HttpException(
+        problem(
+          'REMITTANCE_EXCEEDS_CASH_IN_HAND',
+          'This remittance is larger than the cash the rider is holding.',
+          { amountPaise },
+        ),
+        HttpStatus.CONFLICT,
+      );
+    }
+    return wallet.codCashInHandPaise;
+  }
+
+  /** Records a withdrawal as paid out, for the lifetime figure. */
+  async markWithdrawn(
+    partnerId: Types.ObjectId,
+    amountPaise: number,
+    session: ClientSession,
+  ): Promise<void> {
+    await this.wallets
+      .updateOne(
+        { partnerId },
+        { $inc: { lifetimeWithdrawnPaise: amountPaise } },
+        { session },
+      )
+      .exec();
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -362,6 +607,9 @@ export class RiderWalletService {
       lifetimeEarnedPaise: wallet.lifetimeEarnedPaise,
       lifetimeToppedUpPaise: wallet.lifetimeToppedUpPaise,
       lifetimeSpentPaise: wallet.lifetimeSpentPaise,
+      lifetimeWithdrawnPaise: wallet.lifetimeWithdrawnPaise ?? 0,
+      codCashInHandPaise: wallet.codCashInHandPaise ?? 0,
+      withdrawablePaise: withdrawableOf(wallet),
       totalDelivered: partner.completedCount,
       pickFeeMinPaise: this.pickFeeMinPaise,
       pickFeeMaxPaise: this.pickFeeMaxPaise,
@@ -432,6 +680,13 @@ export class RiderWalletService {
     }
   }
 }
+
+/** What a withdrawal may spend: the balance less the COD cash held. */
+export const withdrawableOf = (wallet: {
+  balancePaise: number;
+  codCashInHandPaise?: number | null;
+}): number =>
+  Math.max(0, wallet.balancePaise - (wallet.codCashInHandPaise ?? 0));
 
 interface WalletTransactionLean {
   _id: Types.ObjectId;

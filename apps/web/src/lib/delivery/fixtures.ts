@@ -93,6 +93,10 @@ export const SAMPLE_ACTIVE_ORDER: ActiveOrder = {
   etaMinutes: 18,
   payoutPaise: 4_200,
   otp: { attemptsUsed: 0, attemptsRemaining: 5, locked: false },
+  // No code on a sample: a made-up number shown at a real counter is worse
+  // than none.
+  pickupCode: null,
+  pickupHandover: { required: false, verifiedAt: null },
 };
 
 function isoDaysAgo(days: number, hour: number): string {

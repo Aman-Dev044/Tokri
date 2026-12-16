@@ -28,6 +28,19 @@ import {
   WalletTopup,
   WalletTopupSchema,
 } from '../../database/schemas/wallet-topup.schema';
+import {
+  RiderPayoutAccount,
+  RiderPayoutAccountSchema,
+} from '../../database/schemas/rider-payout-account.schema';
+import {
+  RiderWithdrawal,
+  RiderWithdrawalSchema,
+} from '../../database/schemas/rider-withdrawal.schema';
+import {
+  CodRemittance,
+  CodRemittanceSchema,
+} from '../../database/schemas/cod-remittance.schema';
+import { Setting, SettingSchema } from '../../database/schemas/setting.schema';
 import { PasswordService } from '../../common/utils/password.service';
 import { RealtimeModule } from '../../realtime/realtime.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -47,6 +60,8 @@ import { DeliveryProofPhotoService } from './proof-photo.service';
 import { RiderHeartbeatService } from './rider-heartbeat.service';
 import { RiderKycController } from './rider-kyc.controller';
 import { RiderKycService } from './rider-kyc.service';
+import { RiderPayoutsController } from './rider-payouts.controller';
+import { RiderPayoutsService } from './rider-payouts.service';
 import { RiderWalletController } from './rider-wallet.controller';
 import { RiderWalletService } from './rider-wallet.service';
 import { WalletTopupService } from './wallet-topup.service';
@@ -98,12 +113,17 @@ import { WalletTopupService } from './wallet-topup.service';
       { name: RiderWallet.name, schema: RiderWalletSchema },
       { name: WalletTransaction.name, schema: WalletTransactionSchema },
       { name: WalletTopup.name, schema: WalletTopupSchema },
+      { name: RiderPayoutAccount.name, schema: RiderPayoutAccountSchema },
+      { name: RiderWithdrawal.name, schema: RiderWithdrawalSchema },
+      { name: CodRemittance.name, schema: CodRemittanceSchema },
+      { name: Setting.name, schema: SettingSchema },
     ]),
   ],
   controllers: [
     DeliveryController,
     RiderWalletController,
     RiderKycController,
+    RiderPayoutsController,
   ],
   providers: [
     DeliveryService,
@@ -119,6 +139,7 @@ import { WalletTopupService } from './wallet-topup.service';
     RiderWalletService,
     RiderKycService,
     WalletTopupService,
+    RiderPayoutsService,
 
     // ── The payment port, bound locally ───────────────────────────────
     // The wallet top-up goes through the SAME `PaymentProvider` port and
@@ -144,6 +165,7 @@ import { WalletTopupService } from './wallet-topup.service';
     // one place where a balance changes, one place that masks a number.
     RiderWalletService,
     RiderKycService,
+    RiderPayoutsService,
   ],
 })
 export class DeliveryModule {}

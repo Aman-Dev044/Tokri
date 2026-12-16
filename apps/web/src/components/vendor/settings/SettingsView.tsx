@@ -64,6 +64,17 @@
  * The store's rating is shown as a number and nothing else. The API sends
  * `rating`; it does not send a vote count, and printing one would be inventing
  * it.
+ *
+ * ── DELIVERY AND HANDOVER ───────────────────────────────────────────────────
+ * Three profile fields that shape what happens after the bag is packed:
+ *
+ *   · `freeDeliveryThresholdPaise` — this store's own free-delivery line. An
+ *     empty box is `null`, which means "use the platform's", not ₹0: a ₹0
+ *     threshold would make every order ship free.
+ *   · `dispatchMode` — who gets offered the order. `own_riders_only` with no
+ *     active store rider means the order waits, so the screen says so.
+ *   · `requirePickupOtp` — the rider cannot mark an order picked up until the
+ *     counter has typed the rider's 4-digit code on the order screen.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -71,6 +82,7 @@ import { APP_NAME } from '@/config/brand';
 import { useVendorMutation, useVendorQuery } from '@/hooks';
 import { istDay } from '@/lib/vendor/floor';
 import type {
+  DispatchMode,
   OpeningHour,
   VendorContact,
   VendorHoursUpdate,
@@ -86,6 +98,7 @@ import {
   EndpointError,
   Field,
   Money,
+  OptionalRupeeInput,
   Pill,
   RupeeInput,
   SkelChart,
@@ -105,6 +118,27 @@ const CATEGORY_SUGGESTIONS = [
   'Pharmacy',
   'General store',
   'Sweets & snacks',
+];
+
+/** `UpdateStoreProfileDto.freeDeliveryThresholdPaise` caps at ₹1,00,000. */
+const THRESHOLD_MAX_PAISE = 10_000_000;
+
+const DISPATCH_OPTIONS: ReadonlyArray<{ value: DispatchMode; label: string; hint: string }> = [
+  {
+    value: 'mixed',
+    label: 'Own riders + platform pool',
+    hint: 'Your riders are offered the order first; the platform pool picks up what they cannot.',
+  },
+  {
+    value: 'own_riders_only',
+    label: 'Only my riders',
+    hint: 'Orders go to your own riders and nobody else.',
+  },
+  {
+    value: 'platform_only',
+    label: 'Only platform riders',
+    hint: 'Your own riders are never offered an order from this store.',
+  },
 ];
 
 /** The same pattern `UpdateStoreProfileDto` checks, after upper-casing. */
@@ -138,6 +172,10 @@ interface Draft {
   codEnabled: boolean;
   codMaxAmount: number;
   autoAcceptOrders: boolean;
+  /** INTEGER PAISE; `null` = the platform default applies. */
+  freeDeliveryThresholdPaise: number | null;
+  dispatchMode: DispatchMode;
+  requirePickupOtp: boolean;
   /** Written through `PUT /vendor/store/hours`, never through the profile. */
   openingHours: OpeningHour[];
   /** Same endpoint as the hours. */
@@ -175,6 +213,9 @@ function toDraft(profile: VendorProfile): Draft {
     codEnabled: profile.codEnabled,
     codMaxAmount: profile.codMaxAmount,
     autoAcceptOrders: profile.autoAcceptOrders,
+    freeDeliveryThresholdPaise: profile.freeDeliveryThresholdPaise ?? null,
+    dispatchMode: profile.dispatchMode ?? 'mixed',
+    requirePickupOtp: profile.requirePickupOtp ?? false,
     openingHours: profile.openingHours.map((hour) => ({ ...hour })),
     closingBufferMins: profile.closingBufferMins,
   };
@@ -212,6 +253,11 @@ function diffOf(draft: Draft, original: Draft): string[] {
   if (draft.codEnabled !== original.codEnabled) changed.push('cash on delivery');
   if (draft.codMaxAmount !== original.codMaxAmount) changed.push('COD cap');
   if (draft.autoAcceptOrders !== original.autoAcceptOrders) changed.push('auto-accept');
+  if (draft.freeDeliveryThresholdPaise !== original.freeDeliveryThresholdPaise) {
+    changed.push('free-delivery threshold');
+  }
+  if (draft.dispatchMode !== original.dispatchMode) changed.push('rider dispatch');
+  if (draft.requirePickupOtp !== original.requirePickupOtp) changed.push('pickup code');
   if (JSON.stringify(draft.openingHours) !== JSON.stringify(original.openingHours)) {
     changed.push('opening hours');
   }
@@ -281,6 +327,14 @@ function toProfileBody(draft: Draft, original: Draft): VendorProfileUpdate {
   if (draft.codMaxAmount !== original.codMaxAmount) body.codMaxAmount = draft.codMaxAmount;
   if (draft.autoAcceptOrders !== original.autoAcceptOrders) {
     body.autoAcceptOrders = draft.autoAcceptOrders;
+  }
+  // `null` is the legal way back to the platform default.
+  if (draft.freeDeliveryThresholdPaise !== original.freeDeliveryThresholdPaise) {
+    body.freeDeliveryThresholdPaise = draft.freeDeliveryThresholdPaise;
+  }
+  if (draft.dispatchMode !== original.dispatchMode) body.dispatchMode = draft.dispatchMode;
+  if (draft.requirePickupOtp !== original.requirePickupOtp) {
+    body.requirePickupOtp = draft.requirePickupOtp;
   }
   return body;
 }
@@ -485,6 +539,10 @@ export function SettingsView() {
   const whatsappValid =
     trimmed(draft.contact.whatsapp) === '' || TEN_DIGITS.test(trimmed(draft.contact.whatsapp));
   const emailValid = trimmed(draft.contact.email) === '' || EMAIL.test(trimmed(draft.contact.email));
+  const thresholdValid =
+    draft.freeDeliveryThresholdPaise === null ||
+    (draft.freeDeliveryThresholdPaise >= 0 &&
+      draft.freeDeliveryThresholdPaise <= THRESHOLD_MAX_PAISE);
   const bufferValid =
     Number.isInteger(draft.closingBufferMins) &&
     draft.closingBufferMins >= 0 &&
@@ -503,6 +561,7 @@ export function SettingsView() {
     phoneValid &&
     whatsappValid &&
     emailValid &&
+    thresholdValid &&
     bufferValid;
 
   const vacation = server.vacation;
@@ -1019,6 +1078,71 @@ export function SettingsView() {
                   <span className="ven-field__hint">
                     Each order is accepted for you once it is placed (cash) or paid (online). You
                     still pack it — this only skips the Accept tap.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </VenSection>
+
+          <VenSection
+            title="Delivery and handover"
+            description="What a customer pays for delivery, who carries your orders, and how a bag leaves the counter."
+          >
+            <div className="ven-form">
+              <Field
+                label="Free delivery above (₹)"
+                hint="Baskets at or above this ship free from your store. Leave it empty to use the platform's threshold."
+                error={thresholdValid ? undefined : 'At most ₹1,00,000.'}
+              >
+                {(id) => (
+                  <OptionalRupeeInput
+                    id={id}
+                    value={draft.freeDeliveryThresholdPaise}
+                    onChange={(paise) => set('freeDeliveryThresholdPaise', paise)}
+                    placeholder="Platform default"
+                  />
+                )}
+              </Field>
+
+              <Field
+                label="Dispatch riders"
+                hint={DISPATCH_OPTIONS.find((option) => option.value === draft.dispatchMode)?.hint}
+              >
+                {(id) => (
+                  <select
+                    id={id}
+                    className="ven-select"
+                    value={draft.dispatchMode}
+                    onChange={(event) => set('dispatchMode', event.target.value as DispatchMode)}
+                  >
+                    {DISPATCH_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+
+              {draft.dispatchMode === 'own_riders_only' ? (
+                <p className="ven-note" role="status">
+                  <strong>Only your riders will see these orders.</strong> If none of them is active
+                  and online when an order is ready, it waits at the counter — no platform rider
+                  is sent in their place.
+                </p>
+              ) : null}
+
+              <label className="ven-switch">
+                <input
+                  type="checkbox"
+                  checked={draft.requirePickupOtp}
+                  onChange={(event) => set('requirePickupOtp', event.target.checked)}
+                />
+                <span>
+                  <strong>Require pickup code at handover</strong>
+                  <span className="ven-field__hint">
+                    The rider shows a 4-digit code; you type it on the order screen before the bag
+                    leaves. Until you do, the rider cannot mark the order picked up.
                   </span>
                 </span>
               </label>

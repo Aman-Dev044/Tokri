@@ -134,4 +134,19 @@ export class UpdateSettingsDto {
   @Min(0)
   @Max(240)
   stuckOrderGraceMinutes?: number;
+
+  // ── Rider payouts ─────────────────────────────────────────────────
+
+  @ApiPropertyOptional({
+    description:
+      'The smallest withdrawal a rider may request, INTEGER PAISE. ' +
+      'Read by `POST /delivery/wallet/withdrawals`.',
+    example: 10000,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'riderMinWithdrawalPaise must be an integer number of paise' })
+  @Min(100)
+  @Max(1_000_000)
+  riderMinWithdrawalPaise?: number;
 }

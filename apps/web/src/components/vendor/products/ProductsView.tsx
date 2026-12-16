@@ -29,12 +29,22 @@
  * `sku` is required on create and ABSENT from `UpdateProductDto` — a SKU is an
  * immutable code, and sending one on an edit is a 400. Edits go out as
  * `PATCH`, not `PUT`; there is no PUT route for a product.
+ *
+ * ── THE FLOOR PRICE ─────────────────────────────────────────────────────────
+ * `floorPrice` is the lowest the selling price may go — a margin rule set by
+ * whoever runs the store, so setting or clearing it needs `store.manage`. The
+ * server checks that on ANY `floorPrice` key, an unchanged one included, so
+ * the body carries it only when it actually moved; staff without the
+ * permission see it read-only and can still edit everything else. Its three
+ * refusals (PRICE_BELOW_FLOOR, FLOOR_ABOVE_MRP, FLOOR_PRICE_FORBIDDEN) are
+ * shown on the field they are about, not as a banner over the whole form.
  */
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { isAisleKey } from '@mandi/design-system';
 import { useDebounced, useVendorMutation, useVendorQuery } from '@/hooks';
+import type { ApiError } from '@/lib/api-client';
 import { useVendorSession } from '@/lib/vendor/session';
 import { ImageUploadError, formatBytes, uploadProductImage } from '@/lib/vendor/image';
 import type {
@@ -55,9 +65,11 @@ import {
   EndpointError,
   Field,
   Money,
+  OptionalRupeeInput,
   Pill,
   RupeeInput,
 } from '../primitives';
+import { formatPaise } from '../format';
 import { ConfirmDialog, Drawer } from '../overlay';
 import {
   SearchBox,
@@ -86,15 +98,47 @@ function toCreateBody(draft: ProductDraft): ProductCreate {
     barcode: draft.barcode.trim() || undefined,
     mrp: draft.mrp,
     price: draft.price,
+    // No floor is the default; the key goes only when one is set.
+    ...(draft.floorPrice !== null ? { floorPrice: draft.floorPrice } : {}),
     isActive: draft.isActive,
   };
 }
 
-/** The same, minus the fields `UpdateProductDto` refuses. */
-function toUpdateBody(draft: ProductDraft): ProductUpdate {
-  const { sku: _sku, ...rest } = toCreateBody(draft);
-  // On an update a blank barcode means "remove it", which the API spells null.
-  return { ...rest, barcode: draft.barcode.trim() || null };
+/**
+ * The same, minus the fields `UpdateProductDto` refuses — and with the floor
+ * only when it changed, because any `floorPrice` key is a permission check.
+ */
+function toUpdateBody(draft: ProductDraft, original: VendorProduct): ProductUpdate {
+  const { sku: _sku, floorPrice: _floor, ...rest } = toCreateBody(draft);
+  return {
+    ...rest,
+    // On an update a blank barcode means "remove it", which the API spells null.
+    barcode: draft.barcode.trim() || null,
+    ...(draft.floorPrice !== (original.floorPrice ?? null) ? { floorPrice: draft.floorPrice } : {}),
+  };
+}
+
+/** The floor-price refusals, each shown on the field it concerns. */
+interface PriceErrors {
+  price?: string;
+  floorPrice?: string;
+}
+
+const FLOOR_CODES = new Set(['PRICE_BELOW_FLOOR', 'FLOOR_ABOVE_MRP', 'FLOOR_PRICE_FORBIDDEN']);
+
+/** `errors.code` from a problem body, when the API sent one. */
+function problemCode(error: ApiError | null): string | null {
+  const errors = error?.problem.errors as unknown as { code?: unknown } | undefined;
+  return typeof errors?.code === 'string' ? errors.code : null;
+}
+
+function priceErrorsOf(error: ApiError | null): PriceErrors {
+  const code = problemCode(error);
+  if (error === null || code === null || !FLOOR_CODES.has(code)) return {};
+  // A 403's friendlyMessage is the generic "no access"; the API's own
+  // sentence says which permission is missing.
+  const message = error.problem.detail ?? error.friendlyMessage;
+  return code === 'PRICE_BELOW_FLOOR' ? { price: message } : { floorPrice: message };
 }
 
 const UNITS: readonly ProductUnit[] = ['kg', 'g', 'l', 'ml', 'piece', 'pack'];
@@ -112,6 +156,7 @@ const EMPTY_DRAFT: ProductDraft = {
   unitValue: 1,
   mrp: 0,
   price: 0,
+  floorPrice: null,
   isActive: true,
 };
 
@@ -154,7 +199,10 @@ export function ProductsView() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [draft, setDraft] = useState<ProductDraft>(EMPTY_DRAFT);
   const [deleting, setDeleting] = useState<VendorProduct | null>(null);
-  const canManage = useVendorSession().can('products.manage');
+  const session = useVendorSession();
+  const canManage = session.can('products.manage');
+  // UX only — the API answers 403 FLOOR_PRICE_FORBIDDEN regardless.
+  const canManageFloor = session.can('store.manage');
 
   const create = useVendorMutation<ProductCreate, VendorProduct>('/vendor/products', 'POST');
   // PATCH, not PUT: there is no PUT route for a product.
@@ -186,6 +234,7 @@ export function ProductsView() {
       unitValue: product.unitValue,
       mrp: product.mrp,
       price: product.price,
+      floorPrice: product.floorPrice ?? null,
       isActive: product.isActive,
     });
     setDrawerOpen(true);
@@ -204,7 +253,7 @@ export function ProductsView() {
       products.refetch();
     };
     if (editing) {
-      void update.mutate(toUpdateBody(draft), {
+      void update.mutate(toUpdateBody(draft, editing), {
         params: { id: editing.id },
         invalidate: ['/vendor/products', '/vendor/inventory'],
         onSuccess: done,
@@ -285,7 +334,13 @@ export function ProductsView() {
   ].filter((value): value is string => value !== null);
 
   const meta = products.data?.meta;
-  const saveError = (editing ? update.error : create.error)?.friendlyMessage ?? null;
+  const saveFailure = editing ? update.error : create.error;
+  const priceErrors = priceErrorsOf(saveFailure);
+  // A floor refusal is shown on its field; anything else heads the form.
+  const saveError =
+    saveFailure !== null && Object.keys(priceErrors).length === 0
+      ? saveFailure.friendlyMessage
+      : null;
 
   return (
     <VenPage
@@ -432,6 +487,8 @@ export function ProductsView() {
           categories={categories.data ?? []}
           productId={editing?.id ?? null}
           error={saveError}
+          priceErrors={priceErrors}
+          canManageFloor={canManageFloor}
         />
       </Drawer>
 
@@ -476,12 +533,16 @@ function ProductForm({
   categories,
   productId,
   error,
+  priceErrors,
+  canManageFloor,
 }: {
   draft: ProductDraft;
   onChange: (draft: ProductDraft) => void;
   categories: VendorCategory[];
   productId: string | null;
   error: string | null;
+  priceErrors: PriceErrors;
+  canManageFloor: boolean;
 }) {
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
     onChange({ ...draft, [key]: value });
@@ -631,13 +692,43 @@ function ProductForm({
           <Field
             label="Selling price (₹)"
             hint="What the customer pays."
-            error={draft.mrp > 0 && draft.price > draft.mrp ? 'Higher than the MRP.' : undefined}
+            error={
+              draft.mrp > 0 && draft.price > draft.mrp
+                ? 'Higher than the MRP.'
+                : draft.floorPrice !== null && draft.price < draft.floorPrice
+                  ? `Below your floor price of ${formatPaise(draft.floorPrice)}.`
+                  : priceErrors.price
+            }
           >
             {(id) => (
               <RupeeInput id={id} value={draft.price} onChange={(paise) => set('price', paise)} />
             )}
           </Field>
         </div>
+
+        <Field
+          label="Floor price (₹)"
+          hint={
+            canManageFloor
+              ? 'Optional. The lowest this product may ever be sold for — a price edit below it is refused. Leave empty for no floor.'
+              : 'Set by the store owner, or staff who can run the store. You can still change the selling price above it.'
+          }
+          error={
+            draft.floorPrice !== null && draft.mrp > 0 && draft.floorPrice > draft.mrp
+              ? 'Higher than the MRP.'
+              : priceErrors.floorPrice
+          }
+        >
+          {(id) => (
+            <OptionalRupeeInput
+              id={id}
+              value={draft.floorPrice}
+              onChange={(paise) => set('floorPrice', paise)}
+              disabled={!canManageFloor}
+              placeholder="No floor"
+            />
+          )}
+        </Field>
 
         <Field label="Description">
           {(id) => (

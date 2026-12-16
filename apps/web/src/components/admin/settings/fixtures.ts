@@ -20,6 +20,8 @@ export interface PlatformSettings {
   serviceRadiusKm: number;
   defaultCommissionPct: number;
   codMaxAmountPaise: number;
+  /** The smallest withdrawal a rider may request. Edited in rupees. */
+  riderMinWithdrawalPaise: number;
   maintenanceMode: boolean;
 }
 
@@ -28,12 +30,13 @@ export type SettingKey = keyof PlatformSettings;
 export const SETTINGS_FIXTURE: PlatformSettings = {
   platformName: APP_NAME,
   supportEmail: 'help@mandi.example.in',
-  supportPhone: '+91 80 4718 2200',
+  supportPhone: '8047182200',
   deliveryFeePaise: 3_500,
   freeDeliveryThresholdPaise: 59_900,
   serviceRadiusKm: 5,
   defaultCommissionPct: 12,
   codMaxAmountPaise: 2_50_000,
+  riderMinWithdrawalPaise: 10_000,
   maintenanceMode: false,
 };
 
@@ -47,6 +50,7 @@ export const MONEY_KEYS: readonly SettingKey[] = [
   'freeDeliveryThresholdPaise',
   'defaultCommissionPct',
   'codMaxAmountPaise',
+  'riderMinWithdrawalPaise',
 ];
 
 export const KEY_LABEL: Readonly<Record<SettingKey, string>> = {
@@ -58,5 +62,6 @@ export const KEY_LABEL: Readonly<Record<SettingKey, string>> = {
   serviceRadiusKm: 'Service radius',
   defaultCommissionPct: 'Default commission',
   codMaxAmountPaise: 'COD maximum',
+  riderMinWithdrawalPaise: 'Minimum rider withdrawal',
   maintenanceMode: 'Maintenance mode',
 };

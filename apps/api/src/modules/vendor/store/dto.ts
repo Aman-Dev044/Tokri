@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsBoolean,
   IsDateString,
+  IsEnum,
   IsEmail,
   IsInt,
   IsLatitude,
@@ -17,6 +18,8 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+
+import { DispatchMode } from '../../../database/schemas/vendor.schema';
 
 /** 24-hour `HH:mm`, the format `Vendor.openingHours` stores. */
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -235,6 +238,40 @@ export class UpdateStoreProfileDto {
   @Min(0)
   @Max(200000)
   codMaxAmount?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'This store\'s free-delivery threshold, INTEGER PAISE. `null` = use ' +
+      'the platform setting (`GET /settings/public`).',
+    nullable: true,
+    example: 29900,
+  })
+  @unlessNull
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
+  freeDeliveryThresholdPaise?: number | null;
+
+  @ApiPropertyOptional({
+    enum: DispatchMode,
+    description:
+      'Who dispatch offers this store\'s orders to: `mixed` (own riders + ' +
+      'platform pool, default), `own_riders_only`, or `platform_only`.',
+  })
+  @IsOptional()
+  @IsEnum(DispatchMode)
+  dispatchMode?: DispatchMode;
+
+  @ApiPropertyOptional({
+    description:
+      'Require the store to enter the rider\'s pickup code before an ' +
+      'order counts as picked up.',
+  })
+  @IsOptional()
+  @Transform(raw)
+  @IsBoolean()
+  requirePickupOtp?: boolean;
 }
 
 export class UpdateStoreStatusDto {

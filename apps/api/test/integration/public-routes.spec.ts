@@ -179,6 +179,10 @@ const EXPECTED_PUBLIC_ROUTES: readonly string[] = [
   // codes (`isPublic: false`), expired and used-up ones are never in it,
   // and nothing about who has redeemed what is.
   'GET /coupons',
+  // Live promotional banners — marketing content by definition. Active,
+  // inside their window, and only for APPROVED stores; display-only, so
+  // nothing in it is trusted by checkout.
+  'GET /banners',
 
   // ── Signup ──────────────────────────────────────────────────────────
   'POST /auth/register/request-otp',

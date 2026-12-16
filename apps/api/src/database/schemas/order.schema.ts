@@ -171,6 +171,21 @@ export class OrderProof {
 
   @Prop({ type: String, default: null })
   photoUrl?: string | null;
+
+  /** When the store confirmed the handover with the rider's pickup code. */
+  @Prop({ type: Date, default: null })
+  pickupVerifiedAt?: Date | null;
+
+  /** The store user who entered the code. */
+  @Prop({ type: Types.ObjectId, ref: 'User', default: null })
+  pickupVerifiedBy?: Types.ObjectId | null;
+
+  /** Wrong pickup codes entered — see `modules/delivery/pickup-code.ts`. */
+  @Prop({ type: Number, default: 0 })
+  pickupCodeAttempts?: number;
+
+  @Prop({ type: Date, default: null })
+  pickupCodeLockedUntil?: Date | null;
 }
 export const OrderProofSchema = SchemaFactory.createForClass(OrderProof);
 

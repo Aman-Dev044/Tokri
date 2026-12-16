@@ -18,6 +18,12 @@
  * is set apart from the payout and labelled as a debt, because a rider who
  * reads it as income is short at the end of the week.
  *
+ * The running total the rider actually owes comes from `GET /delivery/cod`
+ * (`CodCashSection`), together with the form for reporting a deposit and the
+ * list of deposits reported. The window's own COD figure is still shown
+ * there, labelled as what the window collected — the two are different
+ * numbers and are never presented as one.
+ *
  * ── NO CHART LIBRARY ────────────────────────────────────────────────────────
  * The per-day bars are two divs and a percentage width. Every bar carries its
  * own mono value beside it, so the bar is emphasis and the number is the data
@@ -26,11 +32,11 @@
 
 import styles from './delivery.module.css';
 import { FixtureBanner, Notice } from './Banners';
+import { CodCashSection } from './CodCashSection';
 import { useRider } from './RiderProvider';
 import { RowsSkeleton, StatPairSkeleton } from './Skeletons';
 import { dayLabel, money } from '@/lib/delivery/format';
 import { useRiderEarnings } from '@/lib/delivery/useRiderData';
-import { APP_NAME } from '@/config/brand';
 
 /** The bars only ever show the tail of the window; 14 fits 360px comfortably. */
 const MAX_BARS = 14;
@@ -94,14 +100,10 @@ export function EarningsView() {
         </div>
       )}
 
-      <section className={styles.panel}>
-        <span className={styles.stepTag}>Cash you are holding</span>
-        <div className={styles.holdValue}>{money(value.codCollectedPaise)}</div>
-        <p className={styles.lede} style={{ fontSize: '0.9rem', marginTop: '0.35rem' }}>
-          Cash on delivery you collected over {windowLabel}. This is owed to {APP_NAME} —
-          it is not part of what you earned.
-        </p>
-      </section>
+      <CodCashSection
+        windowCollectedPaise={value.codCollectedPaise}
+        windowLabel={windowLabel}
+      />
 
       <h2 className={styles.h2}>Day by day</h2>
       {loading && days.length === 0 ? (
@@ -130,9 +132,9 @@ export function EarningsView() {
       )}
 
       <Notice tone="neutral" title="How this is worked out">
-        Each delivery pays out when the order is marked delivered, and the fee is
-        derived from the same distance the offer card quoted — so the statement and the
-        offer cannot disagree.
+        Each delivery pays out to your wallet when the order is marked delivered, and
+        the fee is derived from the same distance the offer card quoted — so the
+        statement and the offer cannot disagree.
       </Notice>
     </>
   );

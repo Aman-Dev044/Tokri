@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AdminPage, AdminSection, ConfirmDialog, Money } from '@/components/admin';
 import { useAdminMutation } from '@/hooks';
 
+import { paiseToRupeesInput, rupeesToPaise } from '../_shared-pages/money';
 import { useAdminRole } from '../_shared-pages/role';
 import { SampleBanner } from '../_shared-pages/SampleBanner';
 import styles from '../_shared-pages/pages.module.css';
@@ -58,6 +59,13 @@ function validate(draft: PlatformSettings): Errors {
   if (!Number.isInteger(draft.codMaxAmountPaise) || draft.codMaxAmountPaise < 0) {
     errors.codMaxAmountPaise = 'A whole number of paise, zero or more.';
   }
+  if (
+    !Number.isInteger(draft.riderMinWithdrawalPaise) ||
+    draft.riderMinWithdrawalPaise < 100 ||
+    draft.riderMinWithdrawalPaise > 1_000_000
+  ) {
+    errors.riderMinWithdrawalPaise = 'Rupees with at most two decimals, from ₹1 to ₹10,000.';
+  }
 
   return errors;
 }
@@ -76,6 +84,12 @@ export function SettingsView() {
 
   const [draft, setDraft] = useState<PlatformSettings | null>(null);
   const [confirming, setConfirming] = useState(false);
+  /**
+   * The rupee box's own text while it is being typed in. `null` shows the
+   * saved value. Kept apart from the paise in the draft so a half-typed
+   * `150.` is not snapped back to `150` under the cursor.
+   */
+  const [minWithdrawalText, setMinWithdrawalText] = useState<string | null>(null);
 
   // Re-seed the form whenever a fresh copy lands, but never on top of edits in
   // progress — silently discarding what someone has typed is worse than a
@@ -100,6 +114,7 @@ export function SettingsView() {
 
   function discard() {
     setDraft(value);
+    setMinWithdrawalText(null);
   }
 
   async function submit() {
@@ -107,6 +122,7 @@ export function SettingsView() {
     await save.mutate(current);
     setConfirming(false);
     setDraft(null);
+    setMinWithdrawalText(null);
     refetch();
   }
 
@@ -357,6 +373,43 @@ export function SettingsView() {
                     Cash on delivery is refused above <Money value={current.codMaxAmountPaise} />,
                     which caps what a rider carries
                   </>,
+                )}
+              </div>
+            </div>
+          </div>
+        </AdminSection>
+
+        <AdminSection title="Rider payouts">
+          <div className={styles.panel}>
+            <div className={styles.panelBody}>
+              <div className={styles.formGrid}>
+                {field(
+                  'riderMinWithdrawalPaise',
+                  `${KEY_LABEL.riderMinWithdrawalPaise} (₹)`,
+                  <input
+                    id="set-riderMinWithdrawalPaise"
+                    inputMode="decimal"
+                    className={`${styles.input} ${styles.inputNum} ${
+                      errors.riderMinWithdrawalPaise === undefined ? '' : styles.inputInvalid
+                    }`}
+                    value={
+                      minWithdrawalText ?? paiseToRupeesInput(current.riderMinWithdrawalPaise)
+                    }
+                    disabled={!editable || loading}
+                    onChange={(event) => {
+                      // Typed in rupees, stored in paise. Text that is not a
+                      // rupee amount becomes NaN, which `validate` refuses.
+                      const text = event.target.value;
+                      setMinWithdrawalText(text);
+                      patch({ riderMinWithdrawalPaise: rupeesToPaise(text) ?? Number.NaN });
+                    }}
+                  />,
+                  Number.isInteger(current.riderMinWithdrawalPaise) ? (
+                    <>
+                      A rider cannot ask for less than{' '}
+                      <Money value={current.riderMinWithdrawalPaise} /> in one withdrawal
+                    </>
+                  ) : undefined,
                 )}
               </div>
             </div>
