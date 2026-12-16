@@ -115,6 +115,17 @@ export class User {
   @Prop({ type: String, enum: UserStatus, default: UserStatus.ACTIVE })
   status: UserStatus;
 
+  /**
+   * The roles this ONE account may switch between with
+   * `POST /auth/switch-role`. Empty for almost everyone: it is set only
+   * when a customer applies to deliver from inside the app
+   * (`POST /auth/me/rider-application`), and then holds
+   * `[customer, delivery]`. `role` stays the single source of truth for
+   * what the account is doing right now — guards read nothing else.
+   */
+  @Prop({ type: [String], enum: Role, default: [] })
+  switchableRoles: Role[];
+
   /** Set for VENDOR, STAFF and DELIVERY users. Drives tenant scoping. */
   @Prop({ type: Types.ObjectId, ref: 'Vendor', default: null })
   vendorId?: Types.ObjectId | null;

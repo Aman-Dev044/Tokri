@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 
 import { PLATFORM_ROLES, Role } from '../../common/constants/roles.enum';
+import { Permission } from '../../common/constants/permissions';
 import { SocketUser } from '../middleware/ws-auth.service';
 
 /**
@@ -11,7 +12,7 @@ import { SocketUser } from '../middleware/ws-auth.service';
  * | Room               | Who is in it                                    |
  * |--------------------|-------------------------------------------------|
  * | `user:{userId}`    | that user, always                               |
- * | `vendor:{vendorId}`| the vendor owner and their staff                |
+ * | `vendor:{vendorId}`| the vendor owner, and staff holding orders.view |
  * | `order:{orderId}`  | its customer, its vendor, its rider, any admin — |
  * |                    | VERIFIED AGAINST THE DATABASE on join            |
  * | `admin`            | platform roles only                             |
@@ -43,6 +44,14 @@ export function autoJoinRooms(user: SocketUser): string[] {
 
   if (user.role === Role.VENDOR && user.vendorId) {
     rooms.push(VENDOR_ROOM(user.vendorId));
+  }
+
+  // Staff hear the store's order feed only if they may see its orders on
+  // the HTTP side too. Everything emitted to this room is an order event,
+  // so `orders.view` is the exact permission that matches it — a cashier
+  // set up for billing alone does not get the packing queue pushed at them.
+  if (isStoreOrderViewer(user)) {
+    rooms.push(VENDOR_ROOM(user.vendorId as string));
   }
 
   if (PLATFORM_ROLES.includes(user.role)) {
@@ -84,8 +93,12 @@ export function mayViewOrder(
     return order.customerId.equals(user.sub);
   }
 
-  if (user.role === Role.VENDOR) {
-    return !!user.vendorId && order.vendorId.equals(user.vendorId);
+  if (user.role === Role.VENDOR || user.role === Role.STAFF) {
+    return (
+      (user.role === Role.VENDOR || isStoreOrderViewer(user)) &&
+      !!user.vendorId &&
+      order.vendorId.equals(user.vendorId)
+    );
   }
 
   if (user.role === Role.DELIVERY) {
@@ -97,4 +110,13 @@ export function mayViewOrder(
   }
 
   return false;
+}
+
+/** A STAFF member of a store who holds `orders.view` there. */
+function isStoreOrderViewer(user: SocketUser): boolean {
+  return (
+    user.role === Role.STAFF &&
+    !!user.vendorId &&
+    (user.permissions ?? []).includes(Permission.ORDERS_VIEW)
+  );
 }

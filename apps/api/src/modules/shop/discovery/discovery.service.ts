@@ -260,6 +260,10 @@ const PRODUCT_SORTS: Readonly<Record<string, Record<string, 1 | -1>>> = {
   '-price': { price: -1 },
   createdAt: { createdAt: 1 },
   '-createdAt': { createdAt: -1 },
+  // The search screen's "biggest discount" and "top rated" orderings.
+  // `name` breaks ties so a page boundary never shuffles equal rows.
+  '-discountPct': { discountPct: -1, name: 1 },
+  '-ratingAvg': { ratingAvg: -1, ratingCount: -1, name: 1 },
 };
 
 /**
@@ -583,6 +587,9 @@ export class DiscoveryService {
     }
 
     if (query.q) filter.$text = { $search: query.q };
+    if (!(await this.applyProductFilters(filter, query, [vendor._id]))) {
+      return paginate<ProductRow>([], 0, page, limit);
+    }
 
     const sort = this.resolveProductSort(query.sort, Boolean(query.q));
 
@@ -685,9 +692,16 @@ export class DiscoveryService {
     }
 
     if (query.q) filter.$text = { $search: query.q };
+    if (!(await this.applyProductFilters(filter, query, openVendors.map((v) => v._id)))) {
+      return paginate<MarketProductRow>([], 0, page, limit);
+    }
 
+    // Newest first unless the caller picks an allowlisted order; with `q`
+    // and no `sort`, relevance — the same rules as the store listing.
     const sort: Record<string, 1 | -1> | { score: { $meta: 'textScore' } } =
-      query.q ? { score: { $meta: 'textScore' } } : { createdAt: -1 };
+      query.sort || query.q
+        ? this.resolveProductSort(query.sort, Boolean(query.q))
+        : { createdAt: -1 };
 
     const [docs, total] = await Promise.all([
       this.products
@@ -921,6 +935,45 @@ export class DiscoveryService {
       .exec();
 
     return new Map(rows.map((row) => [row.productId.toString(), row.stock]));
+  }
+
+  /**
+   * Narrows a product filter by price range and, on request, to products
+   * with stock. Returns `false` when the answer is already known to be
+   * empty, so the caller can skip both queries.
+   *
+   * In-stock is resolved against `inventory` first (its `{ vendorId: 1,
+   * stock: 1 }` index answers it directly) and fed in as an `_id` set, so
+   * pagination and `meta.total` count only what will actually show.
+   */
+  private async applyProductFilters(
+    filter: FilterQuery<ProductDocument>,
+    query: { minPrice?: number; maxPrice?: number; inStockOnly?: boolean },
+    vendorIds: Types.ObjectId[],
+  ): Promise<boolean> {
+    if (
+      query.minPrice !== undefined &&
+      query.maxPrice !== undefined &&
+      query.minPrice > query.maxPrice
+    ) {
+      throw new BadRequestException('minPrice cannot be greater than maxPrice');
+    }
+    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+      filter.price = {
+        ...(query.minPrice !== undefined ? { $gte: query.minPrice } : {}),
+        ...(query.maxPrice !== undefined ? { $lte: query.maxPrice } : {}),
+      };
+    }
+
+    if (query.inStockOnly === true) {
+      const inStock = await this.inventory
+        .find({ vendorId: { $in: vendorIds }, stock: { $gt: 0 } })
+        .distinct('productId')
+        .exec();
+      if (inStock.length === 0) return false;
+      filter._id = { $in: inStock };
+    }
+    return true;
   }
 
   /**

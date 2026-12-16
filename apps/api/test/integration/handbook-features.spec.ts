@@ -17,6 +17,7 @@ import { Vendor, VendorDocument } from '../../src/database/schemas/vendor.schema
 import {
   DeliveryPartner,
   DeliveryPartnerDocument,
+  KycStatus,
   PartnerStatus,
   VehicleType,
 } from '../../src/database/schemas/delivery-partner.schema';
@@ -339,6 +340,15 @@ describe('Handbook features (integration)', () => {
         status: PartnerStatus.ACTIVE,
       });
       const token = await seed.token(user.phone);
+
+      // Going online needs verified KYC (the dispatcher's own filter).
+      const unverified = await as(token, 'patch', '/delivery/availability').send({
+        isOnline: true,
+        isAvailable: true,
+      });
+      expect(unverified.status).toBe(403);
+      expect(unverified.body.errors.code).toBe('KYC_NOT_VERIFIED');
+      await partners.updateOne({ _id: partner._id }, { $set: { kycStatus: KycStatus.VERIFIED } });
 
       const online = await as(token, 'patch', '/delivery/availability').send({
         isOnline: true,

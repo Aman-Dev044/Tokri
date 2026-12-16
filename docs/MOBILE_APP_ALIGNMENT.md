@@ -136,8 +136,9 @@ The PDF and WhatsApp invoice can stay on the device; build it from the sale the 
 io('http://49.13.70.253:9988', { auth: { token: accessToken } })   // the ACCESS token
 ```
 - A bad or expired token gets `auth_error` and a disconnect. Reconnect with a fresh token.
-- Rooms are assigned by the server: every user joins `user:<id>`, and the store owner also joins `vendor:<id>`.
-- To follow one order, emit `order:subscribe {orderId}`. Only the order's own customer, store owner, assigned rider or an admin may subscribe.
+- Rooms are assigned by the server: every user joins `user:<id>`; the store owner, and any staff member holding `orders.view`, also join `vendor:<id>`.
+- To follow one order, emit `order:subscribe {orderId}`. Only the order's own customer, store owner, store staff with `orders.view`, assigned rider or an admin may subscribe.
+- After `POST /auth/switch-role`, disconnect and reconnect with the new access token: the socket's role is fixed when it connects.
 - A rider app sends `rider:heartbeat` every 30 seconds while online.
 
 | Event | Who gets it | Use it for |
@@ -176,6 +177,44 @@ io('http://49.13.70.253:9988', { auth: { token: accessToken } })   // the ACCESS
 - **Push payloads** now carry `type` and `notificationId`, and summons and offers ring on their own channels.
 - **Support tickets** accept `description` and `?status=`.
 
+### Added in the 2026-12-16 audit release
+
+- **Forgot password:**
+  1. `POST /auth/forgot-password/request-otp {identifier}` (email or phone) returns `{requestId, expiresInSec, devOtp?}`. The code goes to the account's phone. The answer is the same for an unknown identifier.
+  2. `POST /auth/forgot-password/reset {requestId, otp, newPassword}` returns `{reset: true}` and signs out every device. Then sign in again.
+  3. 3 wrong codes lock the request, and a resend is allowed after 60 s (429 before that).
+- **Login status codes:** with the right password, a pending account gets 401 `errors.code: ACCOUNT_PENDING` and a suspended one gets `ACCOUNT_SUSPENDED`. Staff of a closed store get `STORE_NOT_ACTIVE`. Show an "awaiting approval" screen for `ACCOUNT_PENDING`.
+- **Customer → delivery partner (one account):**
+  1. `POST /auth/me/rider-application {vehicleType}` (as customer) creates a pending delivery profile.
+  2. `GET /auth/me` now carries `roles` (e.g. `["customer","delivery"]`) and `riderApplication {status, kycStatus, canGoOnline, …}`.
+  3. `POST /auth/switch-role {role: "delivery" | "customer"}` returns a fresh session, the same shape as login. Use its `accessToken` and reconnect the socket.
+  4. In delivery mode, submit KYC numbers, vehicle RC/insurance and front/back photos with the existing `/delivery/profile/kyc*` routes.
+  5. `PATCH /delivery/availability {isOnline:true}` returns 403 `RIDER_NOT_APPROVED` until an admin approves, then 403 `KYC_NOT_VERIFIED` until the KYC is verified. `GET /delivery/me` has `kycStatus` and `canGoOnline` so the app can show why.
+  6. Switching back to customer is refused (409 `ACTIVE_DELIVERY`) while carrying an order.
+  7. A suspended delivery profile sends the account back to customer mode; the customer account stays active.
+  - **Profile screen:** show "Switch to delivery" only when `roles` includes `delivery`. Otherwise show "Apply to deliver". Never switch navigators on the client alone.
+- **`PATCH /auth/me`:**
+  - `email: null` or `""` removes the email (needs `currentPassword`).
+  - Sending back the current email or phone unchanged needs no password and is not an error.
+  - A different `phone` returns 400 `PHONE_CHANGE_NEEDS_OTP`; use `phoneToken`.
+- **`GET /coupons?vendorId=`** (public) lists live offers: `{code, type, value, minOrder, maxDiscount, description, validTo, scope, vendorId}`. Use it in place of the hardcoded SAVE10 / FRESH15. `POST /checkout/validate` still decides whether a code applies to this customer.
+- **Product filters** on `GET /products` and `GET /stores/:id/products`:
+  - `minPrice` and `maxPrice` (paise).
+  - `inStockOnly=true`.
+  - `sort` = `price`, `-price`, `-discountPct`, `-ratingAvg`, `name`, `-createdAt`, or `relevance` with `q`.
+  - Filter the whole catalogue with these instead of the first 50 rows.
+- **Checkout:**
+  - An address with no map pin is now reported as `ADDRESS_LOCATION_INVALID` (in `issues` on validate, 409 on place) instead of a 500. Ask the customer to re-pin it.
+  - An auto-accepted COD order comes back with `acceptedAt` set.
+  - An idempotent replay keeps the original status code.
+- **Store app names** (read-only copies, so the existing types work):
+  - `GET /vendor/me` adds `userId` and `vendorId`.
+  - `GET /vendor/profile` adds `commissionRate`, `phone` and `email`.
+  - Image presign adds `expiresInSeconds`.
+  - Inventory bulk adds `updated`.
+  - Top products add `qtySold`.
+- **Socket:** store staff with `orders.view` now receive the store's order events (see §3).
+
 ---
 
 ## 5. Not in the backend (product decisions, not wiring)
@@ -188,6 +227,9 @@ io('http://49.13.70.253:9988', { auth: { token: accessToken } })   // the ACCESS
 | A per-order breakdown inside one settlement | The settlement gives totals and the UTR; per-order lines come from `GET /vendor/earnings/ledger` for the same dates. |
 | A "siren" notification preference | The ringtone comes from the app's `staff_summon` channel (§3); there is no server setting for it. |
 | A vendor-side pickup confirmation or pickup OTP | The rider confirms pickup. |
+| Rider bank account, UPI and wallet withdrawal | Not built. Rider earnings are calculated from delivered orders but never credited to the wallet, so there is no balance to withdraw yet. Decide how riders are paid (weekly bank transfer, wallet credit, COD netting) before building it. |
+| COD cash settlement (cash-in-hand reconciliation) | Not built. `codCollectedPaise` is reported per rider in `/delivery/earnings`; there is no remittance record yet. |
+| Promotional banners | No banner endpoint. Build the home strip from `GET /coupons`. |
 
 ## 6. Data and environment (server, not code)
 

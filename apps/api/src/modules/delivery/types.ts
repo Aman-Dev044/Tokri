@@ -4,6 +4,7 @@ import {
   PaymentStatus,
 } from '../../common/constants/order-status.enum';
 import {
+  KycStatus,
   PartnerStatus,
   VehicleType,
 } from '../../database/schemas/delivery-partner.schema';
@@ -47,6 +48,9 @@ export interface RiderProfile {
   vendorId: string | null;
   vehicleType: VehicleType;
   status: PartnerStatus;
+  kycStatus: KycStatus;
+  /** Approved AND KYC-verified — the only state `isOnline: true` accepts. */
+  canGoOnline: boolean;
   isOnline: boolean;
   isAvailable: boolean;
   rating: number;

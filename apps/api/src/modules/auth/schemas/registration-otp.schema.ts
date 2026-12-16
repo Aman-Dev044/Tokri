@@ -1,5 +1,15 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
+
+/**
+ * What a challenge is FOR. A code issued to reset a password must never
+ * mint a registration token, and the reverse — the two flows share the
+ * collection, the cooldown and the attempt counter, not their authority.
+ */
+export enum OtpPurpose {
+  REGISTRATION = 'registration',
+  PASSWORD_RESET = 'password_reset',
+}
 
 export type RegistrationOtpDocument = HydratedDocument<RegistrationOtp>;
 
@@ -33,6 +43,18 @@ export type RegistrationOtpDocument = HydratedDocument<RegistrationOtp>;
 export class RegistrationOtp {
   @Prop({ required: true, trim: true, index: true })
   phone: string;
+
+  @Prop({ type: String, enum: OtpPurpose, default: OtpPurpose.REGISTRATION })
+  purpose: OtpPurpose;
+
+  /**
+   * PASSWORD_RESET only: the account the code resets. Null on a challenge
+   * issued for an identifier that matches no account — that record exists
+   * so the response and the cooldown look the same either way, and a null
+   * here is what makes it unusable.
+   */
+  @Prop({ type: Types.ObjectId, ref: 'User', default: null })
+  userId?: Types.ObjectId | null;
 
   /**
    * SHA-256 of the 6-digit code. `select: false` keeps it out of every

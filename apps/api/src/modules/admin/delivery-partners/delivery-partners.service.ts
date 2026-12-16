@@ -25,7 +25,8 @@ import {
   RiderWalletDocument,
 } from '../../../database/schemas/rider-wallet.schema';
 import { OrderStatus } from '../../../common/constants/order-status.enum';
-import { UserStatus } from '../../../common/constants/roles.enum';
+import { Role, UserStatus } from '../../../common/constants/roles.enum';
+import { User, UserDocument } from '../../../database/schemas/user.schema';
 import { JwtUser } from '../../../common/decorators/current-user.decorator';
 import { Paginated, paginate } from '../../../common/dto/paginated';
 import { RiderKycService } from '../../delivery/rider-kyc.service';
@@ -247,6 +248,7 @@ export class AdminDeliveryPartnersService {
     private readonly assignments: Model<DeliveryAssignmentDocument>,
     @InjectModel(RiderWallet.name)
     private readonly wallets: Model<RiderWalletDocument>,
+    @InjectModel(User.name) private readonly users: Model<UserDocument>,
     private readonly usersService: UsersService,
     private readonly kyc: RiderKycService,
     private readonly audit: AuditService,
@@ -396,11 +398,28 @@ export class AdminDeliveryPartnersService {
     }
     await partner.save();
 
-    await this.usersService.updateStatus(
-      partner.userId.toString(),
-      { status: USER_STATUS_FOR[dto.status], reason: dto.reason },
-      actor,
-    );
+    // A customer who applied to deliver from the app keeps ONE account for
+    // both. Holding or suspending their delivery profile must not lock them
+    // out of shopping, so for them the decision moves the delivery side
+    // only: out of delivery mode if they are in it, account left active.
+    const owner = await this.users
+      .findById(partner.userId)
+      .select('role switchableRoles')
+      .lean()
+      .exec();
+    if ((owner?.switchableRoles ?? []).includes(Role.CUSTOMER)) {
+      if (dto.status !== PartnerStatus.ACTIVE && owner?.role === Role.DELIVERY) {
+        await this.users
+          .updateOne({ _id: partner.userId }, { $set: { role: Role.CUSTOMER } })
+          .exec();
+      }
+    } else {
+      await this.usersService.updateStatus(
+        partner.userId.toString(),
+        { status: USER_STATUS_FOR[dto.status], reason: dto.reason },
+        actor,
+      );
+    }
 
     await this.audit.record({
       action: 'delivery-partner.status.update',

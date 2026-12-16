@@ -175,6 +175,10 @@ const EXPECTED_PUBLIC_ROUTES: readonly string[] = [
   // APPROVED stores, each author shown as "First L.", and the row id is a
   // digest, so neither a customer id nor an order id is on the page.
   'GET /stores/:id/reviews',
+  // Live, listed promo codes — an advertisement by definition. Private
+  // codes (`isPublic: false`), expired and used-up ones are never in it,
+  // and nothing about who has redeemed what is.
+  'GET /coupons',
 
   // ── Signup ──────────────────────────────────────────────────────────
   'POST /auth/register/request-otp',
@@ -182,6 +186,10 @@ const EXPECTED_PUBLIC_ROUTES: readonly string[] = [
   'POST /auth/register',
   'POST /auth/apply/vendor',
   'POST /auth/apply/rider',
+  // Forgot password: the caller is signed out by definition. Same answer
+  // for unknown identifiers, OTP to the account phone, 3-guess lockout.
+  'POST /auth/forgot-password/request-otp',
+  'POST /auth/forgot-password/reset',
 
   // ── Payments (§8.3) ───────────────────────────────────────────────
   'POST /webhooks/razorpay',

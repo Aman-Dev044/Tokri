@@ -113,6 +113,14 @@ export class CreateCouponDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Listed on the public GET /coupons. false = a private code that works only when typed.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isPublic?: boolean;
 }
 
 export class UpdateCouponDto {
@@ -177,6 +185,14 @@ export class UpdateCouponDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Listed on the public GET /coupons. false = a private code that works only when typed.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isPublic?: boolean;
 }
 
 export class UpdateCouponStatusDto {

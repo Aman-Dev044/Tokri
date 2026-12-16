@@ -32,6 +32,9 @@ import {
   COUPON_STATE_LABEL,
   COUPONS_FIXTURE,
   couponState,
+  fromApiCoupon,
+  toApiCouponBody,
+  type ApiCouponRow,
   type CouponDraft,
   type CouponRow,
   type CouponType,
@@ -192,28 +195,39 @@ export function CouponsView() {
   const params = useMemo(
     () =>
       cleanParams({
+        // `state` (live / expired / …) is derived, not stored, so it is
+        // filtered on this page below rather than sent — the API would 400.
         q: debouncedQ,
-        state: filters.state,
         type: filters.type,
         page,
         limit: LIMIT,
       }),
-    [debouncedQ, filters.state, filters.type, page],
+    [debouncedQ, filters.type, page],
   );
 
-  const { rows, loading, isSample, refetch } = useSourcedList<CouponRow>(
+  const {
+    rows: apiRows,
+    loading,
+    isSample,
+    refetch,
+  } = useSourcedList<ApiCouponRow>(
     ENDPOINT,
     params,
     COUPONS_FIXTURE,
   );
 
-  const save = useAdminMutation<CouponDraft, CouponRow>(
+  const rows = useMemo(() => apiRows.map(fromApiCoupon), [apiRows]);
+
+  const save = useAdminMutation<Record<string, unknown>, ApiCouponRow>(
     editing === null ? ENDPOINT : `${ENDPOINT}/${editing.id}`,
     editing === null ? 'POST' : 'PATCH',
   );
-  const remove = useAdminMutation<Record<string, never>, void>(
-    deleting === null ? ENDPOINT : `${ENDPOINT}/${deleting.id}`,
-    'DELETE',
+  // There is no hard delete: a coupon that was ever redeemed is part of
+  // order history. "Disable" is what the API offers, and checkout already
+  // refuses a disabled code.
+  const remove = useAdminMutation<{ isActive: false; reason: string }, ApiCouponRow>(
+    deleting === null ? ENDPOINT : `${ENDPOINT}/${deleting.id}/status`,
+    'PATCH',
   );
 
   const filtered = useMemo(() => {
@@ -289,6 +303,7 @@ export function CouponsView() {
       validFrom: isoDatePart(row.validFrom),
       validTo: isoDatePart(row.validTo),
       isActive: row.isActive,
+      isPublic: row.isPublic,
     });
   }
 
@@ -299,14 +314,14 @@ export function CouponsView() {
 
   async function submit() {
     if (draft === null || !canSave) return;
-    await save.mutate(draft);
+    await save.mutate(toApiCouponBody(draft, editing !== null));
     close();
     refetch();
   }
 
   async function confirmDelete() {
     if (deleting === null) return;
-    await remove.mutate({});
+    await remove.mutate({ isActive: false, reason: 'Disabled from the coupons screen' });
     setDeleting(null);
     refetch();
   }
@@ -500,9 +515,10 @@ export function CouponsView() {
               <button
                 type="button"
                 className={`${styles.btn} ${styles.btnDanger}`}
+                disabled={!editing.isActive}
                 onClick={() => setDeleting(editing)}
               >
-                Delete
+                Disable
               </button>
             )}
             <button type="button" className={styles.btn} onClick={close}>
@@ -783,6 +799,24 @@ export function CouponsView() {
               </span>
             </div>
 
+            <div className={`${styles.field} ${styles.fieldWide}`}>
+              <span className={styles.checkRow}>
+                <input
+                  id="cpn-public"
+                  type="checkbox"
+                  checked={draft.isPublic}
+                  onChange={(event) => patch({ isPublic: event.target.checked })}
+                />
+                <label htmlFor="cpn-public" className={styles.label}>
+                  Show in the app&rsquo;s offers
+                  <span className={styles.labelHint}>
+                    {' '}
+                    — off keeps it a private code that still works when typed.
+                  </span>
+                </label>
+              </span>
+            </div>
+
             {editing === null ? null : (
               <div className={`${styles.field} ${styles.fieldWide}`}>
                 <span className={styles.label}>Usage so far</span>
@@ -801,17 +835,17 @@ export function CouponsView() {
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Delete this coupon?"
+        title="Disable this coupon?"
         body={
           deleting === null
             ? ''
             : deleting.usedCount > 0
               ? `${deleting.code} has already been redeemed ${formatCount(
                   deleting.usedCount,
-                )} times. Deleting it does not reverse those discounts, and the orders that used it keep their pricing. Disabling it instead keeps the history intact.`
-              : `${deleting.code} has never been redeemed and can be removed cleanly.`
+                )} times. Disabling it stops new redemptions; past orders keep their pricing.`
+              : `${deleting.code} has never been redeemed. Disabling it stops it working at checkout.`
         }
-        confirmLabel="Delete"
+        confirmLabel="Disable"
         destructive
         loading={remove.loading}
         onConfirm={() => {

@@ -3,6 +3,7 @@
   "testEnvironment": "node",
   "moduleFileExtensions": ["js", "json", "ts"],
   "testRegex": "test/integration/.*\\.spec\\.ts$",
+  "setupFiles": ["<rootDir>/test/utils/jest-setup-env.ts"],
   "transform": {
     "^.+\\.(t|j)s$": [
       "ts-jest",

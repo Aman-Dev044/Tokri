@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Tokri API",
-    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 22 of those out of 259.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
+    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 25 of those out of 264.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -411,6 +411,74 @@
               "response": []
             },
             {
+              "name": "Forgot password — send a 6-digit code to the account phone",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/forgot-password/request-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "forgot-password",
+                    "request-otp"
+                  ]
+                },
+                "description": "Forgot password — send a 6-digit code to the account phone\n\nidentifier is the email or phone the account signs in with. The answer is the same whether or not an account exists. devOtp is returned outside production only.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Forgot password — set a new password with the code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/forgot-password/reset",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "forgot-password",
+                    "reset"
+                  ]
+                },
+                "description": "Forgot password — set a new password with the code\n\nThree wrong codes lock the request. Success signs out every device; sign in again with the new password.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"requestId\": \"\",\n  \"otp\": \"482913\",\n  \"newPassword\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Request a 6-digit OTP to verify a phone number for signup",
               "request": {
                 "method": "POST",
@@ -533,6 +601,55 @@
           ]
         },
         {
+          "name": "coupons",
+          "item": [
+            {
+              "name": "Live offers a customer can apply",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/coupons",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "coupons"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt",
+                      "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "vendorId",
+                      "value": "",
+                      "description": "Also list this store's own coupons (platform-wide ones are always listed).",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Live offers a customer can apply\n\nPlatform-wide coupons, plus one store’s own with ?vendorId=. Active, in date, not used up, not private. Whether this customer can still use one is answered by POST /checkout/validate.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "health",
           "item": [
             {
@@ -639,6 +756,24 @@
                       "key": "sort",
                       "value": "-createdAt",
                       "description": "Field name, optionally prefixed with `-` for descending.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "minPrice",
+                      "value": "1000",
+                      "description": "Lowest price, integer paise (₹10 = 1000).",
+                      "disabled": true
+                    },
+                    {
+                      "key": "maxPrice",
+                      "value": "50000",
+                      "description": "Highest price, integer paise.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "inStockOnly",
+                      "value": "true",
+                      "description": "`true` hides products with no stock.",
                       "disabled": true
                     },
                     {
@@ -979,6 +1114,24 @@
                       "disabled": true
                     },
                     {
+                      "key": "minPrice",
+                      "value": "1000",
+                      "description": "Lowest price, integer paise (₹10 = 1000).",
+                      "disabled": true
+                    },
+                    {
+                      "key": "maxPrice",
+                      "value": "50000",
+                      "description": "Highest price, integer paise.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "inStockOnly",
+                      "value": "true",
+                      "description": "`true` hides products with no stock.",
+                      "disabled": true
+                    },
+                    {
                       "key": "category",
                       "value": "",
                       "description": "Category id or category slug.",
@@ -1279,6 +1432,44 @@
         {
           "name": "auth",
           "item": [
+            {
+              "name": "Apply to deliver from your customer account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/rider-application",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "rider-application"
+                  ]
+                },
+                "description": "Apply to deliver from your customer account\n\nCreates a pending delivery profile on THIS account. Next: switch-role to delivery, submit KYC + vehicle + front/back photos under /delivery/profile/kyc, then wait for an admin. Going online stays 403 until the profile is approved and the KYC verified.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vehicleType\": \"bicycle\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
             {
               "name": "Close your customer account",
               "request": {
@@ -7513,7 +7704,7 @@
                 "description": "Create a coupon\n\nValidated: percent value ≤ 100, validFrom < validTo, and maxDiscount REQUIRED for a percent coupon. `usedCount` is never accepted from the caller.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `201`, `400`, `409`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"MANDI100\",\n  \"type\": \"flat\",\n  \"value\": 0,\n  \"minOrder\": 0,\n  \"maxDiscount\": 0,\n  \"usageLimit\": 0,\n  \"perUserLimit\": 1,\n  \"validFrom\": \"2026-09-01T00:00:00.000Z\",\n  \"validTo\": \"2026-10-01T00:00:00.000Z\",\n  \"vendorId\": \"\",\n  \"description\": \"\",\n  \"isActive\": true\n}",
+                  "raw": "{\n  \"code\": \"MANDI100\",\n  \"type\": \"flat\",\n  \"value\": 0,\n  \"minOrder\": 0,\n  \"maxDiscount\": 0,\n  \"usageLimit\": 0,\n  \"perUserLimit\": 1,\n  \"validFrom\": \"2026-09-01T00:00:00.000Z\",\n  \"validTo\": \"2026-10-01T00:00:00.000Z\",\n  \"vendorId\": \"\",\n  \"description\": \"\",\n  \"isActive\": true,\n  \"isPublic\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -7622,7 +7813,7 @@
                 "description": "Update a coupon\n\nThe three rules are re-checked against the MERGED document, so a patch that switches type to percent without a cap is rejected.\n\n**Auth** — bearer token, role must be `admin`.\n\n**Responses** — `200`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"flat\",\n  \"value\": 0,\n  \"minOrder\": 0,\n  \"maxDiscount\": 0,\n  \"usageLimit\": 0,\n  \"perUserLimit\": 0,\n  \"validFrom\": \"\",\n  \"validTo\": \"\",\n  \"description\": \"\",\n  \"isActive\": true\n}",
+                  "raw": "{\n  \"type\": \"flat\",\n  \"value\": 0,\n  \"minOrder\": 0,\n  \"maxDiscount\": 0,\n  \"usageLimit\": 0,\n  \"perUserLimit\": 0,\n  \"validFrom\": \"\",\n  \"validTo\": \"\",\n  \"description\": \"\",\n  \"isActive\": true,\n  \"isPublic\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10818,7 +11009,7 @@
                 "description": "Edit your own profile\n\nName changes freely. Changing email, or phone (via phoneToken from register/request-otp → verify-otp for the new number), needs currentPassword. Returns the same shape as GET /auth/me.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"gender\": \"male\",\n  \"language\": \"en\",\n  \"email\": \"aman@example.com\",\n  \"phoneToken\": \"\",\n  \"currentPassword\": \"\"\n}",
+                  "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"gender\": \"male\",\n  \"language\": \"en\",\n  \"email\": \"aman@example.com\",\n  \"phone\": \"9876543210\",\n  \"phoneToken\": \"\",\n  \"currentPassword\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10849,6 +11040,43 @@
                   ]
                 },
                 "description": "Revoke the session\n\n**Auth** — bearer token; any role.\n\n**Responses** — `204`"
+              },
+              "response": []
+            },
+            {
+              "name": "Switch this account between customer and delivery mode",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/switch-role",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "switch-role"
+                  ]
+                },
+                "description": "Switch this account between customer and delivery mode\n\nOnly for an account listed with both roles in GET /auth/me `roles`. Returns a fresh session (same shape as login) — reconnect the socket with the new access token. Switching to customer is refused while carrying an order.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role\": \"customer\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             }

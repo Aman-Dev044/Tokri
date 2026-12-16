@@ -214,6 +214,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     res.setHeader('Idempotent-Replay', 'true');
+    // The original status, not whatever the route declares: a replay must
+    // be indistinguishable from the first answer, status line included.
+    if (record.statusCode) res.status(record.statusCode);
     return of(record.response);
   }
 }

@@ -60,6 +60,8 @@ export interface InventoryRow {
 
 export interface BulkAdjustResult {
   adjusted: number;
+  /** Same as `adjusted` (the store app's name for it). */
+  updated: number;
   items: InventoryRow[];
 }
 
@@ -460,7 +462,7 @@ export class VendorInventoryService {
       dto.adjustments.map((item) => this.findOne(vendorScope, item.productId)),
     );
 
-    return { adjusted: items.length, items };
+    return { adjusted: items.length, updated: items.length, items };
   }
 
   // ──────────────────────────────────────────────────────────────────

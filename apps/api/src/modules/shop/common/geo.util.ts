@@ -32,6 +32,32 @@ export function distanceMetres(a: GeoPoint, b: GeoPoint): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/**
+ * True when a stored point really is a `[lng, lat]` pair of finite numbers
+ * inside the valid ranges.
+ *
+ * Every write path validates coordinates, but documents written before a
+ * validator existed (or by hand in the shell) can still hold `[]`, `null`
+ * or a swapped pair. Checkout reads them inside a transaction, where a
+ * `TypeError` surfaces as an anonymous 500; checking first turns that into
+ * a sentence the customer can act on ("edit this address").
+ */
+export function isValidPoint(
+  value: { coordinates?: unknown } | null | undefined,
+): value is GeoPoint {
+  const coordinates = value?.coordinates;
+  if (!Array.isArray(coordinates) || coordinates.length !== 2) return false;
+  const [lng, lat] = coordinates as unknown[];
+  return (
+    typeof lng === 'number' &&
+    typeof lat === 'number' &&
+    Number.isFinite(lng) &&
+    Number.isFinite(lat) &&
+    Math.abs(lng) <= 180 &&
+    Math.abs(lat) <= 90
+  );
+}
+
 /** Metres → kilometres, one decimal place. Display only. */
 export const toKm = (metres: number): number =>
   Math.round(metres / 100) / 10;

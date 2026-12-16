@@ -29,6 +29,8 @@ export interface CouponRow {
   validFrom: string;
   validTo: string;
   isActive: boolean;
+  /** Listed on the customer apps' offers (`GET /coupons`). */
+  isPublic: boolean;
   /** null ⇒ platform-wide */
   vendorId: string | null;
   vendorName: string | null;
@@ -46,9 +48,81 @@ export interface CouponDraft {
   validFrom: string;
   validTo: string;
   isActive: boolean;
+  isPublic: boolean;
 }
 
-export const COUPONS_FIXTURE: readonly CouponRow[] = [
+/**
+ * The row `GET /admin/coupons` actually returns. The screen works on
+ * `CouponRow` (paise-suffixed names, `null` for "unlimited"); everything
+ * crossing the wire goes through `fromApiCoupon` / `toApiCouponBody`, so a
+ * renamed field fails here, once, instead of the page quietly falling back
+ * to sample data.
+ */
+export interface ApiCouponRow {
+  id: string;
+  code: string;
+  type: CouponType;
+  value: number;
+  minOrder: number;
+  maxDiscount: number | null;
+  /** 0 = unlimited. */
+  usageLimit: number;
+  usedCount: number;
+  perUserLimit: number;
+  validFrom: string;
+  validTo: string;
+  isActive: boolean;
+  isPublic?: boolean;
+  vendorId: string | null;
+  description: string | null;
+}
+
+export function fromApiCoupon(row: ApiCouponRow): CouponRow {
+  return {
+    id: row.id,
+    code: row.code,
+    type: row.type,
+    value: row.value,
+    minOrderPaise: row.minOrder,
+    maxDiscountPaise: row.maxDiscount,
+    usageLimit: row.usageLimit > 0 ? row.usageLimit : null,
+    usedCount: row.usedCount,
+    perUserLimit: row.perUserLimit,
+    validFrom: row.validFrom,
+    validTo: row.validTo,
+    isActive: row.isActive,
+    isPublic: row.isPublic !== false,
+    vendorId: row.vendorId,
+    // The list does not join the store name; a store coupon says so.
+    vendorName: row.vendorId === null ? null : 'one store',
+  };
+}
+
+/**
+ * The body for `POST /admin/coupons` (create) or `PATCH /admin/coupons/:id`.
+ * A date input gives `YYYY-MM-DD`; the window runs from the start of the
+ * first day to the end of the last, in IST. `code` cannot be changed after
+ * creation, so an edit leaves it out.
+ */
+export function toApiCouponBody(draft: CouponDraft, isEdit: boolean): Record<string, unknown> {
+  const day = (value: string, end: boolean) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T${end ? '23:59:59' : '00:00:00'}+05:30` : value;
+  return {
+    ...(isEdit ? {} : { code: draft.code }),
+    type: draft.type,
+    value: draft.value,
+    minOrder: draft.minOrderPaise,
+    ...(draft.maxDiscountPaise === null ? {} : { maxDiscount: draft.maxDiscountPaise }),
+    usageLimit: draft.usageLimit ?? 0,
+    perUserLimit: draft.perUserLimit,
+    validFrom: day(draft.validFrom, false),
+    validTo: day(draft.validTo, true),
+    isActive: draft.isActive,
+    isPublic: draft.isPublic,
+  };
+}
+
+const COUPON_SAMPLES: readonly Omit<CouponRow, 'isPublic'>[] = [
   {
     id: 'cpn_01',
     code: 'MANDI100',
@@ -179,6 +253,25 @@ export const COUPONS_FIXTURE: readonly CouponRow[] = [
   },
 ];
 
+/** The samples in the endpoint's own shape — see `ApiCouponRow`. */
+export const COUPONS_FIXTURE: readonly ApiCouponRow[] = COUPON_SAMPLES.map((row) => ({
+  id: row.id,
+  code: row.code,
+  type: row.type,
+  value: row.value,
+  minOrder: row.minOrderPaise,
+  maxDiscount: row.maxDiscountPaise,
+  usageLimit: row.usageLimit ?? 0,
+  usedCount: row.usedCount,
+  perUserLimit: row.perUserLimit,
+  validFrom: row.validFrom,
+  validTo: row.validTo,
+  isActive: row.isActive,
+  isPublic: true,
+  vendorId: row.vendorId,
+  description: null,
+}));
+
 export const BLANK_COUPON: CouponDraft = {
   code: '',
   type: 'flat',
@@ -190,6 +283,7 @@ export const BLANK_COUPON: CouponDraft = {
   validFrom: '',
   validTo: '',
   isActive: true,
+  isPublic: true,
 };
 
 export type CouponState = 'scheduled' | 'live' | 'expired' | 'exhausted' | 'disabled';

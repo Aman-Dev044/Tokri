@@ -39,6 +39,8 @@ export interface CouponRow {
   validFrom: string;
   validTo: string;
   isActive: boolean;
+  /** Listed on the public `GET /coupons`. */
+  isPublic: boolean;
   vendorId: string | null;
   description: string | null;
   /** Derived: active AND inside its validity window AND not exhausted. */
@@ -167,6 +169,7 @@ export class AdminCouponsService {
         validFrom,
         validTo,
         isActive: dto.isActive ?? true,
+        isPublic: dto.isPublic ?? true,
         vendorId: dto.vendorId ? new Types.ObjectId(dto.vendorId) : null,
         description: dto.description ?? null,
         isDemo: false,
@@ -214,6 +217,7 @@ export class AdminCouponsService {
       validFrom: coupon.validFrom.toISOString(),
       validTo: coupon.validTo.toISOString(),
       isActive: coupon.isActive,
+      isPublic: coupon.isPublic !== false,
     };
 
     if (dto.type !== undefined) coupon.type = dto.type;
@@ -226,6 +230,7 @@ export class AdminCouponsService {
     if (dto.validTo !== undefined) coupon.validTo = new Date(dto.validTo);
     if (dto.description !== undefined) coupon.description = dto.description;
     if (dto.isActive !== undefined) coupon.isActive = dto.isActive;
+    if (dto.isPublic !== undefined) coupon.isPublic = dto.isPublic;
 
     // Re-checked against the MERGED document, not the patch: switching a
     // flat coupon to percent without sending maxDiscount would otherwise
@@ -255,6 +260,7 @@ export class AdminCouponsService {
         validFrom: coupon.validFrom.toISOString(),
         validTo: coupon.validTo.toISOString(),
         isActive: coupon.isActive,
+        isPublic: coupon.isPublic !== false,
       },
       actor,
     });
@@ -369,6 +375,7 @@ function toRow(coupon: CouponRecord): CouponRow {
     validFrom: new Date(coupon.validFrom).toISOString(),
     validTo: new Date(coupon.validTo).toISOString(),
     isActive: coupon.isActive,
+    isPublic: coupon.isPublic !== false,
     vendorId: coupon.vendorId ? coupon.vendorId.toString() : null,
     description: coupon.description ?? null,
     isLive:

@@ -106,6 +106,8 @@ export interface TopProductRow {
   productId: string;
   name: string;
   unitsSold: number;
+  /** Same as `unitsSold` (the store app's name for it). */
+  qtySold: number;
   /** INTEGER PAISE. */
   revenue: number;
   orders: number;
@@ -551,6 +553,7 @@ export class VendorEarningsService {
         productId: row._id.toString(),
         name: row.name,
         unitsSold: row.unitsSold,
+        qtySold: row.unitsSold,
         revenue: row.revenue,
         orders: row.orders,
       })),

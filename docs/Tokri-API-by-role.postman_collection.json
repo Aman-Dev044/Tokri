@@ -8809,7 +8809,7 @@
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/delivery/availability`\n\n---\n\nGo online/offline, or stop taking new offers\n\nA rider carrying an order cannot go offline (409), and is never marked available whatever is requested — availability is what the dispatch `$geoNear` pool filters on.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`, `409`",
+                "description": "**👤 Role:** Rider / delivery partner\n\n**URL:** `PATCH http://49.13.70.253:9988/api/v1/delivery/availability`\n\n---\n\nGo online/offline, or stop taking new offers\n\nA rider carrying an order cannot go offline (409), and is never marked available whatever is requested — availability is what the dispatch `$geoNear` pool filters on.\n\nGoing online needs an approved profile and verified KYC: `403 RIDER_NOT_APPROVED` / `403 KYC_NOT_VERIFIED` otherwise. `GET /delivery/me` shows `canGoOnline`.\n\n**Auth** — bearer token, role must be `delivery`.\n\n**Responses** — `200`, `403`, `409`",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"isOnline\": true,\n  \"isAvailable\": true,\n  \"lat\": 12.9352,\n  \"lng\": 77.6101\n}",
@@ -9951,6 +9951,51 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Apply to deliver from your customer account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/rider-application",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "rider-application"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/me/rider-application`\n\n---\n\nApply to deliver from your customer account\n\nCreates a pending delivery profile on THIS account (no second account). Next: `POST /auth/switch-role {role:\"delivery\"}`, submit KYC + vehicle + photos under `/delivery/profile/kyc`, then wait for an admin. Going online stays `403` until approved AND KYC-verified.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201` `{ applicationId, status: \"pending\", kycStatus, next }` · `409` RIDER_APPLICATION_EXISTS",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vehicleType\": \"motorcycle\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -11592,6 +11637,135 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "[PUBLIC] Forgot password — send a code to the account phone",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/forgot-password/request-otp",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "forgot-password",
+                    "request-otp"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/forgot-password/request-otp`\n\n---\n\nForgot password — send a code to the account phone\n\n`identifier` = the email or 10-digit phone the account signs in with. Same answer whether or not an account exists. `devOtp` appears outside production only. Throttled 3/min; a second request inside 60 s is `429`.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200` `{ requestId, expiresInSec, devOtp? }` · `429`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[PUBLIC] Forgot password — set a new password with the code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/forgot-password/reset",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "forgot-password",
+                    "reset"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/forgot-password/reset`\n\n---\n\nForgot password — set a new password with the code\n\nThree wrong codes lock the request. Success signs out every device — sign in again.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200` `{ reset: true }` · `400` wrong/expired/locked code",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"requestId\": \"<from request-otp>\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "coupons",
+          "item": [
+            {
+              "name": "[PUBLIC] Live offers a customer can apply",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/coupons",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coupons"
+                  ],
+                  "protocol": "http",
+                  "port": "9988",
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "<storeId>",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/coupons`\n\n---\n\nLive offers a customer can apply\n\nPlatform-wide coupons, plus one store’s own with `?vendorId=`. Active, in date, not used up, not private. Whether THIS customer can still use one is answered by `POST /checkout/validate`.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200` `{ data: [{ code, type, value, minOrder, maxDiscount, description, validTo, scope, vendorId }], meta }`"
+              },
+              "response": []
             }
           ]
         },
@@ -11759,12 +11933,29 @@
                       "value": "560102",
                       "description": "Indian PIN code, consulted only when lat/lng are absent. Same static table as GET /stores; an unlisted PIN is a 400 carrying the serviceable list, not a silently unfiltered page.",
                       "disabled": true
+                    },
+                    {
+                      "key": "minPrice",
+                      "value": "1000",
+                      "disabled": true,
+                      "description": "Integer paise"
+                    },
+                    {
+                      "key": "maxPrice",
+                      "value": "50000",
+                      "disabled": true,
+                      "description": "Integer paise"
+                    },
+                    {
+                      "key": "inStockOnly",
+                      "value": "true",
+                      "disabled": true
                     }
                   ],
                   "protocol": "http",
                   "port": "9988"
                 },
-                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/products`\n\n---\n\nMarket-wide search and aisle browsing, across every store\n\nThe store-scoped listing above is `GET /stores/:id/products`; this is its platform-wide sibling — every APPROVED, OPEN vendor's products, filtered by `q` (the `searchText` text index, never a regex scan) and/or `aisleKey`. Each row carries `store:{id,slug,storeName,distanceKm}`; `distanceKm` is null unless `lat`/`lng` or a serviceable `pincode` were supplied. Neither FILTERS here — they only measure. There is no `radius`; that belongs to `GET /stores`, where it actually narrows the list.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`"
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/products`\n\n---\n\nMarket-wide search and aisle browsing, across every store\n\nThe store-scoped listing above is `GET /stores/:id/products`; this is its platform-wide sibling — every APPROVED, OPEN vendor's products, filtered by `q` (the `searchText` text index, never a regex scan) and/or `aisleKey`. Each row carries `store:{id,slug,storeName,distanceKm}`; `distanceKm` is null unless `lat`/`lng` or a serviceable `pincode` were supplied. Neither FILTERS here — they only measure. There is no `radius`; that belongs to `GET /stores`, where it actually narrows the list.\n\n`minPrice` / `maxPrice` (paise), `inStockOnly=true`, and `sort` = `price`, `-price`, `-discountPct`, `-ratingAvg`, `name`, `-createdAt` (or `relevance` with `q`).\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`"
               },
               "response": []
             },
@@ -12371,6 +12562,50 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Aman Sharma\",\n  \"gender\": \"female\",\n  \"language\": \"hi\",\n  \"email\": \"aman@example.com\",\n  \"phoneToken\": \"<registrationToken from verify-otp>\",\n  \"currentPassword\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Switch between customer and delivery mode",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/switch-role",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "switch-role"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/switch-role`\n\n---\n\nSwitch between customer and delivery mode\n\nOnly for an account whose `GET /auth/me` `roles` lists both. Returns a fresh session (same shape as login) — use the new `accessToken` and reconnect the socket. `409 ACTIVE_DELIVERY` while carrying an order; `403 RIDER_SUSPENDED` / `ROLE_NOT_AVAILABLE`.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` `{ user: { …, role, roles }, accessToken }` + refresh cookie",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role\": \"delivery\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

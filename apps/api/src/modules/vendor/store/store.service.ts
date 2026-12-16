@@ -65,6 +65,14 @@ export interface StoreProfile {
   vacation: { active: boolean; until: string | null; note: string | null };
   /** Read-only here — set by an admin, snapshotted onto every order. */
   commissionPct: number;
+  /**
+   * Compatibility copies for the store app, which reads these names:
+   * `commissionRate` = `commissionPct`, `phone`/`email` = `contact.*`.
+   * Read-only — edits go through `contact` as before.
+   */
+  commissionRate: number;
+  phone: string | null;
+  email: string | null;
   codEnabled: boolean;
   /** INTEGER PAISE. */
   codMaxAmount: number;
@@ -604,6 +612,9 @@ function toProfile(vendor: VendorRecord): StoreProfile {
       note: vendor.vacation?.note ?? null,
     },
     commissionPct: vendor.commissionPct,
+    commissionRate: vendor.commissionPct,
+    phone: vendor.contact?.phone ?? null,
+    email: vendor.contact?.email ?? null,
     codEnabled: vendor.codEnabled,
     codMaxAmount: vendor.codMaxAmount,
     isOpen: vendor.isOpen,

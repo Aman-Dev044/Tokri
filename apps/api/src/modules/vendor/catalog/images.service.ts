@@ -19,6 +19,8 @@ export interface PresignedUpload {
   /** Where the object will be readable once uploaded. */
   publicUrl: string;
   expiresAt: string;
+  /** Same deadline as `expiresAt`, as a duration (the store app reads this). */
+  expiresInSeconds: number;
   maxBytes: number;
 }
 
@@ -157,6 +159,7 @@ export class VendorImagesService {
       expiresAt: new Date(
         now.getTime() + EXPIRES_SECONDS * 1000,
       ).toISOString(),
+      expiresInSeconds: EXPIRES_SECONDS,
       maxBytes: MAX_IMAGE_BYTES,
     };
   }

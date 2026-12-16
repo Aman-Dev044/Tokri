@@ -28,6 +28,7 @@ import {
   WishlistItem,
   WishlistItemDocument,
 } from '../shop/schemas/wishlist-item.schema';
+import { problem } from '../shop/common/problem';
 import { AuthService } from './auth.service';
 import { DeleteAccountDto, UpdateProfileDto } from './dto/update-profile.dto';
 import { isDuplicateKeyError, RegistrationService } from './registration.service';
@@ -72,11 +73,40 @@ export class ProfileService {
   ) {}
 
   async update(userId: string, dto: UpdateProfileDto): Promise<Me> {
-    const changesIdentifier = dto.email !== undefined || dto.phoneToken !== undefined;
+    // An edit screen sends the whole form back, email included. Only a
+    // DIFFERENT email is an identifier change; re-sending the current one
+    // (or clearing one that was never set) must not demand a password.
+    let emailChanges = false;
+    if (dto.email !== undefined || dto.phone !== undefined) {
+      const current = await this.users
+        .findById(userId)
+        .select('email phone')
+        .lean()
+        .exec();
+      if (!current) throw new UnauthorizedException();
+      emailChanges =
+        dto.email !== undefined && (dto.email ?? null) !== (current.email ?? null);
+      // A bare `phone` is never a way to change it — the new number has to
+      // be proven by OTP first. The same number is the form echoing back.
+      if (dto.phone !== undefined && dto.phone !== current.phone) {
+        throw new BadRequestException(
+          problem(
+            'PHONE_CHANGE_NEEDS_OTP',
+            'To change your phone number, verify the new one with an OTP and send phoneToken.',
+          ),
+        );
+      }
+    }
+
+    const changesIdentifier = emailChanges || dto.phoneToken !== undefined;
+    // A form saved unchanged (same email, same phone) is a no-op, not a 400:
+    // only a body that names NOTHING editable is the client's mistake.
     if (
       dto.name === undefined &&
       dto.gender === undefined &&
       dto.language === undefined &&
+      dto.email === undefined &&
+      dto.phone === undefined &&
       !changesIdentifier
     ) {
       throw new BadRequestException('Nothing to update');
@@ -98,7 +128,12 @@ export class ProfileService {
         if (dto.name !== undefined) patch.name = dto.name;
         if (dto.gender !== undefined) patch.gender = dto.gender;
         if (dto.language !== undefined) patch.language = dto.language;
-        if (dto.email !== undefined) patch.email = dto.email;
+        const unset: Record<string, ''> = {};
+        if (emailChanges && dto.email) patch.email = dto.email;
+        // $unset, not null: the email index is unique+sparse, and sparse
+        // skips a MISSING field but indexes null — a second account
+        // clearing its email would collide with the first.
+        if (emailChanges && !dto.email) unset.email = '';
 
         if (phoneClaim) {
           // Re-read inside the transaction so two requests with the same
@@ -120,7 +155,13 @@ export class ProfileService {
           await record.save({ session });
         }
 
-        await this.users.updateOne({ _id: userId }, { $set: patch }, { session }).exec();
+        await this.users
+          .updateOne(
+            { _id: userId },
+            { $set: patch, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
+            { session },
+          )
+          .exec();
       });
     } catch (error) {
       if (isDuplicateKeyError(error)) {
@@ -159,6 +200,18 @@ export class ProfileService {
         'Only customer accounts can be closed from the app. Ask an admin to close this one.',
       );
     }
+
+    // A customer who also delivers has a wallet and KYC records on this
+    // account; closing it is an admin's call, like any rider's.
+    if ((user.switchableRoles ?? []).includes(Role.DELIVERY)) {
+      throw new ConflictException(
+        problem(
+          'RIDER_PROFILE_EXISTS',
+          'This account also has a delivery profile. Contact support to close it.',
+        ),
+      );
+    }
+
     if (!(await this.passwords.verify(user.passwordHash, dto.password))) {
       throw new BadRequestException(INCORRECT_PASSWORD);
     }

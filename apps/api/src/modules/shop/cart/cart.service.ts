@@ -248,12 +248,12 @@ export class CartService {
       // they consented to.
       existing.price = product.price;
       existing.name = product.name;
-      existing.image = product.images[0] ?? null;
+      existing.image = product.images?.[0] ?? null;
     } else {
       cart.items.push({
         productId: product._id,
         name: product.name,
-        image: product.images[0] ?? null,
+        image: product.images?.[0] ?? null,
         price: product.price,
         qty: nextQty,
       });
@@ -491,7 +491,7 @@ export class CartService {
       return {
         productId: key,
         name: product.name,
-        image: product.images[0] ?? item.image ?? null,
+        image: product.images?.[0] ?? item.image ?? null,
         price: item.price,
         currentPrice: product.price,
         qty: item.qty,

@@ -17,10 +17,14 @@ export interface AddressView {
   city: string;
   state: string | null;
   pincode: string;
-  location: { lat: number; lng: number };
+  /**
+   * Null only for a legacy address saved without a valid pin; checkout
+   * reports it as `ADDRESS_LOCATION_INVALID` and the app asks for a re-pin.
+   */
+  location: { lat: number | null; lng: number | null };
   /** Same as `location`, flat — the mobile app's address type reads these. */
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   phone: string;
   isDefault: boolean;
 }

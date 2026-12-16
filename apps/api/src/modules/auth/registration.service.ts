@@ -16,6 +16,7 @@ import { User, UserDocument } from '../../database/schemas/user.schema';
 import { Role, UserStatus } from '../../common/constants/roles.enum';
 import { PasswordService } from '../../common/utils/password.service';
 import {
+  OtpPurpose,
   RegistrationOtp,
   RegistrationOtpDocument,
 } from './schemas/registration-otp.schema';
@@ -31,6 +32,7 @@ import {
 } from '../../database/schemas/delivery-partner.schema';
 import { Setting, SettingDocument } from '../../database/schemas/setting.schema';
 import { point } from '../../database/schemas/geo-point';
+import { problem } from '../shop/common/problem';
 import { AuthService } from './auth.service';
 import { RegisterDto, RequestOtpDto, VerifyOtpDto } from './dto/register.dto';
 import { ApplyVendorDto } from './dto/apply-vendor.dto';
@@ -258,6 +260,10 @@ export class RegistrationService {
       .exec();
 
     if (!record || record.phone !== dto.phone) throw invalid;
+    // A password-reset code proves the phone to the reset flow only.
+    if ((record.purpose ?? OtpPurpose.REGISTRATION) !== OtpPurpose.REGISTRATION) {
+      throw invalid;
+    }
     if (record.consumedAt) throw invalid; // already spent on an account
     if (record.expiresAt.getTime() < Date.now()) throw invalid;
     if (record.attempts >= MAX_OTP_ATTEMPTS) throw locked;
@@ -543,8 +549,15 @@ export class RegistrationService {
       });
     } catch (error) {
       if (isDuplicateKeyError(error)) {
+        // The most common way here: a customer applying with their own
+        // number. They do not need a second account — point them at the
+        // in-app application, which converts the one they have.
         throw new ConflictException(
-          'That phone number or email already belongs to an account',
+          problem(
+            'ACCOUNT_EXISTS',
+            'That phone number or email already belongs to an account. ' +
+              'If it is your customer account, sign in and apply to deliver from your profile.',
+          ),
         );
       }
       throw error;

@@ -6,7 +6,13 @@ import { Model } from 'mongoose';
 import type { Socket } from 'socket.io';
 
 import { User, UserDocument } from '../../database/schemas/user.schema';
+import {
+  Vendor,
+  VendorDocument,
+  VendorStatus,
+} from '../../database/schemas/vendor.schema';
 import { Role, UserStatus } from '../../common/constants/roles.enum';
+import { Permission, permissionsFor } from '../../common/constants/permissions';
 
 /**
  * The verified identity attached to a socket.
@@ -22,6 +28,13 @@ export interface SocketUser {
   role: Role;
   vendorId?: string;
   tokenId: string;
+  /**
+   * What the user may do inside their store, read the same way
+   * `JwtStrategy` reads it. Empty for everyone but VENDOR and STAFF; the
+   * room rules use it to let a STAFF member with `orders.view` follow the
+   * store's orders live, and nobody else on the staff list.
+   */
+  permissions: Permission[];
 }
 
 interface AccessTokenPayload {
@@ -37,6 +50,7 @@ export class WsAuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
+    @InjectModel(Vendor.name) private readonly vendors: Model<VendorDocument>,
   ) {}
 
   /**
@@ -70,7 +84,7 @@ export class WsAuthService {
 
     const user = await this.users
       .findById(sub)
-      .select('role status vendorId')
+      .select('role status vendorId staffProfile')
       .lean()
       .exec();
 
@@ -80,11 +94,24 @@ export class WsAuthService {
       return null;
     }
 
+    // Staff work for a store and stop when it does — the rule JwtStrategy
+    // applies to every HTTP call, applied to the socket too.
+    if (user.role === Role.STAFF) {
+      const store = user.vendorId
+        ? await this.vendors.findById(user.vendorId).select('status').lean().exec()
+        : null;
+      if (!store || store.status !== VendorStatus.APPROVED) {
+        this.logger.warn(`Socket refused: staff ${sub} has no active store`);
+        return null;
+      }
+    }
+
     return {
       sub,
       role: user.role,
       vendorId: user.vendorId?.toString(),
       tokenId: typeof payload.jti === 'string' ? payload.jti : '',
+      permissions: permissionsFor(user.role, user.staffProfile),
     };
   }
 }

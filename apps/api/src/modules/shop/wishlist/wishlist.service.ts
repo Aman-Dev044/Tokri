@@ -200,7 +200,7 @@ export class WishlistService {
         available: reason === null,
         unavailableReason: reason,
         name: product?.name ?? row.name,
-        image: product?.images[0] ?? row.image ?? null,
+        image: product?.images?.[0] ?? row.image ?? null,
         product:
           product === null
             ? null
@@ -283,7 +283,7 @@ export class WishlistService {
               productId: target,
               vendorId: product.vendorId,
               name: product.name,
-              image: product.images[0] ?? null,
+              image: product.images?.[0] ?? null,
             },
           },
           { upsert: true },

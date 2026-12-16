@@ -34,6 +34,8 @@ import {
   WishlistItemSchema,
 } from '../shop/schemas/wishlist-item.schema';
 import { ProfileService } from './profile.service';
+import { PasswordResetService } from './password-reset.service';
+import { RiderConversionService } from './rider-conversion.service';
 
 @Module({
   imports: [
@@ -62,7 +64,15 @@ import { ProfileService } from './profile.service';
     JwtModule.register({}),
   ],
   controllers: [AuthController],
-  providers: [AuthService, RegistrationService, ProfileService, JwtStrategy, PasswordService],
+  providers: [
+    AuthService,
+    RegistrationService,
+    ProfileService,
+    PasswordResetService,
+    RiderConversionService,
+    JwtStrategy,
+    PasswordService,
+  ],
   exports: [AuthService, PasswordService],
 })
 export class AuthModule {}

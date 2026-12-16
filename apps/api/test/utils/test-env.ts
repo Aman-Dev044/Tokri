@@ -21,6 +21,30 @@ const ephemeralSecret = (): string => randomBytes(24).toString('hex'); // 48 cha
  * `@nestjs/config` never overwrites a variable that is already present in
  * `process.env`, so these win over the developer's real `.env` file.
  */
+/**
+ * The non-secret part of the test configuration, applied by
+ * `test/utils/jest-setup-env.ts` before ANY spec file is imported.
+ *
+ * Some specs read configuration at import time (`shop.spec.ts` builds its
+ * order-number pattern from ORDER_NO_PREFIX at the top of the file), which
+ * is before `createTestApp()` gets to call `applyTestEnv()`. Without this
+ * running first, a spec run on its own on a machine with no `.env` failed
+ * before its first test. Nothing secret lives here — secrets are generated
+ * per app in `applyTestEnv`.
+ */
+export const STATIC_TEST_ENV: Readonly<Record<string, string>> = {
+  NODE_ENV: 'test',
+  // Brand is configuration: the app refuses to boot without these, and
+  // the cookie name must match what the auth spec reads back.
+  APP_NAME: 'Tokri',
+  ORDER_NO_PREFIX: 'TKR',
+  REFRESH_COOKIE_NAME: 'tokri_rt',
+};
+
+export function applyStaticTestEnv(): void {
+  Object.assign(process.env, STATIC_TEST_ENV);
+}
+
 export function applyTestEnv(mongoUri: string): void {
   const accessSecret = ephemeralSecret();
   let refreshSecret = ephemeralSecret();
@@ -30,12 +54,7 @@ export function applyTestEnv(mongoUri: string): void {
   while (refreshSecret === accessSecret) refreshSecret = ephemeralSecret();
 
   Object.assign(process.env, {
-    NODE_ENV: 'test',
-    // Brand is configuration: the app refuses to boot without these, and
-    // the cookie name must match what the auth spec reads back.
-    APP_NAME: 'Tokri',
-    ORDER_NO_PREFIX: 'TKR',
-    REFRESH_COOKIE_NAME: 'tokri_rt',
+    ...STATIC_TEST_ENV,
     PORT: '4100',
     API_PREFIX: 'api/v1',
 

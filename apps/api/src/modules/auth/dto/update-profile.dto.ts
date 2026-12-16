@@ -8,6 +8,7 @@ import {
   IsString,
   Matches,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { AppLanguage, Gender } from '../../../database/schemas/user.schema';
@@ -51,14 +52,37 @@ export class UpdateProfileDto {
   @IsEnum(AppLanguage)
   language?: AppLanguage;
 
-  @ApiPropertyOptional({ example: 'aman@example.com', description: 'Needs currentPassword.' })
-  @IsOptional()
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
+  @ApiPropertyOptional({
+    example: 'aman@example.com',
+    nullable: true,
+    description:
+      '`null` or `""` removes the email. Needs currentPassword only when it ' +
+      'actually changes (sending the current value, or clearing an empty one, is a no-op).',
+  })
+  // `IsOptional` would also skip `null`; this skips only "not sent", so a
+  // null reaches the service as "remove it".
+  @ValidateIf((_o, value) => value !== undefined && value !== null)
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => {
+    const raw = obj[key];
+    if (typeof raw !== 'string') return raw;
+    const value = raw.trim().toLowerCase();
+    return value === '' ? null : value;
+  })
   @IsEmail()
   @MaxLength(254)
-  email?: string;
+  email?: string | null;
+
+  @ApiPropertyOptional({
+    example: '9876543210',
+    description:
+      'Accepted only when it equals the current number (edit forms send the whole form back). ' +
+      'A different number is a 400 PHONE_CHANGE_NEEDS_OTP — change it with phoneToken instead.',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^\d{10}$/, { message: 'phone must be 10 digits' })
+  phone?: string;
 
   @ApiPropertyOptional({
     description:

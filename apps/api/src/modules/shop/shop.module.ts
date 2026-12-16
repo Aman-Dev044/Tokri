@@ -76,6 +76,10 @@ import { PaymentsService } from './payments/payments.service';
 import { OrderAutoAcceptService } from './orders/auto-accept.service';
 import { StockReleaseSweeperService } from './jobs/stock-release-sweeper.service';
 import { PaymentReconciliationSweeperService } from './jobs/payment-reconciliation-sweeper.service';
+import {
+  PublicCouponsController,
+  PublicCouponsService,
+} from './coupons/coupons.controller';
 
 /**
  * ════════════════════════════════════════════════════════════════════════
@@ -156,11 +160,13 @@ import { PaymentReconciliationSweeperService } from './jobs/payment-reconciliati
     ReorderController,
     OrderRatingController,
     PaymentsController,
+    PublicCouponsController,
   ],
 
   providers: [
     ShopSettingsService,
     DiscoveryService,
+    PublicCouponsService,
     CartService,
     AddressesService,
     PricingService,

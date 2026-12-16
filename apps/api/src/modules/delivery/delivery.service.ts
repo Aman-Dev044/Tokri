@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
 
@@ -9,6 +14,8 @@ import { Order, OrderDocument } from '../../database/schemas/order.schema';
 import {
   DeliveryPartner,
   DeliveryPartnerDocument,
+  KycStatus,
+  PartnerStatus,
 } from '../../database/schemas/delivery-partner.schema';
 import { User, UserDocument } from '../../database/schemas/user.schema';
 import { Vendor, VendorDocument } from '../../database/schemas/vendor.schema';
@@ -17,6 +24,7 @@ import { RiderPresenceRegistry } from '../../realtime/rider-presence.registry';
 import { codAmountOf } from './assignment.service';
 import { AvailabilityDto, DeliveryHistoryQueryDto, EarningsQueryDto } from './dto';
 import { GeoService } from './geo.service';
+import { problem } from '../shop/common/problem';
 import {
   DeliveryHistoryRow,
   EarningsDay,
@@ -105,6 +113,10 @@ export class DeliveryService {
       vendorId: partner.vendorId ? partner.vendorId.toString() : null,
       vehicleType: partner.vehicleType,
       status: partner.status,
+      kycStatus: partner.kycStatus,
+      canGoOnline:
+        partner.status === PartnerStatus.ACTIVE &&
+        partner.kycStatus === KycStatus.VERIFIED,
       isOnline: partner.isOnline,
       isAvailable: partner.isAvailable,
       rating: partner.rating,
@@ -153,6 +165,31 @@ export class DeliveryService {
     dto: AvailabilityDto,
   ): Promise<RiderProfile> {
     const partner = await this.requirePartner(user);
+
+    // Going online is the door into the dispatch pool, so it carries the
+    // same two conditions the dispatcher filters on. Without them a rider
+    // still waiting for approval or KYC sat "online" forever and never
+    // got an offer, with nothing telling them why.
+    if (dto.isOnline && partner.status !== PartnerStatus.ACTIVE) {
+      throw new ForbiddenException(
+        problem(
+          'RIDER_NOT_APPROVED',
+          partner.status === PartnerStatus.SUSPENDED
+            ? 'Your delivery profile is suspended. Contact support.'
+            : 'An admin has to approve your delivery profile before you can go online.',
+          { status: partner.status },
+        ),
+      );
+    }
+    if (dto.isOnline && partner.kycStatus !== KycStatus.VERIFIED) {
+      throw new ForbiddenException(
+        problem(
+          'KYC_NOT_VERIFIED',
+          'Your documents must be verified before you can go online.',
+          { kycStatus: partner.kycStatus },
+        ),
+      );
+    }
 
     if (!dto.isOnline && partner.activeOrderId) {
       throw new ConflictException(

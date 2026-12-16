@@ -1,9 +1,11 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
+import { getConnectionToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import cookieParser from 'cookie-parser';
 import type { Express } from 'express';
+import type { Connection } from 'mongoose';
 
 import { AppModule } from '../../src/app.module';
 import { applyTestEnv } from './test-env';
@@ -71,6 +73,13 @@ export async function createTestApp(): Promise<TestContext> {
 
   // No global prefix: route assertions read as the paths in §6.2.
   await app.init();
+
+  // Mongoose builds indexes in the background. A spec that asserts a
+  // unique index (a duplicate barcode is a 409) could otherwise run its
+  // first insert before the index exists and see a 201 under load —
+  // production has had its indexes for months; a fresh test DB has not.
+  const connection = app.get<Connection>(getConnectionToken());
+  await Promise.all(Object.values(connection.models).map((model) => model.init()));
 
   return { app, moduleRef, mongo };
 }

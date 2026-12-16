@@ -64,6 +64,15 @@ export class Coupon {
   @Prop({ type: String, default: null })
   description?: string | null;
 
+  /**
+   * Listed on `GET /coupons` (the app's offers strip and cart offers).
+   * `false` keeps a code private — it still works when typed, it is just
+   * never advertised. Defaults to listed: a promo nobody can see is the
+   * rare case, and the app used to hardcode these codes for lack of it.
+   */
+  @Prop({ type: Boolean, default: true })
+  isPublic: boolean;
+
   @Prop({ type: Boolean, default: false })
   isDemo: boolean;
 }

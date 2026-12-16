@@ -1,7 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
+  IsInt,
   IsLatitude,
   IsLongitude,
   IsNumber,
@@ -15,6 +17,40 @@ import {
 
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { AisleKey } from '../../../common/constants/aisle.enum';
+
+/**
+ * Price range and stock filters shared by both product listings, so the
+ * search screen filters the WHOLE catalogue server-side instead of the
+ * first page it happened to download.
+ *
+ * Prices are INTEGER PAISE — the unit `price` already has in every row.
+ * `inStockOnly` reads the raw value: the global pipe's implicit conversion
+ * would turn the string "false" into `true`.
+ */
+class ProductFilterQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'Lowest price, integer paise (₹10 = 1000).', example: 1000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  minPrice?: number;
+
+  @ApiPropertyOptional({ description: 'Highest price, integer paise.', example: 50000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  maxPrice?: number;
+
+  @ApiPropertyOptional({ description: '`true` hides products with no stock.', example: true })
+  @IsOptional()
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => {
+    const raw = obj[key];
+    return raw === 'true' ? true : raw === 'false' ? false : raw;
+  })
+  @IsBoolean()
+  inStockOnly?: boolean;
+}
 
 /**
  * `GET /stores?lat=&lng=&radius=&q=&pincode=`
@@ -74,7 +110,7 @@ export class BrowseStoresQueryDto extends PaginationQueryDto {
 }
 
 /** `GET /stores/:id/products?category=&aisleKey=&q=&sort=&page=` */
-export class BrowseProductsQueryDto extends PaginationQueryDto {
+export class BrowseProductsQueryDto extends ProductFilterQueryDto {
   @ApiPropertyOptional({
     description: 'Category id or category slug.',
   })
@@ -122,7 +158,7 @@ export class BrowseProductsQueryDto extends PaginationQueryDto {
  * FILTERS. Accepting it here would imply a filter this endpoint does not
  * apply, which is worse than refusing it.
  */
-export class BrowseMarketProductsQueryDto extends PaginationQueryDto {
+export class BrowseMarketProductsQueryDto extends ProductFilterQueryDto {
   @ApiPropertyOptional({
     description:
       'Full-text term, matched against the `searchText` text index — ' +

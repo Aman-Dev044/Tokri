@@ -25,6 +25,10 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto, RequestOtpDto, VerifyOtpDto } from './dto/register.dto';
 import { ApplyVendorDto } from './dto/apply-vendor.dto';
 import { ApplyRiderDto } from './dto/apply-rider.dto';
+import { ForgotPasswordRequestDto, ResetPasswordDto } from './dto/password-reset.dto';
+import { RiderApplicationDto, SwitchRoleDto } from './dto/rider-application.dto';
+import { PasswordResetService } from './password-reset.service';
+import { RiderConversionService } from './rider-conversion.service';
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from '../../common/constants/roles.enum';
@@ -49,6 +53,8 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly registration: RegistrationService,
     private readonly profile: ProfileService,
+    private readonly passwordReset: PasswordResetService,
+    private readonly riderConversion: RiderConversionService,
     private readonly config: ConfigService,
   ) {}
 
@@ -166,6 +172,78 @@ export class AuthController {
     const result = await this.profile.remove(user.sub, dto);
     res.clearCookie(cookieName(this.config), { path: '/' });
     return result;
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  FORGOT PASSWORD — see PasswordResetService (no enumeration, the
+  //  code goes to the account's phone, a reset signs every device out).
+  // ═══════════════════════════════════════════════════════════════
+
+  @Public()
+  @Post('forgot-password/request-otp')
+  @HttpCode(HttpStatus.OK)
+  // As hard as signup's request-otp: both send an SMS.
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Forgot password — send a 6-digit code to the account phone',
+    description:
+      'identifier is the email or phone the account signs in with. The answer is the same ' +
+      'whether or not an account exists. devOtp is returned outside production only.',
+  })
+  forgotPasswordRequest(@Body() dto: ForgotPasswordRequestDto) {
+    return this.passwordReset.requestOtp(dto);
+  }
+
+  @Public()
+  @Post('forgot-password/reset')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Forgot password — set a new password with the code',
+    description:
+      'Three wrong codes lock the request. Success signs out every device; sign in again with the new password.',
+  })
+  forgotPasswordReset(@Body() dto: ResetPasswordDto) {
+    return this.passwordReset.reset(dto);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  CUSTOMER ⇄ DELIVERY on one account — see RiderConversionService.
+  // ═══════════════════════════════════════════════════════════════
+
+  @Post('me/rider-application')
+  @Roles(Role.CUSTOMER)
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Apply to deliver from your customer account',
+    description:
+      'Creates a pending delivery profile on THIS account. Next: switch-role to delivery, ' +
+      'submit KYC + vehicle + front/back photos under /delivery/profile/kyc, then wait for an admin. ' +
+      'Going online stays 403 until the profile is approved and the KYC verified.',
+  })
+  applyToDeliver(@CurrentUser() user: JwtUser, @Body() dto: RiderApplicationDto) {
+    return this.riderConversion.apply(user.sub, dto);
+  }
+
+  @Post('switch-role')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Switch this account between customer and delivery mode',
+    description:
+      'Only for an account listed with both roles in GET /auth/me `roles`. Returns a fresh ' +
+      'session (same shape as login) — reconnect the socket with the new access token. ' +
+      'Switching to customer is refused while carrying an order.',
+  })
+  async switchRole(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: SwitchRoleDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { refreshToken, ...rest } = await this.riderConversion.switchRole(user.sub, dto);
+    this.setRefreshCookie(res, refreshToken);
+    return rest;
   }
 
   // ═══════════════════════════════════════════════════════════════

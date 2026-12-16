@@ -56,6 +56,10 @@ export interface StaffRow {
 /** `GET /vendor/me` — who is signed in, and what the panel may draw. */
 export interface StoreMe {
   id: string;
+  /** Same as `id` — the store app keys the signed-in staff member on it. */
+  userId: string;
+  /** Same as `store.id`. */
+  vendorId: string;
   name: string;
   email: string | null;
   phone: string | null;
@@ -167,6 +171,8 @@ export class VendorStaffService {
 
     return {
       id: user._id.toString(),
+      userId: user._id.toString(),
+      vendorId: vendor._id.toString(),
       name: user.name,
       email: user.email ?? null,
       phone: user.phone ?? null,

@@ -42,7 +42,7 @@ import { Cart, CartDocument, CartStatus } from '../schemas/cart.schema';
 import { CartLine, CartService } from '../cart/cart.service';
 import { AddressView, AddressesService } from '../addresses/addresses.service';
 import { CouponProblem, PricingService } from '../pricing/pricing.service';
-import { distanceMetres, toKm } from '../common/geo.util';
+import { distanceMetres, isValidPoint, toKm } from '../common/geo.util';
 import { problem } from '../common/problem';
 import {
   PAYMENT_PROVIDER,
@@ -68,6 +68,7 @@ export interface CheckoutIssue {
     | 'STORE_CLOSED'
     | 'OUT_OF_SERVICE_AREA'
     | 'NO_ADDRESS'
+    | 'ADDRESS_LOCATION_INVALID'
     | 'COD_UNAVAILABLE'
     | 'COD_LIMIT'
     | 'COUPON';
@@ -280,7 +281,12 @@ export class CheckoutService {
     let distanceKm: number | null = null;
     let serviceable = false;
 
-    if (address) {
+    if (address && !isValidPoint(address.location)) {
+      issues.push({
+        code: 'ADDRESS_LOCATION_INVALID',
+        message: 'That address has no map location. Edit it and pin it on the map.',
+      });
+    } else if (address) {
       const metres = distanceMetres(vendor.location, address.location);
       distanceKm = toKm(metres);
       serviceable = metres <= vendor.serviceRadiusKm * 1000;
@@ -302,7 +308,7 @@ export class CheckoutService {
         .filter((line) => !line.flags.includes('unavailable'))
         .map((line) => ({ price: line.currentPrice, qty: line.qty })),
       vendorId: vendor._id,
-      commissionPct: vendor.commissionPct,
+      commissionPct: vendor.commissionPct ?? 0,
       customerId: new Types.ObjectId(customerId),
       couponCode: dto.couponCode,
       // Advisory: the preview explains a bad coupon instead of failing.
@@ -434,7 +440,17 @@ export class CheckoutService {
       dto.paymentMethod === PaymentMethod.COD &&
       (await this.autoAccept.run(order._id, order.vendorId))
     ) {
+      // Mirror what `run` wrote, so the response matches the database:
+      // the status alone left `acceptedAt: null` and a one-entry history
+      // on an order the store had already taken.
+      const accepted = await this.orders
+        .findById(order._id)
+        .select('status acceptedAt statusHistory')
+        .lean()
+        .exec();
       order.status = OrderStatus.ACCEPTED;
+      order.acceptedAt = accepted?.acceptedAt ?? new Date();
+      if (accepted?.statusHistory) order.statusHistory = accepted.statusHistory;
     }
 
     return {
@@ -530,6 +546,15 @@ export class CheckoutService {
       dto.addressId,
       session,
     );
+    if (!isValidPoint(address.location)) {
+      throw new ConflictException(
+        problem(
+          'ADDRESS_LOCATION_INVALID',
+          'That address has no map location. Edit it and pin it on the map.',
+          { addressId: dto.addressId },
+        ),
+      );
+    }
 
     const metres = distanceMetres(vendor.location, address.location);
     if (metres > vendor.serviceRadiusKm * 1000) {
@@ -620,7 +645,7 @@ export class CheckoutService {
     const quote = await this.pricing.quote({
       lines: lines.map((line) => ({ price: line.product.price, qty: line.qty })),
       vendorId: vendor._id,
-      commissionPct: vendor.commissionPct,
+      commissionPct: vendor.commissionPct ?? 0,
       customerId: buyer,
       couponCode: dto.couponCode,
       // The real checkout: a coupon the customer typed either applies or
@@ -652,7 +677,7 @@ export class CheckoutService {
           items: lines.map((line) => ({
             productId: line.product._id,
             name: line.product.name,
-            image: line.product.images[0] ?? null,
+            image: line.product.images?.[0] ?? null,
             unit: `${line.product.unitValue}${line.product.unit}`,
             price: line.product.price,
             qty: line.qty,
@@ -859,7 +884,9 @@ export class CheckoutService {
     phone: string;
     isDefault: boolean;
   }): AddressView {
-    const [lng, lat] = address.location.coordinates;
+    const [lng = null, lat = null] = isValidPoint(address.location)
+      ? address.location.coordinates
+      : [];
     return {
       id: address._id.toString(),
       label: address.label,

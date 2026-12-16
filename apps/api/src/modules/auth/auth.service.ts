@@ -11,8 +11,31 @@ import { randomUUID, createHash } from 'node:crypto';
 import { User, UserDocument } from '../../database/schemas/user.schema';
 import { Role, UserStatus } from '../../common/constants/roles.enum';
 import { Vendor, VendorDocument, VendorStatus } from '../../database/schemas/vendor.schema';
+import {
+  DeliveryPartner,
+  DeliveryPartnerDocument,
+  KycStatus,
+  PartnerStatus,
+} from '../../database/schemas/delivery-partner.schema';
 import { PasswordService } from '../../common/utils/password.service';
 import { LoginDto } from './dto/login.dto';
+import { problem } from '../shop/common/problem';
+
+/**
+ * The machine-readable reason a correct password still did not sign in.
+ * Only ever sent AFTER the password checked out, so it tells the account
+ * holder something about their own account and nobody else anything.
+ */
+const INACTIVE_CODE: Readonly<Record<string, string>> = {
+  [UserStatus.PENDING]: 'ACCOUNT_PENDING',
+  [UserStatus.SUSPENDED]: 'ACCOUNT_SUSPENDED',
+};
+
+const INACTIVE_DETAIL: Readonly<Record<string, string>> = {
+  [UserStatus.PENDING]:
+    'Account is pending — your application is waiting for admin approval',
+  [UserStatus.SUSPENDED]: 'Account is suspended — contact support',
+};
 
 export interface TokenPair {
   accessToken: string;
@@ -26,6 +49,8 @@ export class AuthService {
   constructor(
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     @InjectModel(Vendor.name) private readonly vendors: Model<VendorDocument>,
+    @InjectModel(DeliveryPartner.name)
+    private readonly partners: Model<DeliveryPartnerDocument>,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly passwords: PasswordService,
@@ -59,7 +84,13 @@ export class AuthService {
     if (!ok) throw invalid;
 
     if (user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedException(`Account is ${user.status}`);
+      throw new UnauthorizedException(
+        problem(
+          INACTIVE_CODE[user.status] ?? 'ACCOUNT_INACTIVE',
+          INACTIVE_DETAIL[user.status] ?? `Account is ${user.status}`,
+          { status: user.status, role: user.role },
+        ),
+      );
     }
 
     // The same rule JwtStrategy applies per request, refused up front so a
@@ -69,7 +100,9 @@ export class AuthService {
         ? await this.vendors.findById(user.vendorId).select('status').lean()
         : null;
       if (!store || store.status !== VendorStatus.APPROVED) {
-        throw new UnauthorizedException('This store is not active');
+        throw new UnauthorizedException(
+          problem('STORE_NOT_ACTIVE', 'This store is not active'),
+        );
       }
     }
 
@@ -78,6 +111,11 @@ export class AuthService {
     user.lastLoginAt = new Date();
     await user.save();
 
+    return { ...this.loginView(user), ...tokens };
+  }
+
+  /** The `user` block of a sign-in response (login, switch-role). */
+  loginView(user: UserDocument) {
     return {
       user: {
         id: user._id.toString(),
@@ -89,8 +127,8 @@ export class AuthService {
         // Included so the login response matches GET /auth/me. Omitting it
         // left a vendor client without its tenant id until a second call.
         vendorId: user.vendorId?.toString() ?? null,
+        roles: rolesOf(user),
       },
-      ...tokens,
     };
   }
 
@@ -210,6 +248,49 @@ export class AuthService {
       vendorId: user.vendorId?.toString() ?? null,
       gender: user.gender ?? null,
       language: user.language ?? 'en',
+      roles: rolesOf(user),
+      riderApplication: await this.riderApplication(user),
     };
   }
+
+  /**
+   * The delivery side of a customer who applied to deliver, so the
+   * profile screen can route "Switch to delivery" without guessing:
+   * `null` → show "Apply to deliver"; `canGoOnline: false` → show the
+   * KYC / approval state; `true` → let them switch and go online.
+   *
+   * Also filled for a plain DELIVERY account, which is the same question
+   * asked from the other side.
+   */
+  private async riderApplication(user: {
+    _id: unknown;
+    role: Role;
+    switchableRoles?: Role[] | null;
+  }) {
+    if (user.role !== Role.DELIVERY && !(user.switchableRoles ?? []).length) {
+      return null;
+    }
+    const partner = await this.partners
+      .findOne({ userId: user._id })
+      .select('status statusReason kycStatus kycRejectedReason')
+      .lean()
+      .exec();
+    if (!partner) return null;
+    return {
+      partnerId: partner._id.toString(),
+      status: partner.status,
+      statusReason: partner.statusReason ?? null,
+      kycStatus: partner.kycStatus,
+      kycRejectedReason: partner.kycRejectedReason ?? null,
+      canGoOnline:
+        partner.status === PartnerStatus.ACTIVE &&
+        partner.kycStatus === KycStatus.VERIFIED,
+    };
+  }
+}
+
+/** Every role the account can act as; just `[role]` for almost everyone. */
+function rolesOf(user: { role: Role; switchableRoles?: Role[] | null }): Role[] {
+  const roles = user.switchableRoles ?? [];
+  return roles.length ? [...roles] : [user.role];
 }

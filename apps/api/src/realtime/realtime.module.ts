@@ -8,6 +8,7 @@ import {
   DeliveryPartner,
   DeliveryPartnerSchema,
 } from '../database/schemas/delivery-partner.schema';
+import { Vendor, VendorSchema } from '../database/schemas/vendor.schema';
 import { RealtimeGateway } from './gateways/realtime.gateway';
 import { RealtimeService } from './realtime.service';
 import { RiderPresenceRegistry } from './rider-presence.registry';
@@ -40,6 +41,7 @@ import { WsAuthService } from './middleware/ws-auth.service';
       { name: User.name, schema: UserSchema },
       { name: Order.name, schema: OrderSchema },
       { name: DeliveryPartner.name, schema: DeliveryPartnerSchema },
+      { name: Vendor.name, schema: VendorSchema },
     ]),
   ],
   providers: [

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-15T08:41:45.240Z",
+  "generatedAt": "2026-12-16T06:35:35.420Z",
   "baseUrl": "http://49.13.70.253:9988/api/v1",
-  "endpointCount": 259,
+  "endpointCount": 264,
   "logins": [
     {
       "label": "Super Admin",
@@ -181,6 +181,78 @@
             },
             {
               "method": "POST",
+              "path": "/auth/forgot-password/request-otp",
+              "summary": "Forgot password — send a 6-digit code to the account phone",
+              "description": "identifier is the email or phone the account signs in with. The answer is the same whether or not an account exists. devOtp is returned outside production only.",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "identifier": "9876543210"
+                },
+                "fields": [
+                  {
+                    "name": "identifier",
+                    "type": "string",
+                    "required": true,
+                    "description": "The email address or 10-digit phone number the account signs in with"
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/forgot-password/reset",
+              "summary": "Forgot password — set a new password with the code",
+              "description": "Three wrong codes lock the request. Success signs out every device; sign in again with the new password.",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "requestId": "",
+                  "otp": "482913",
+                  "newPassword": ""
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "string",
+                    "required": true,
+                    "description": "requestId returned by forgot-password/request-otp"
+                  },
+                  {
+                    "name": "otp",
+                    "type": "string",
+                    "required": true,
+                    "description": "6-digit code sent to the account phone"
+                  },
+                  {
+                    "name": "newPassword",
+                    "type": "string",
+                    "required": true,
+                    "description": "Minimum 8 characters; not one of the 20 most common passwords."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
+            },
+            {
+              "method": "POST",
               "path": "/auth/login",
               "summary": "Sign in with email or phone",
               "description": "",
@@ -357,6 +429,57 @@
           ]
         },
         {
+          "name": "coupons",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/coupons",
+              "summary": "Live offers a customer can apply",
+              "description": "Platform-wide coupons, plus one store’s own with ?vendorId=. Active, in date, not used up, not private. Whether this customer can still use one is answered by POST /checkout/validate.",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [],
+              "query": [
+                {
+                  "name": "page",
+                  "type": "number",
+                  "required": false,
+                  "example": 1,
+                  "description": ""
+                },
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "required": false,
+                  "example": 20,
+                  "description": ""
+                },
+                {
+                  "name": "sort",
+                  "type": "string",
+                  "required": false,
+                  "example": "-createdAt",
+                  "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "vendorId",
+                  "type": "string",
+                  "required": false,
+                  "example": "",
+                  "description": "Also list this store's own coupons (platform-wide ones are always listed)."
+                }
+              ],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-16"
+            }
+          ]
+        },
+        {
           "name": "health",
           "endpoints": [
             {
@@ -455,6 +578,27 @@
                   "required": false,
                   "example": "-createdAt",
                   "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "minPrice",
+                  "type": "number",
+                  "required": false,
+                  "example": 1000,
+                  "description": "Lowest price, integer paise (₹10 = 1000)."
+                },
+                {
+                  "name": "maxPrice",
+                  "type": "number",
+                  "required": false,
+                  "example": 50000,
+                  "description": "Highest price, integer paise."
+                },
+                {
+                  "name": "inStockOnly",
+                  "type": "boolean",
+                  "required": false,
+                  "example": true,
+                  "description": "`true` hides products with no stock."
                 },
                 {
                   "name": "q",
@@ -746,6 +890,27 @@
                   "required": false,
                   "example": "-createdAt",
                   "description": "Field name, optionally prefixed with `-` for descending."
+                },
+                {
+                  "name": "minPrice",
+                  "type": "number",
+                  "required": false,
+                  "example": 1000,
+                  "description": "Lowest price, integer paise (₹10 = 1000)."
+                },
+                {
+                  "name": "maxPrice",
+                  "type": "number",
+                  "required": false,
+                  "example": 50000,
+                  "description": "Highest price, integer paise."
+                },
+                {
+                  "name": "inStockOnly",
+                  "type": "boolean",
+                  "required": false,
+                  "example": true,
+                  "description": "`true` hides products with no stock."
                 },
                 {
                   "name": "category",
@@ -1218,6 +1383,37 @@
                 ]
               },
               "addedAt": "2026-12-09"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/me/rider-application",
+              "summary": "Apply to deliver from your customer account",
+              "description": "Creates a pending delivery profile on THIS account. Next: switch-role to delivery, submit KYC + vehicle + front/back photos under /delivery/profile/kyc, then wait for an admin. Going online stays 403 until the profile is approved and the KYC verified.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201"
+              ],
+              "body": {
+                "example": {
+                  "vehicleType": "bicycle"
+                },
+                "fields": [
+                  {
+                    "name": "vehicleType",
+                    "type": "bicycle | scooter | motorcycle | ev_scooter",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
             }
           ]
         },
@@ -7796,7 +7992,8 @@
                   "validTo": "2026-10-01T00:00:00.000Z",
                   "vendorId": "",
                   "description": "",
-                  "isActive": true
+                  "isActive": true,
+                  "isPublic": true
                 },
                 "fields": [
                   {
@@ -7870,6 +8067,12 @@
                     "type": "boolean",
                     "required": false,
                     "description": ""
+                  },
+                  {
+                    "name": "isPublic",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Listed on the public GET /coupons. false = a private code that works only when typed."
                   }
                 ]
               },
@@ -7956,7 +8159,8 @@
                   "validFrom": "",
                   "validTo": "",
                   "description": "",
-                  "isActive": true
+                  "isActive": true,
+                  "isPublic": true
                 },
                 "fields": [
                   {
@@ -8018,6 +8222,12 @@
                     "type": "boolean",
                     "required": false,
                     "description": ""
+                  },
+                  {
+                    "name": "isPublic",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Listed on the public GET /coupons. false = a private code that works only when typed."
                   }
                 ]
               },
@@ -11290,6 +11500,7 @@
                   "gender": "male",
                   "language": "en",
                   "email": "aman@example.com",
+                  "phone": "9876543210",
                   "phoneToken": "",
                   "currentPassword": ""
                 },
@@ -11316,7 +11527,13 @@
                     "name": "email",
                     "type": "string",
                     "required": false,
-                    "description": "Needs currentPassword."
+                    "description": "`null` or `\"\"` removes the email. Needs currentPassword only when it actually changes (sending the current value, or clearing an empty one, is a no-op)."
+                  },
+                  {
+                    "name": "phone",
+                    "type": "string",
+                    "required": false,
+                    "description": "Accepted only when it equals the current number (edit forms send the whole form back). A different number is a 400 PHONE_CHANGE_NEEDS_OTP — change it with phoneToken instead."
                   },
                   {
                     "name": "phoneToken",
@@ -11333,6 +11550,35 @@
                 ]
               },
               "addedAt": "2026-12-09"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/switch-role",
+              "summary": "Switch this account between customer and delivery mode",
+              "description": "Only for an account listed with both roles in GET /auth/me `roles`. Returns a fresh session (same shape as login) — reconnect the socket with the new access token. Switching to customer is refused while carrying an order.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "role": "customer"
+                },
+                "fields": [
+                  {
+                    "name": "role",
+                    "type": "customer | delivery",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-16"
             }
           ]
         },
