@@ -56,6 +56,7 @@ import {
   normaliseActiveOrder,
   rejectOffer,
   setAvailability as patchAvailability,
+  problemCode,
   DELIVERY_PATHS,
 } from '@/lib/delivery/api';
 import { fetchKyc, fetchWallet } from '@/lib/delivery/wallet-api';
@@ -475,6 +476,17 @@ export function RiderProvider({ children }: { children: ReactNode }) {
         // The one refusal a rider needs spelled out: you are carrying a job.
         throw new Error(
           'You are carrying a delivery. Finish it or report a problem before going offline.',
+        );
+      }
+      if (cause instanceof ApiError && cause.status === 403) {
+        // Not a network problem: the server refused, and says why.
+        const code = problemCode(cause);
+        throw new Error(
+          code === 'KYC_NOT_VERIFIED'
+            ? 'Your documents are not verified yet. Submit them under Verification; you can go online once an admin approves them.'
+            : code === 'RIDER_NOT_APPROVED'
+              ? (cause.problem.detail ?? 'An admin has to approve your delivery profile before you can go online.')
+              : (cause.problem.detail ?? 'You are not allowed to go online right now.'),
         );
       }
       throw new Error(

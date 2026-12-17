@@ -45,6 +45,7 @@ import type {
   Offer,
   OrderStatus,
   OtpState,
+  KycStatus,
   PartnerStatus,
   PaymentMethod,
   PaymentStatus,
@@ -190,6 +191,13 @@ function readPartnerStatus(value: unknown): PartnerStatus {
   return PARTNER_STATUSES.find((status) => status === text) ?? 'pending';
 }
 
+const KYC_STATUSES: readonly KycStatus[] = ['not_started', 'submitted', 'verified', 'rejected'];
+
+function readKyc(value: unknown): KycStatus {
+  const text = str(value);
+  return KYC_STATUSES.find((status) => status === text) ?? 'not_started';
+}
+
 const PAYMENT_METHODS: readonly PaymentMethod[] = ['online', 'cod'];
 
 function readPaymentMethod(value: unknown): PaymentMethod {
@@ -256,6 +264,12 @@ export function normaliseProfile(raw: unknown): RiderProfile | null {
     vendorId: nullableStr(b['vendorId']),
     vehicleType: readVehicle(b['vehicleType']),
     status: readPartnerStatus(b['status']),
+    kycStatus: readKyc(b['kycStatus']),
+    // Older APIs did not send it: derive the same rule the server applies.
+    canGoOnline:
+      typeof b['canGoOnline'] === 'boolean'
+        ? b['canGoOnline']
+        : readPartnerStatus(b['status']) === 'active' && readKyc(b['kycStatus']) === 'verified',
     isOnline: bool(b['isOnline']),
     isAvailable: bool(b['isAvailable']),
     rating: num(b['rating'], 0),

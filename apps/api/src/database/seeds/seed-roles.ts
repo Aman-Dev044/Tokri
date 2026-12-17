@@ -304,7 +304,17 @@ async function run(ctx: INestApplicationContext): Promise<void> {
     role: Role.DELIVERY,
   });
 
+  // The seeded rider is a ready-to-work DEMO account: approved AND with
+  // KYC verified. Without the KYC half it was refused at the very first
+  // "go online" (403 KYC_NOT_VERIFIED) with no way to fix it, because it
+  // has no documents for an admin to verify.
   const existingPartner = await partners.findOne({ userId: rider.id });
+  if (existingPartner && FORCE) {
+    await partners.updateOne(
+      { _id: existingPartner._id },
+      { $set: { status: 'active', kycStatus: 'verified', kycVerifiedAt: new Date(), kycRejectedReason: null } },
+    );
+  }
   if (!existingPartner) {
     await partners.create({
       userId: rider.id,
@@ -318,6 +328,8 @@ async function run(ctx: INestApplicationContext): Promise<void> {
       completedCount: 0,
       rating: 0,
       status: 'active',
+      kycStatus: 'verified',
+      kycVerifiedAt: new Date(),
       isDemo: false,
     });
   }

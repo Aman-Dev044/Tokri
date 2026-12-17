@@ -130,6 +130,14 @@ export interface RiderProfile {
   vendorId: string | null;
   vehicleType: VehicleType;
   status: PartnerStatus;
+  /** Documents: going online needs `verified`. */
+  kycStatus: KycStatus;
+  /**
+   * The server's own answer to "may this rider go online?": approved
+   * (`status: active`) AND documents verified. When false the toggle says
+   * why instead of failing with a 403.
+   */
+  canGoOnline: boolean;
   isOnline: boolean;
   isAvailable: boolean;
   rating: number;

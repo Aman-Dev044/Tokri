@@ -122,6 +122,24 @@ export function DashboardView() {
     });
   }, []);
 
+  // The server's rule (approved + documents verified), known before the tap,
+  // so a rider who cannot go online is told why instead of meeting a 403.
+  const blocked = !online && profile !== null && !profile.canGoOnline;
+  const blockedReason =
+    profile === null || !blocked
+      ? null
+      : profile.status === 'suspended'
+        ? 'Your delivery profile is suspended. Contact support.'
+        : profile.kycStatus === 'not_started' || profile.kycStatus === 'rejected'
+          ? profile.kycStatus === 'rejected'
+            ? 'Your documents were not accepted. Open Verification, fix them and submit again.'
+            : 'Submit your Aadhaar, PAN, licence and vehicle under Verification to go online.'
+          : profile.kycStatus === 'submitted'
+            ? 'Your documents are being checked. You can go online once they are approved (within 24 hours).'
+            : 'An admin has to approve your delivery profile before you can go online.';
+  const blockedNeedsDocs =
+    blocked && profile !== null && (profile.kycStatus === 'not_started' || profile.kycStatus === 'rejected');
+
   const goOnline = useCallback(() => {
     setToggleError(null);
     void setOnline(!online).catch((cause: unknown) => {
@@ -273,27 +291,39 @@ export function DashboardView() {
             The one card that is not a link. "Go online" does not live on
             another screen — it is one button, so the card IS the button.
           */}
-          <button
-            type="button"
-            className={styles.need}
-            data-tone={online ? 'good' : 'warn'}
-            onClick={goOnline}
-            disabled={availabilityPending}
-          >
-            <span className={styles.needIcon} aria-hidden="true">
-              <IconNavigate size={20} />
-            </span>
-            <span className={styles.needLabel}>
-              {online ? 'You are online' : 'You are offline'}
-            </span>
-            <span className={styles.needDetail}>
-              {availabilityPending
-                ? 'Saving…'
-                : online
-                  ? 'Offers can reach you. Tap to stop.'
-                  : 'No offer will reach you. Tap to go online.'}
-            </span>
-          </button>
+          {blocked && blockedNeedsDocs ? (
+            <Link href="/delivery/profile" className={styles.need} data-tone="warn">
+              <span className={styles.needIcon} aria-hidden="true">
+                <IconNavigate size={20} />
+              </span>
+              <span className={styles.needLabel}>Verify to go online</span>
+              <span className={styles.needDetail}>{blockedReason}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={styles.need}
+              data-tone={online ? 'good' : 'warn'}
+              onClick={goOnline}
+              disabled={availabilityPending || blocked}
+            >
+              <span className={styles.needIcon} aria-hidden="true">
+                <IconNavigate size={20} />
+              </span>
+              <span className={styles.needLabel}>
+                {online ? 'You are online' : blocked ? 'Not approved yet' : 'You are offline'}
+              </span>
+              <span className={styles.needDetail}>
+                {availabilityPending
+                  ? 'Saving…'
+                  : online
+                    ? 'Offers can reach you. Tap to stop.'
+                    : blocked
+                      ? blockedReason
+                      : 'No offer will reach you. Tap to go online.'}
+              </span>
+            </button>
+          )}
         </div>
       </section>
 
