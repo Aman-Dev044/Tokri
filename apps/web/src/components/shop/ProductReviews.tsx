@@ -10,6 +10,13 @@
  *                                     and their own review, hidden or not
  *   POST /products/:id/reviews        write one
  *   PATCH /products/:id/reviews/mine  edit it
+ *   POST /products/:id/reviews/photo-upload-url
+ *                                     presign one review photo (up to 3,
+ *                                     sent as `photos`; an edit sends the
+ *                                     full new list)
+ *
+ * Photo upload needs S3. While the server answers 503 the picker simply is
+ * not offered - a review without photos is still a whole review.
  *
  * The form is shown only when the API says `canReview` (a delivered order
  * containing the product, no review yet) or there is a review to edit. The
@@ -18,12 +25,13 @@
  */
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { api, ApiError } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/shop/format';
 import {
   REVIEW_COMMENT_MAX,
+  REVIEW_PHOTOS_MAX,
   formatRating,
   readMyReview,
   readMyReviewState,
@@ -34,9 +42,51 @@ import {
   type ReviewPage,
 } from '@/lib/shop/engagement';
 import { useShopQuery } from '@/hooks/useShopQuery';
+import { PhotoUploadError, uploadPhoto } from '@/lib/shop/upload';
+import { PhotoViewer } from './PhotoViewer';
 import { StarInput, Stars } from './Stars';
 
 const PAGE_SIZE = 5;
+
+/**
+ * Set once the presign answers 503 (storage not configured), so every review
+ * form on this page load stops offering a picker that cannot work.
+ */
+let reviewPhotosUnavailable = false;
+
+/** A review's photos as thumbnails; a tap opens the fullscreen viewer. */
+function ReviewPhotos({ photos, who }: { photos: readonly string[]; who: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  if (photos.length === 0) return null;
+  return (
+    <>
+      <ul className="shop-review__photos" aria-label={`Photos from ${who}`}>
+        {photos.map((src, index) => (
+          <li key={src}>
+            <button
+              type="button"
+              className="shop-review__thumb"
+              aria-label={`Open photo ${index + 1} of ${photos.length}`}
+              onClick={() => setOpen(index)}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- S3/CDN host is not in remotePatterns */}
+              <img src={src} alt="" loading="lazy" decoding="async" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open !== null ? (
+        <PhotoViewer
+          photos={photos}
+          index={open}
+          onIndex={setOpen}
+          onClose={() => setOpen(null)}
+          label={`Photo from ${who}`}
+        />
+      ) : null}
+    </>
+  );
+}
 
 export function ProductReviews({ productId }: { productId: string }) {
   const { user, isAuthenticated } = useAuth();
@@ -134,6 +184,7 @@ export function ProductReviews({ productId }: { productId: string }) {
                   <span className="shop-review__badge">Verified purchase</span>
                 </div>
                 {review.comment !== null ? <p className="shop-review__body">{review.comment}</p> : null}
+                <ReviewPhotos photos={review.photos} who={review.authorName} />
                 <p className="shop-review__when">
                   {formatDateTime(review.createdAt) ?? ''}
                   {review.editedAt !== null ? ' · edited' : ''}
@@ -201,6 +252,7 @@ function YourReview({
           ) : null}
         </div>
         {existing.comment !== null ? <p className="shop-review__body">{existing.comment}</p> : null}
+        <ReviewPhotos photos={existing.photos} who="you" />
         <button
           type="button"
           className="mnd-btn mnd-btn--ghost mnd-btn--sm"
@@ -251,16 +303,63 @@ function ReviewForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const [photos, setPhotos] = useState<string[]>(existing?.photos ?? []);
+  const [uploading, setUploading] = useState(0);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  const [photosOff, setPhotosOff] = useState(reviewPhotosUnavailable);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const addPhotos = async (files: File[]) => {
+    setPhotoNote(null);
+    const room = Math.max(0, REVIEW_PHOTOS_MAX - photos.length - uploading);
+    const picked = files.slice(0, room);
+    if (files.length > picked.length) {
+      setPhotoNote(`Up to ${REVIEW_PHOTOS_MAX} photos per review.`);
+    }
+    for (const file of picked) {
+      setUploading((n) => n + 1);
+      let stop = false;
+      try {
+        const url = await uploadPhoto(`${base}/photo-upload-url`, file);
+        setPhotos((prev) => (prev.length < REVIEW_PHOTOS_MAX ? [...prev, url] : prev));
+      } catch (cause) {
+        if (cause instanceof PhotoUploadError && cause.notConfigured) {
+          // Storage is not set up yet: stop offering the picker at all.
+          reviewPhotosUnavailable = true;
+          setPhotosOff(true);
+          stop = true;
+        } else {
+          setPhotoNote(
+            cause instanceof PhotoUploadError ? cause.message : 'That photo did not upload. Try again.',
+          );
+        }
+      } finally {
+        setUploading((n) => n - 1);
+      }
+      if (stop) break;
+    }
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (rating === null) {
       setProblem('Choose a rating from one to five stars.');
       return;
     }
+    if (uploading > 0) {
+      setProblem('Wait for the photos to finish uploading.');
+      return;
+    }
     setBusy(true);
     setProblem(null);
     try {
-      const body = { rating, comment: comment.trim() === '' ? null : comment.trim() };
+      // An edit sends the full new list, so removing a photo is just leaving
+      // it out.
+      const body = {
+        rating,
+        comment: comment.trim() === '' ? null : comment.trim(),
+        photos,
+      };
       const raw =
         existing === null
           ? await api.post<unknown>(base, body)
@@ -300,13 +399,79 @@ function ReviewForm({
       <p className="shop-reviews__count mono">
         {comment.length}/{REVIEW_COMMENT_MAX}
       </p>
+
+      {!photosOff || photos.length > 0 ? (
+        <div className="shop-reviews__photos">
+          <p className="shop-reviews__label">
+            Photos <span className="shop-reviews__optional">(optional, up to {REVIEW_PHOTOS_MAX})</span>
+          </p>
+          <ul className="shop-review__photos">
+            {photos.map((src, index) => (
+              <li key={src} className="shop-review__thumb shop-review__thumb--edit">
+                {/* eslint-disable-next-line @next/next/no-img-element -- S3/CDN host is not in remotePatterns */}
+                <img src={src} alt={`Your photo ${index + 1}`} />
+                <button
+                  type="button"
+                  className="shop-review__unthumb"
+                  aria-label={`Remove photo ${index + 1}`}
+                  disabled={busy}
+                  onClick={() => setPhotos((prev) => prev.filter((url) => url !== src))}
+                >
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                    <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+            {Array.from({ length: uploading }, (_, index) => (
+              <li key={`up-${index}`} className="shop-review__thumb shop-review__thumb--loading">
+                <span className="mnd-visually-hidden">Uploading a photo</span>
+              </li>
+            ))}
+            {!photosOff && photos.length + uploading < REVIEW_PHOTOS_MAX ? (
+              <li>
+                <button
+                  type="button"
+                  className="shop-review__thumb shop-review__thumb--add"
+                  disabled={busy}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                  <span>Add photo</span>
+                </button>
+              </li>
+            ) : null}
+          </ul>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            multiple
+            className="mnd-visually-hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(event) => {
+              const files = event.target.files ? Array.from(event.target.files) : [];
+              event.target.value = '';
+              if (files.length > 0) void addPhotos(files);
+            }}
+          />
+          {photoNote !== null ? (
+            <p className="shop-reviews__optional" role="status">
+              {photoNote}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {problem !== null ? (
         <p className="shop-notice shop-notice--error" role="alert">
           {problem}
         </p>
       ) : null}
       <div className="shop-reviews__actions">
-        <button type="submit" className="mnd-btn mnd-btn--solid mnd-btn--sm" disabled={busy}>
+        <button type="submit" className="mnd-btn mnd-btn--solid mnd-btn--sm" disabled={busy || uploading > 0}>
           {busy ? 'Saving…' : existing === null ? 'Post review' : 'Save changes'}
         </button>
         {onCancel !== null ? (

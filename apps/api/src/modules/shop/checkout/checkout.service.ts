@@ -37,6 +37,9 @@ import {
   PaymentStatus,
 } from '../../../common/constants/order-status.enum';
 import { Role } from '../../../common/constants/roles.enum';
+import { OtpDeliveryService } from '../../notifications/otp-delivery.service';
+import { deliveryCodeText } from '../common/delivery-code';
+import { ConfigService } from '@nestjs/config';
 import { PasswordService } from '../../../common/utils/password.service';
 import { Cart, CartDocument, CartStatus } from '../schemas/cart.schema';
 import { CartLine, CartService } from '../cart/cart.service';
@@ -115,9 +118,9 @@ export interface PlacedOrder {
    * `IdempotencyInterceptor` binds every stored response to the user who
    * created it.
    *
-   * TODO(notifications-phase): also send it by SMS (MSG91), so a customer
-   * who closes the app can still find it. Until then the app must show it
-   * on the confirmation screen.
+   * Also sent by SMS to the order's delivery phone (when MSG91 is
+   * configured), and `POST /orders/:id/delivery-otp` issues a fresh one if
+   * the customer loses it.
    */
   deliveryOtp: string;
   payment: {
@@ -214,6 +217,8 @@ export class CheckoutService {
     private readonly pricing: PricingService,
     private readonly orderNumbers: OrderNumberService,
     private readonly passwords: PasswordService,
+    private readonly otpDelivery: OtpDeliveryService,
+    private readonly config: ConfigService,
     @Inject(PAYMENT_PROVIDER)
     private readonly payments: PaymentProvider,
     private readonly autoAccept: OrderAutoAcceptService,
@@ -454,6 +459,16 @@ export class CheckoutService {
       order.acceptedAt = accepted?.acceptedAt ?? new Date();
       if (accepted?.statusHistory) order.statusHistory = accepted.statusHistory;
     }
+
+    // Also by SMS to the delivery contact, so the code survives the app
+    // being closed. Fire-and-forget: an SMS gateway's latency or outage is
+    // never the reason a placed order looks like it failed.
+    void this.otpDelivery
+      .sendTextSms(
+        order.address.phone,
+        deliveryCodeText(this.appName, order.orderNo, otp),
+      )
+      .catch(() => undefined);
 
     return {
       order: toOrderDetail(order, store as StoreRef | null),
@@ -855,6 +870,10 @@ export class CheckoutService {
    * for the whole order, and `Math.random()` is a predictable PRNG that
    * has no business guarding goods.
    */
+  private get appName(): string {
+    return this.config.getOrThrow<string>('brand.name');
+  }
+
   private generateOtp(): string {
     return String(randomInt(0, 10_000)).padStart(4, '0');
   }
@@ -906,3 +925,4 @@ export class CheckoutService {
     };
   }
 }
+

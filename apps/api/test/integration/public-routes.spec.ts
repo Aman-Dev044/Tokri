@@ -194,6 +194,10 @@ const EXPECTED_PUBLIC_ROUTES: readonly string[] = [
   // for unknown identifiers, OTP to the account phone, 3-guess lockout.
   'POST /auth/forgot-password/request-otp',
   'POST /auth/forgot-password/reset',
+  // OTP sign-in: signed out by definition. Same answer whether or not an
+  // account exists; the code goes to the account's own phone or email.
+  'POST /auth/login/otp/request',
+  'POST /auth/login/otp/verify',
 
   // ── Payments (§8.3) ───────────────────────────────────────────────
   'POST /webhooks/razorpay',

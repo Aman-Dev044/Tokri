@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { OtpDeliveryService } from '../notifications/otp-delivery.service';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
@@ -64,6 +65,7 @@ export class PasswordResetService {
     private readonly otps: Model<RegistrationOtpDocument>,
     private readonly config: ConfigService,
     private readonly passwords: PasswordService,
+    private readonly otpDelivery: OtpDeliveryService,
   ) {}
 
   private sha256(value: string): string {
@@ -74,7 +76,7 @@ export class PasswordResetService {
     const identifier = dto.identifier;
     const user = await this.users
       .findOne(identifier.includes('@') ? { email: identifier } : { phone: identifier })
-      .select('_id phone deletedAt')
+      .select('_id phone email deletedAt')
       .lean()
       .exec();
     // A closed account is anonymised and cannot sign in; it is treated
@@ -103,20 +105,36 @@ export class PasswordResetService {
     }
 
     const otp = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    // Typed an email → the code goes to that email; a phone → by SMS.
+    const channel = identifier.includes('@') ? 'email' : 'sms';
     const record = await this.otps.create({
       phone: phoneKey,
       purpose: OtpPurpose.PASSWORD_RESET,
       userId: account?._id ?? null,
+      channel,
+      email: channel === 'email' ? identifier : null,
       otpHash: this.sha256(otp),
       attempts: 0,
       expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * 60_000),
     });
 
-    const isProd = this.config.getOrThrow<string>('env') === 'production';
+    // `quiet`: the answer must be identical with or without an account, so
+    // a delivery failure for a real one cannot become a tell-tale 503.
+    const sent = account
+      ? await this.otpDelivery.send({
+          channel,
+          to: channel === 'email' ? identifier : account.phone,
+          otp,
+          use: 'password_reset',
+          ttlMinutes: OTP_TTL_MINUTES,
+          quiet: true,
+        })
+      : null;
+
     return {
       requestId: record._id.toString(),
       expiresInSec: OTP_TTL_MINUTES * 60,
-      ...(!isProd && account ? { devOtp: otp } : {}),
+      ...(sent?.devOtp ? { devOtp: sent.devOtp } : {}),
     };
   }
 

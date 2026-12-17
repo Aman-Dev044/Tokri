@@ -243,6 +243,13 @@ export const envValidationSchema = Joi.object({
   MAIL_FROM: Joi.string().email(),
   MSG91_AUTH_KEY: Joi.string(),
   MSG91_SENDER_ID: Joi.string(),
+  // The DLT template MSG91 renders OTPs with (Indian carriers require one
+  // for OTP traffic). Without it, OTPs go out as a plain text SMS.
+  MSG91_OTP_TEMPLATE_ID: Joi.string().allow(''),
+  // TEST SERVERS ONLY: echo OTPs in API responses even in production, so a
+  // server with no SMS/email provider yet can still be signed up on. It
+  // defeats phone verification, so it must be unset for a real launch.
+  OTP_DEV_ECHO: Joi.string().valid('true', 'false', '').optional(),
   // The FCM v1 API needs the full service-account JSON (project id,
   // client email, private key), not a single string key. It is
   // validated only as non-empty JSON text here; NotificationsModule

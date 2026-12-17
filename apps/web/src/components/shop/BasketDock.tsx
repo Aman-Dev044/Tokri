@@ -64,11 +64,16 @@ const DOCK_TABS: readonly DockTab[] = [
     match: (path) => path.startsWith('/cart') || path.startsWith('/checkout'),
   },
   {
-    href: '/orders',
+    // The account page: photo, password, "Become a Delivery Partner", and
+    // links on to orders, addresses and help.
+    href: '/account',
     label: 'Profile',
     icon: 'user',
     match: (path) =>
-      path.startsWith('/orders') || path.startsWith('/addresses') || path.startsWith('/help'),
+      path.startsWith('/account') ||
+      path.startsWith('/orders') ||
+      path.startsWith('/addresses') ||
+      path.startsWith('/help'),
   },
 ];
 

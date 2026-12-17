@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -208,6 +209,19 @@ export function RidersView() {
       ]}
     >
       {isSample ? <SampleBanner endpoint={ENDPOINT} onRetry={refetch} /> : null}
+
+      {/*
+        Customer "Become a Delivery Partner" applications land here as
+        Pending with KYC submitted and a 24-hour SLA. Whether they then switch
+        themselves on is the `riderAutoActivation` platform setting.
+      */}
+      <div className="adm-notice" role="note" style={{ marginBottom: 'var(--s-4)' }}>
+        <p>
+          New applications (Account: Pending) activate automatically at a random time within 24
+          hours unless rejected first —{' '}
+          <Link href="/admin/settings">Settings → riderAutoActivation</Link>.
+        </p>
+      </div>
 
       <div className={styles.kpiRow}>
         <KpiTile

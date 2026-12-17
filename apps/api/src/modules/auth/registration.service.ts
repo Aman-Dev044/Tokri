@@ -33,6 +33,7 @@ import {
 import { Setting, SettingDocument } from '../../database/schemas/setting.schema';
 import { point } from '../../database/schemas/geo-point';
 import { problem } from '../shop/common/problem';
+import { OtpDeliveryService } from '../notifications/otp-delivery.service';
 import { AuthService } from './auth.service';
 import { RegisterDto, RequestOtpDto, VerifyOtpDto } from './dto/register.dto';
 import { ApplyVendorDto } from './dto/apply-vendor.dto';
@@ -172,6 +173,7 @@ export class RegistrationService {
     private readonly config: ConfigService,
     private readonly passwords: PasswordService,
     private readonly auth: AuthService,
+    private readonly otpDelivery: OtpDeliveryService,
   ) {}
 
   private sha256(value: string): string {
@@ -223,6 +225,16 @@ export class RegistrationService {
     const otp = this.generateOtp();
     const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000);
 
+    // Sent BEFORE the record is written: a code that cannot reach the
+    // phone (503) must not start a cooldown the person then waits out.
+    const sent = await this.otpDelivery.send({
+      channel: 'sms',
+      to: phone,
+      otp,
+      use: 'registration',
+      ttlMinutes: OTP_TTL_MINUTES,
+    });
+
     const record = await this.otps.create({
       phone,
       otpHash: this.sha256(otp),
@@ -230,15 +242,13 @@ export class RegistrationService {
       expiresAt,
     });
 
-    const isProd = this.config.getOrThrow<string>('env') === 'production';
-
     return {
       requestId: record._id.toString(),
       expiresInSec: OTP_TTL_MINUTES * 60,
       // Spread, not a `null`/`undefined` assignment: the key must be
       // genuinely ABSENT from the object in production, not present with
       // an empty value — see the field's doc comment on `RequestOtpResult`.
-      ...(isProd ? {} : { devOtp: otp }),
+      ...(sent.devOtp ? { devOtp: sent.devOtp } : {}),
     };
   }
 

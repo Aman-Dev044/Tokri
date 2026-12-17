@@ -124,12 +124,52 @@ export async function resizeForUpload(file: File): Promise<ResizedImage> {
 /* Upload                                                              */
 /* ------------------------------------------------------------------ */
 
+/** A product photo: `POST /vendor/products/:id/images`. */
+export async function uploadProductImage(
+  productId: string,
+  file: File,
+  onProgress?: (phase: 'resizing' | 'signing' | 'uploading') => void,
+): Promise<{ url: string; bytes: number; originalBytes: number }> {
+  return resizeAndPut(
+    `/vendor/products/${productId}/images`,
+    {},
+    file,
+    'Image upload is not configured yet. Save the product without a photo — you can add one once storage is switched on.',
+    onProgress,
+  );
+}
+
+/** `StoreMediaUploadDto.kind` — which picture of the shop is being replaced. */
+export type StoreMediaKind = 'logo' | 'banner';
+
+/**
+ * The store's logo or cover photo: `POST /vendor/profile/media/upload-url`
+ * with `{ kind, contentType, sizeBytes }`, the same presigned PUT as a
+ * product photo, then the caller saves `url` as `logoUrl` / `bannerUrl`
+ * through `PUT /vendor/profile`. Nothing is attached to the store here — an
+ * uploaded file nobody saves is just an orphan object in the bucket.
+ */
+export async function uploadStoreMedia(
+  kind: StoreMediaKind,
+  file: File,
+  onProgress?: (phase: 'resizing' | 'signing' | 'uploading') => void,
+): Promise<{ url: string; bytes: number; originalBytes: number }> {
+  return resizeAndPut(
+    '/vendor/profile/media/upload-url',
+    { kind },
+    file,
+    'Photo upload is not configured yet — storage has not been switched on for this platform. Your current picture stays as it is.',
+    onProgress,
+  );
+}
+
 /**
  * Resize, ask the API for a presigned PUT, send the bytes to S3, return the
  * public URL.
  *
  * ── THE REQUEST BODY IS `{ contentType, sizeBytes }` ────────────────────────
- * And nothing else. `PresignImageDto` has exactly those two fields, so the
+ * Plus whatever the endpoint itself needs (`kind` for store media) and
+ * nothing else. `PresignImageDto` has exactly those two fields, so the
  * `{ bytes, width, height }` this function used to send was a 400 before the
  * request ever reached storage.
  *
@@ -147,14 +187,15 @@ export async function resizeForUpload(file: File): Promise<ResizedImage> {
  * ── THE 503 ─────────────────────────────────────────────────────────────────
  * S3 is not wired up yet. The presign endpoint is expected to answer 503 (or
  * 501/404 while it does not exist at all) and this turns that into
- * `notConfigured`, which the drawer renders as a plain sentence: "image upload
- * is not configured yet". Not a stack trace, not a silent no-op, and not a
- * broken product record — the vendor can still save the product without a
- * photo and add one later.
+ * `notConfigured`, which the screen renders as a plain sentence. Not a stack
+ * trace, not a silent no-op, and not a broken record — the vendor can still
+ * save without a photo and add one later.
  */
-export async function uploadProductImage(
-  productId: string,
+async function resizeAndPut(
+  presignPath: string,
+  extraBody: Record<string, string>,
   file: File,
+  notConfiguredMessage: string,
   onProgress?: (phase: 'resizing' | 'signing' | 'uploading') => void,
 ): Promise<{ url: string; bytes: number; originalBytes: number }> {
   onProgress?.('resizing');
@@ -163,7 +204,8 @@ export async function uploadProductImage(
   onProgress?.('signing');
   let presigned: PresignedUpload;
   try {
-    presigned = await api.post<PresignedUpload>(`/vendor/products/${productId}/images`, {
+    presigned = await api.post<PresignedUpload>(presignPath, {
+      ...extraBody,
       contentType: resized.contentType,
       sizeBytes: resized.blob.size,
     });
@@ -172,10 +214,7 @@ export async function uploadProductImage(
       // 404/501 = the endpoint is not built yet. 503 = built, storage not
       // configured. All three are the same sentence to a shop owner.
       if (cause.status === 503 || cause.status === 501 || cause.status === 404) {
-        throw new ImageUploadError(
-          'Image upload is not configured yet. Save the product without a photo — you can add one once storage is switched on.',
-          true,
-        );
+        throw new ImageUploadError(notConfiguredMessage, true);
       }
       throw new ImageUploadError(cause.friendlyMessage);
     }

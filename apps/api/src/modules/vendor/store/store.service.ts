@@ -23,12 +23,14 @@ import { AuditService } from '../../admin/audit/audit.service';
 import { dayKey, iso, startOfDay } from '../common/dto';
 import { scopeId } from '../common/vendor-scope.decorator';
 import {
+  StoreMediaUploadDto,
   UpdateStoreHoursDto,
   UpdateStoreProfileDto,
   UpdateStoreStatusDto,
   UpdateStoreVacationDto,
 } from './dto';
 
+import { PresignedUpload, VendorImagesService } from '../catalog/images.service';
 const MS_PER_DAY = 86_400_000;
 const SPARKLINE_DAYS = 7;
 
@@ -168,7 +170,17 @@ export class VendorStoreService {
     @InjectModel(Inventory.name)
     private readonly inventory: Model<InventoryDocument>,
     private readonly audit: AuditService,
+    private readonly images: VendorImagesService,
   ) {}
+
+  /**
+   * A presigned upload for the store's logo or cover photo. The key sits
+   * under this store's own prefix; the resulting `publicUrl` is saved with
+   * `PUT /vendor/profile` as `logoUrl` / `bannerUrl`.
+   */
+  presignMedia(vendorScope: string, dto: StoreMediaUploadDto): PresignedUpload {
+    return this.images.presignStoreMedia(vendorScope, dto.kind, dto.contentType, dto.sizeBytes);
+  }
 
   // ──────────────────────────────────────────────────────────────────
   //  Profile

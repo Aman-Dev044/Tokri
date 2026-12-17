@@ -1199,6 +1199,52 @@
   max-width: 24rem;
 }
 
+/* Review photos — a row of small square buttons under the comment, each
+   opening the full picture. */
+.photoStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin-top: var(--s-1);
+}
+
+.photoThumb {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-sm);
+  background: var(--glass);
+  cursor: zoom-in;
+}
+
+.photoThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoThumb:hover {
+  border-color: var(--accent);
+}
+
+.photoThumb:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photoFull {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-sm);
+  background: var(--glass);
+}
+
 /* --------------------------------------------------------------------------
    Skeletons — shaped like the content they stand in for
    -------------------------------------------------------------------------- */

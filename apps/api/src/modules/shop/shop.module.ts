@@ -42,6 +42,7 @@ import {
 import { IdempotencyModule } from '../../common/idempotency.module';
 import { PasswordService } from '../../common/utils/password.service';
 import { RealtimeModule } from '../../realtime/realtime.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { AdminAuditModule } from '../admin/audit/audit.module';
 
 import { ShopSettingsService } from './common/shop-settings.service';
@@ -147,6 +148,10 @@ import {
     // `VendorModule` does. Every payment mutation — webhook-driven,
     // client-callback-driven, or sweeper-driven — writes an audit row.
     AdminAuditModule,
+
+    // OtpDeliveryService — the delivery code by SMS at checkout and on
+    // `POST /orders/:id/delivery-otp`.
+    NotificationsModule,
   ],
 
   controllers: [

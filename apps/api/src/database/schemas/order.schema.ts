@@ -279,6 +279,10 @@ export class Order {
   @Prop({ type: String, default: null, select: false })
   deliveryOtpHash?: string | null;
 
+  /** How many times the customer asked for a fresh delivery code (cap 5). */
+  @Prop({ type: Number, default: 0 })
+  deliveryOtpResends: number;
+
   @Prop({ type: OrderProofSchema, default: () => ({}) })
   proof: OrderProof;
 

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Tokri API",
-    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 26 of those out of 290.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
+    "description": "# Tokri API\n\nMulti-vendor grocery delivery. Every endpoint the service exposes, grouped\nby **who is allowed to call it**.\n\n## Start here\n\nOpen **00 · Sign in** and run the login for the role you want. Each one\nsaves its token into a collection variable, so the folders below work\nimmediately afterwards — no copying JWTs by hand.\n\n## How authorisation works\n\nThe API is **deny by default**. A global guard chain runs on every request:\n\n```\nThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard\n```\n\nA route is only reachable without a token if it is explicitly marked\n`@Public()`, and there are 28 of those out of 303.\n\n`VendorScopeGuard` is worth calling out: a vendor cannot reach another\nvendor's data by changing an id in the URL. The scope comes from the token,\nnever from the request.\n\n## Conventions\n\n* **Money is always INTEGER PAISE.** ₹429 is `42900`.\n* **Lists paginate** with `?page=&limit=` and answer\n  `{ data, meta: { page, limit, total, pages } }`.\n* **Errors are RFC 7807** problem documents, with a machine-readable\n  `errors.code` where one exists.\n* **Validation is strict.** An unknown query parameter or body field is a\n  `400`, never a silent ignore.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -528,6 +528,76 @@
                   ]
                 },
                 "description": "Rotate the refresh token\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`"
+              },
+              "response": []
+            },
+            {
+              "name": "Sign in with a code — step 1: send it",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login/otp/request",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login",
+                    "otp",
+                    "request"
+                  ]
+                },
+                "description": "Sign in with a code — step 1: send it\n\n`identifier` = the mobile or email the account signs in with. The code goes by SMS (mobile) or email; `channel: \"email\"` with a mobile sends to that account's email. Same answer whether or not an account exists (`sentTo` is null when none matched). One code a minute.\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"9876543210\",\n  \"channel\": \"sms\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Sign in with a code — step 2: verify it",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login/otp/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login",
+                    "otp",
+                    "verify"
+                  ]
+                },
+                "description": "Sign in with a code — step 2: verify it\n\nReturns exactly what `POST /auth/login` returns and sets the refresh cookie. Three wrong codes lock the request (`OTP_LOCKED`).\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"requestId\": \"\",\n  \"otp\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             },
@@ -1561,6 +1631,187 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "Step 1 — vehicle type and registration number",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/rider-onboarding/vehicle",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "vehicle"
+                  ]
+                },
+                "description": "Step 1 — vehicle type and registration number\n\nThe number is checked for a valid Indian format (state code + series, or a BH plate) and that no other rider has it. Not needed for a bicycle.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vehicleType\": \"scooter\",\n  \"vehicleNumber\": \"MH12AB1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Step 2 — name, mobile, optional email, Aadhaar, PAN, driving licence",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/rider-onboarding/details",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "details"
+                  ]
+                },
+                "description": "Step 2 — name, mobile, optional email, Aadhaar, PAN, driving licence\n\nAadhaar is checked with its Verhoeff checksum, PAN must be an individual PAN, the licence must start with a state code, and none of them (nor the mobile / email) may belong to someone else.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `409`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"phone\": \"9876543210\",\n  \"email\": \"ravi@example.com\",\n  \"aadhaarNumber\": \"2345 6789 0124\",\n  \"panNumber\": \"ABCPE1234F\",\n  \"drivingLicenceNumber\": \"MH1220190012345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Step 3 — send the code by SMS or by email",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/rider-onboarding/otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "otp"
+                  ]
+                },
+                "description": "Step 3 — send the code by SMS or by email\n\n`channel: \"email\"` needs an email in step 2. One code a minute (429 `OTP_COOLDOWN`). 503 `OTP_DELIVERY_UNAVAILABLE` when that channel cannot send right now — offer the other one. `devOtp` only on test servers.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"channel\": \"sms\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Step 4 — verify the code and submit the application",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/rider-onboarding/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "verify"
+                  ]
+                },
+                "description": "Step 4 — verify the code and submit the application\n\nThree wrong codes lock it (`OTP_LOCKED`; ask for a new one). On success the application is submitted and `step` becomes `submitted`; the partner is activated within 24 hours.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Where the application stands (and the form prefilled)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/rider-onboarding",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "rider-onboarding"
+                  ]
+                },
+                "description": "Where the application stands (and the form prefilled)\n\n`step` is `vehicle` → `details` → `otp` → `submitted` → `active`. Identity numbers come back masked. `application.activeBy` is the latest moment the partner will be activated (submission + 24 h).\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`"
+              },
+              "response": []
             }
           ]
         },
@@ -1973,6 +2224,38 @@
               "response": []
             },
             {
+              "name": "Get a new delivery code (if you lost the first one)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{id}/delivery-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{id}",
+                    "delivery-otp"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Get a new delivery code (if you lost the first one)\n\nIssues a fresh 4-digit code — the old one stops working — returns it to you and SMSes it to the delivery phone when SMS is configured. Up to 5 per order (429 `DELIVERY_OTP_RESEND_LIMIT`); not for a closed order.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `409`"
+              },
+              "response": []
+            },
+            {
               "name": "One order in full",
               "request": {
                 "method": "GET",
@@ -2284,7 +2567,7 @@
                 "description": "Edit my review of this product\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`, `404`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"rating\": 0,\n  \"comment\": {}\n}",
+                  "raw": "{\n  \"rating\": 0,\n  \"comment\": {},\n  \"photos\": [\n    \"\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2328,6 +2611,52 @@
               "response": []
             },
             {
+              "name": "Presigned S3 upload for a review photo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/products/{id}/reviews/photo-upload-url",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "products",
+                    "{id}",
+                    "reviews",
+                    "photo-upload-url"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Presigned S3 upload for a review photo\n\nOnly for a product you have received (same rule as posting the review). PUT the file to `uploadUrl`, then send `publicUrl` in the review's `photos` (up to 3). 503 while storage is not configured.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contentType\": \"image/jpeg\",\n  \"sizeBytes\": 250000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Review a product you have received",
               "request": {
                 "method": "POST",
@@ -2362,7 +2691,7 @@
                 "description": "Review a product you have received\n\nRating 1-5, optional comment up to 500 characters.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201`, `403`, `409`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Sweet and ripe, packed carefully.\"\n}",
+                  "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Sweet and ripe, packed carefully.\",\n  \"photos\": [\n    \"\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5370,6 +5699,45 @@
         {
           "name": "profile",
           "item": [
+            {
+              "name": "Presigned S3 upload for the store logo or cover",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/vendor/profile/media/upload-url",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "vendor",
+                    "profile",
+                    "media",
+                    "upload-url"
+                  ]
+                },
+                "description": "Presigned S3 upload for the store logo or cover\n\n`kind` is `logo` or `banner`. PUT the file to `uploadUrl` with the returned headers, then save `publicUrl` as `logoUrl` / `bannerUrl` with `PUT /vendor/profile`. 503 while storage is not configured.\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201`, `403`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"logo\",\n  \"contentType\": \"image/webp\",\n  \"sizeBytes\": 200000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
             {
               "name": "The caller’s own store profile",
               "request": {
@@ -11658,7 +12026,7 @@
                 "description": "Update platform settings (SUPER_ADMIN only)\n\nMerge semantics: an omitted key keeps its current value. Each key is upserted individually so two admins editing different fields do not clobber one another. Every change is audited with a diff of only the keys that moved.\n\n**Auth** — bearer token, role must be `super_admin`.\n\n**Responses** — `200`, `403`",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"deliveryFeePaise\": 2900,\n  \"freeDeliveryThresholdPaise\": 49900,\n  \"defaultCommissionPct\": 12,\n  \"codMaxAmountPaise\": 200000,\n  \"serviceRadiusKm\": 5,\n  \"platformName\": \"Mandi\",\n  \"supportEmail\": \"support@example.com\",\n  \"supportPhone\": \"9876543210\",\n  \"maintenanceMode\": true,\n  \"slaMinutes\": 30,\n  \"stuckOrderGraceMinutes\": 10,\n  \"riderMinWithdrawalPaise\": 10000\n}",
+                  "raw": "{\n  \"deliveryFeePaise\": 2900,\n  \"freeDeliveryThresholdPaise\": 49900,\n  \"defaultCommissionPct\": 12,\n  \"codMaxAmountPaise\": 200000,\n  \"serviceRadiusKm\": 5,\n  \"platformName\": \"Mandi\",\n  \"supportEmail\": \"support@example.com\",\n  \"supportPhone\": \"9876543210\",\n  \"maintenanceMode\": true,\n  \"slaMinutes\": 30,\n  \"stuckOrderGraceMinutes\": 10,\n  \"riderMinWithdrawalPaise\": 10000,\n  \"riderAutoActivation\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12080,6 +12448,44 @@
           "name": "auth",
           "item": [
             {
+              "name": "Change your password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "password"
+                  ]
+                },
+                "description": "Change your password\n\nNeeds the current password. Every other device is signed out; this one receives a new `accessToken` (and refresh cookie).\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"\",\n  \"newPassword\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Current authenticated user",
               "request": {
                 "method": "GET",
@@ -12141,6 +12547,45 @@
               "response": []
             },
             {
+              "name": "Presigned S3 upload for your profile photo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/avatar/upload-url",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "avatar",
+                    "upload-url"
+                  ]
+                },
+                "description": "Presigned S3 upload for your profile photo\n\nPUT the file to `uploadUrl` with the returned headers, then send `publicUrl` to `PUT /auth/me/avatar`. 503 while storage is not configured.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `201`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contentType\": \"image/jpeg\",\n  \"sizeBytes\": 180000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Revoke the session",
               "request": {
                 "method": "POST",
@@ -12161,6 +12606,44 @@
                   ]
                 },
                 "description": "Revoke the session\n\n**Auth** — bearer token; any role.\n\n**Responses** — `204`"
+              },
+              "response": []
+            },
+            {
+              "name": "Set (or remove, with null) your profile photo",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me/avatar",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me",
+                    "avatar"
+                  ]
+                },
+                "description": "Set (or remove, with null) your profile photo\n\nOnly a URL from your own avatar upload is accepted. Returns GET /auth/me.\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"url\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             },

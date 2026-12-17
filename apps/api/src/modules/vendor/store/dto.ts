@@ -337,3 +337,24 @@ export class UpdateStoreHoursDto {
   @Max(120)
   closingBufferMins?: number;
 }
+
+/** `POST /vendor/profile/media/upload-url` — a presigned upload for the logo or cover. */
+export class StoreMediaUploadDto {
+  @ApiProperty({ enum: ['logo', 'banner'], example: 'logo' })
+  @IsEnum(['logo', 'banner'] as unknown as object)
+  kind: 'logo' | 'banner';
+
+  @ApiProperty({ example: 'image/webp' })
+  @IsString()
+  @Matches(/^image\/(jpeg|png|webp|avif)$/, {
+    message: 'contentType must be image/jpeg, image/png, image/webp or image/avif',
+  })
+  contentType: string;
+
+  @ApiProperty({ description: 'Exact byte size; at most 5 MB.', example: 200_000 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5 * 1024 * 1024)
+  sizeBytes: number;
+}

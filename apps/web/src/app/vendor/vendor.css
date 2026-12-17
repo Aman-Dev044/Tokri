@@ -1965,6 +1965,53 @@ button.ven-openstate:active:not(:disabled) {
   height: 12px;
 }
 
+/* Store logo and cover photo (Settings → Profile). The logo keeps the
+   product thumb's square; the cover is the same frame stretched to the
+   3:1 strip it fills across the top of the shop. */
+.ven-media-row {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+@media (max-width: 560px) {
+  .ven-media-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ven-media {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+.ven-media__preview {
+  display: grid;
+  place-items: center;
+}
+
+.ven-media__preview[data-kind='logo'] {
+  width: 96px;
+  height: 96px;
+}
+
+.ven-media__preview[data-kind='banner'] {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  aspect-ratio: 3 / 1;
+}
+
+.ven-media__empty {
+  padding: var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--ink-faint);
+  text-align: center;
+}
+
 /* ===========================================================================
    10. Forms — glass fields with a gold focus ring, switches, hours editor
    =========================================================================== */

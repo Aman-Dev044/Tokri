@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-16T12:41:49.942Z",
+  "generatedAt": "2026-12-17T07:36:40.446Z",
   "baseUrl": "http://49.13.70.253:9988/api/v1",
-  "endpointCount": 290,
+  "endpointCount": 303,
   "logins": [
     {
       "label": "Super Admin",
@@ -286,6 +286,78 @@
                 ]
               },
               "addedAt": null
+            },
+            {
+              "method": "POST",
+              "path": "/auth/login/otp/request",
+              "summary": "Sign in with a code — step 1: send it",
+              "description": "`identifier` = the mobile or email the account signs in with. The code goes by SMS (mobile) or email; `channel: \"email\"` with a mobile sends to that account's email. Same answer whether or not an account exists (`sentTo` is null when none matched). One code a minute.",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "identifier": "9876543210",
+                  "channel": "sms"
+                },
+                "fields": [
+                  {
+                    "name": "identifier",
+                    "type": "string",
+                    "required": true,
+                    "description": "The email or 10-digit mobile the account signs in with."
+                  },
+                  {
+                    "name": "channel",
+                    "type": "sms | email",
+                    "required": false,
+                    "description": "Where to send the code. Defaults to SMS for a mobile number and email for an email address. `email` with a mobile number sends to the email on that account, if it has one."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/login/otp/verify",
+              "summary": "Sign in with a code — step 2: verify it",
+              "description": "Returns exactly what `POST /auth/login` returns and sets the refresh cookie. Three wrong codes lock the request (`OTP_LOCKED`).",
+              "public": true,
+              "roles": [],
+              "tokenVar": null,
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "requestId": "",
+                  "otp": "123456"
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "otp",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
             },
             {
               "method": "POST",
@@ -1472,6 +1544,193 @@
                 ]
               },
               "addedAt": "2026-12-16"
+            },
+            {
+              "method": "GET",
+              "path": "/auth/me/rider-onboarding",
+              "summary": "Where the application stands (and the form prefilled)",
+              "description": "`step` is `vehicle` → `details` → `otp` → `submitted` → `active`. Identity numbers come back masked. `application.activeBy` is the latest moment the partner will be activated (submission + 24 h).",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": null,
+              "addedAt": "2026-12-17"
+            },
+            {
+              "method": "PUT",
+              "path": "/auth/me/rider-onboarding/details",
+              "summary": "Step 2 — name, mobile, optional email, Aadhaar, PAN, driving licence",
+              "description": "Aadhaar is checked with its Verhoeff checksum, PAN must be an individual PAN, the licence must start with a state code, and none of them (nor the mobile / email) may belong to someone else.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "name": "Ravi Kumar",
+                  "phone": "9876543210",
+                  "email": "ravi@example.com",
+                  "aadhaarNumber": "2345 6789 0124",
+                  "panNumber": "ABCPE1234F",
+                  "drivingLicenceNumber": "MH1220190012345"
+                },
+                "fields": [
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "required": true,
+                    "description": "As on the Aadhaar card."
+                  },
+                  {
+                    "name": "phone",
+                    "type": "string",
+                    "required": true,
+                    "description": "10-digit Indian mobile. The OTP goes here."
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "required": false,
+                    "description": "Optional. Lets the OTP go by email instead."
+                  },
+                  {
+                    "name": "aadhaarNumber",
+                    "type": "string",
+                    "required": true,
+                    "description": "12 digits; spaces ignored. Checked with the Aadhaar checksum."
+                  },
+                  {
+                    "name": "panNumber",
+                    "type": "string",
+                    "required": true,
+                    "description": "Individual PAN: 5 letters (4th is P), 4 digits, 1 letter."
+                  },
+                  {
+                    "name": "drivingLicenceNumber",
+                    "type": "string",
+                    "required": true,
+                    "description": "State code + 6–14 letters/digits. Spaces and dashes ignored."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/me/rider-onboarding/otp",
+              "summary": "Step 3 — send the code by SMS or by email",
+              "description": "`channel: \"email\"` needs an email in step 2. One code a minute (429 `OTP_COOLDOWN`). 503 `OTP_DELIVERY_UNAVAILABLE` when that channel cannot send right now — offer the other one. `devOtp` only on test servers.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "channel": "sms"
+                },
+                "fields": [
+                  {
+                    "name": "channel",
+                    "type": "sms | email",
+                    "required": true,
+                    "description": "email needs an email in step 2."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
+            },
+            {
+              "method": "PUT",
+              "path": "/auth/me/rider-onboarding/vehicle",
+              "summary": "Step 1 — vehicle type and registration number",
+              "description": "The number is checked for a valid Indian format (state code + series, or a BH plate) and that no other rider has it. Not needed for a bicycle.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": {
+                "example": {
+                  "vehicleType": "scooter",
+                  "vehicleNumber": "MH12AB1234"
+                },
+                "fields": [
+                  {
+                    "name": "vehicleType",
+                    "type": "bicycle | scooter | motorcycle | ev_scooter",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "vehicleNumber",
+                    "type": "string",
+                    "required": false,
+                    "description": "Registration number as on the plate (`DL 8S AB 2048`, `22 BH 1234 AA`). Required for every vehicle except a bicycle. Spaces and dashes are ignored."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/me/rider-onboarding/verify",
+              "summary": "Step 4 — verify the code and submit the application",
+              "description": "Three wrong codes lock it (`OTP_LOCKED`; ask for a new one). On success the application is submitted and `step` becomes `submitted`; the partner is activated within 24 hours.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "otp": "123456"
+                },
+                "fields": [
+                  {
+                    "name": "otp",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
             }
           ]
         },
@@ -1801,7 +2060,7 @@
                     "name": "paymentMethod",
                     "type": "online | cod",
                     "required": true,
-                    "description": ""
+                    "description": "Case-insensitive: \"COD\" is accepted."
                   },
                   {
                     "name": "couponCode",
@@ -1981,6 +2240,31 @@
                 ]
               },
               "addedAt": null
+            },
+            {
+              "method": "POST",
+              "path": "/orders/{id}/delivery-otp",
+              "summary": "Get a new delivery code (if you lost the first one)",
+              "description": "Issues a fresh 4-digit code — the old one stops working — returns it to you and SMSes it to the delivery phone when SMS is configured. Up to 5 per order (429 `DELIVERY_OTP_RESEND_LIMIT`); not for a closed order.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200",
+                "409"
+              ],
+              "body": null,
+              "addedAt": "2026-12-17"
             },
             {
               "method": "POST",
@@ -2198,7 +2482,10 @@
               "body": {
                 "example": {
                   "rating": 4,
-                  "comment": "Sweet and ripe, packed carefully."
+                  "comment": "Sweet and ripe, packed carefully.",
+                  "photos": [
+                    ""
+                  ]
                 },
                 "fields": [
                   {
@@ -2212,6 +2499,12 @@
                     "type": "object",
                     "required": false,
                     "description": ""
+                  },
+                  {
+                    "name": "photos",
+                    "type": "array",
+                    "required": false,
+                    "description": "Up to 3 photos, each the `publicUrl` from `POST /products/:id/reviews/photo-upload-url`. On edit, the full new list."
                   }
                 ]
               },
@@ -2266,7 +2559,10 @@
               "body": {
                 "example": {
                   "rating": 0,
-                  "comment": {}
+                  "comment": {},
+                  "photos": [
+                    ""
+                  ]
                 },
                 "fields": [
                   {
@@ -2280,10 +2576,60 @@
                     "type": "object",
                     "required": false,
                     "description": ""
+                  },
+                  {
+                    "name": "photos",
+                    "type": "array",
+                    "required": false,
+                    "description": "Up to 3 photos, each the `publicUrl` from `POST /products/:id/reviews/photo-upload-url`. On edit, the full new list."
                   }
                 ]
               },
               "addedAt": "2026-11-04"
+            },
+            {
+              "method": "POST",
+              "path": "/products/{id}/reviews/photo-upload-url",
+              "summary": "Presigned S3 upload for a review photo",
+              "description": "Only for a product you have received (same rule as posting the review). PUT the file to `uploadUrl`, then send `publicUrl` in the review's `photos` (up to 3). 503 while storage is not configured.",
+              "public": false,
+              "roles": [
+                "CUSTOMER"
+              ],
+              "tokenVar": "customerToken",
+              "pathParams": [
+                {
+                  "name": "id",
+                  "description": ""
+                }
+              ],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "contentType": "image/jpeg",
+                  "sizeBytes": 250000
+                },
+                "fields": [
+                  {
+                    "name": "contentType",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "sizeBytes",
+                    "type": "number",
+                    "required": true,
+                    "description": "Exact byte size; at most 5 MB."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
             }
           ]
         },
@@ -5694,6 +6040,53 @@
                 ]
               },
               "addedAt": null
+            },
+            {
+              "method": "POST",
+              "path": "/vendor/profile/media/upload-url",
+              "summary": "Presigned S3 upload for the store logo or cover",
+              "description": "`kind` is `logo` or `banner`. PUT the file to `uploadUrl` with the returned headers, then save `publicUrl` as `logoUrl` / `bannerUrl` with `PUT /vendor/profile`. 503 while storage is not configured.",
+              "public": false,
+              "roles": [
+                "VENDOR",
+                "STAFF"
+              ],
+              "tokenVar": "vendorToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201",
+                "403"
+              ],
+              "body": {
+                "example": {
+                  "kind": "logo",
+                  "contentType": "image/webp",
+                  "sizeBytes": 200000
+                },
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": "logo | banner",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "contentType",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "sizeBytes",
+                    "type": "number",
+                    "required": true,
+                    "description": "Exact byte size; at most 5 MB."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
             }
           ]
         },
@@ -12169,7 +12562,8 @@
                   "maintenanceMode": true,
                   "slaMinutes": 30,
                   "stuckOrderGraceMinutes": 10,
-                  "riderMinWithdrawalPaise": 10000
+                  "riderMinWithdrawalPaise": 10000,
+                  "riderAutoActivation": true
                 },
                 "fields": [
                   {
@@ -12243,6 +12637,12 @@
                     "type": "number",
                     "required": false,
                     "description": "The smallest withdrawal a rider may request, INTEGER PAISE. Read by `POST /delivery/wallet/withdrawals`."
+                  },
+                  {
+                    "name": "riderAutoActivation",
+                    "type": "boolean",
+                    "required": false,
+                    "description": "Activate delivery-partner applications automatically at a random time within 24 hours. false = an admin approves each one."
                   }
                 ]
               },
@@ -12804,6 +13204,107 @@
                 ]
               },
               "addedAt": "2026-12-09"
+            },
+            {
+              "method": "PUT",
+              "path": "/auth/me/avatar",
+              "summary": "Set (or remove, with null) your profile photo",
+              "description": "Only a URL from your own avatar upload is accepted. Returns GET /auth/me.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "url": ""
+                },
+                "fields": [
+                  {
+                    "name": "url",
+                    "type": "string",
+                    "required": true,
+                    "description": "The `publicUrl` from `POST /auth/me/avatar/upload-url`, or null to remove."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/me/avatar/upload-url",
+              "summary": "Presigned S3 upload for your profile photo",
+              "description": "PUT the file to `uploadUrl` with the returned headers, then send `publicUrl` to `PUT /auth/me/avatar`. 503 while storage is not configured.",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "201"
+              ],
+              "body": {
+                "example": {
+                  "contentType": "image/jpeg",
+                  "sizeBytes": 180000
+                },
+                "fields": [
+                  {
+                    "name": "contentType",
+                    "type": "string",
+                    "required": true,
+                    "description": ""
+                  },
+                  {
+                    "name": "sizeBytes",
+                    "type": "number",
+                    "required": true,
+                    "description": "Exact byte size; at most 5 MB."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
+            },
+            {
+              "method": "POST",
+              "path": "/auth/me/password",
+              "summary": "Change your password",
+              "description": "Needs the current password. Every other device is signed out; this one receives a new `accessToken` (and refresh cookie).",
+              "public": false,
+              "roles": [],
+              "tokenVar": "customerToken",
+              "pathParams": [],
+              "query": [],
+              "headers": [],
+              "responses": [
+                "200"
+              ],
+              "body": {
+                "example": {
+                  "currentPassword": "",
+                  "newPassword": ""
+                },
+                "fields": [
+                  {
+                    "name": "currentPassword",
+                    "type": "string",
+                    "required": true,
+                    "description": "The password in use now."
+                  },
+                  {
+                    "name": "newPassword",
+                    "type": "string",
+                    "required": true,
+                    "description": "Minimum 8 characters; not one of the most common passwords."
+                  }
+                ]
+              },
+              "addedAt": "2026-12-17"
             },
             {
               "method": "POST",

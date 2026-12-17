@@ -114,6 +114,18 @@ describe('Audit gaps (integration)', () => {
   // ── Checkout hardening ─────────────────────────────────────────────
 
   describe('checkout never 500s on legacy data', () => {
+    it('accepts the payment method in any case ("COD" from the apps)', async () => {
+      const buyer = await customer();
+      const addressId = await address(buyer.token);
+      await fillCart(buyer.token, store);
+      const res = await as(buyer.token, 'post', '/checkout')
+        .set('Idempotency-Key', `ag-upper-${Date.now()}`)
+        .send({ vendorId: store.vendorId, addressId, paymentMethod: 'COD' });
+      expect(res.status).toBe(201);
+      expect(res.body.order.payment.method).toBe('cod');
+      expect(res.body.deliveryOtp).toMatch(/^\d{4}$/);
+    });
+
     it('places an order for a product whose images field is null', async () => {
       const buyer = await customer();
       const addressId = await address(buyer.token);

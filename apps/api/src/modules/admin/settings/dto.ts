@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
@@ -149,4 +149,16 @@ export class UpdateSettingsDto {
   @Min(100)
   @Max(1_000_000)
   riderMinWithdrawalPaise?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Activate delivery-partner applications automatically at a random ' +
+      'time within 24 hours. false = an admin approves each one.',
+  })
+  @IsOptional()
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) =>
+    obj[key] === 'true' ? true : obj[key] === 'false' ? false : obj[key],
+  )
+  @IsBoolean()
+  riderAutoActivation?: boolean;
 }

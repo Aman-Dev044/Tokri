@@ -56,6 +56,7 @@ import {
 import { ConnectionBanner, ErrorNotice, FixtureBanner } from './notices';
 import { OrderRatingPanel } from './OrderRatingPanel';
 import { CancelOrder } from './CancelOrder';
+import { DeliveryCodeRecovery } from './DeliveryCodeRecovery';
 
 interface RiderFix {
   position: LatLng;
@@ -440,17 +441,11 @@ export function TrackView({ orderId }: { orderId: string }) {
 
               {/* The 4-digit proof-of-delivery code is returned by
                   `POST /checkout` EXACTLY ONCE and only its hash is stored, so
-                  `GET /orders/:id` cannot return it and this panel does not
-                  invent one.
-                  TODO(api): a customer-only `GET /orders/:id/delivery-otp`, or
-                  the SMS delivery noted in `CheckoutService.PlacedOrder`, so a
-                  customer who closed the confirmation screen can still find it. */}
-              {live ? (
-                <p className="shop-summary__note">
-                  The rider will ask for the 4-digit code from your order confirmation. We
-                  cannot show it again here — only its hash is stored.
-                </p>
-              ) : null}
+                  `GET /orders/:id` cannot return it. A customer who lost it
+                  asks for a NEW one (`POST /orders/:id/delivery-otp`), which
+                  also goes by SMS to the delivery phone. Only while the order
+                  is still on its way. */}
+              {live && !detail.isFixture ? <DeliveryCodeRecovery orderId={order.id} /> : null}
 
               {/* Delivered: rate the store and the rider, once, within 14
                   days. Reads `canRate` from the order; never recomputes it. */}

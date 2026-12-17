@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Login.
+ * Login — password by default, or a one-time code (`OtpLoginFlow`).
  *
  * POSTs { identifier, password } to ${NEXT_PUBLIC_API_URL}/auth/login with
  * credentials: 'include', so the API can set the httpOnly refresh cookie on
@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { AuthField, AuthCheckbox, AuthButton } from '@/components/auth/fields';
 import { HOME_FOR_ROLE, useAuth, type Role } from '@/components/auth/AuthProvider';
+import { OtpLoginFlow } from '@/components/auth/OtpLoginFlow';
 import { ApiError } from '@/lib/api-client';
 import { APP_NAME } from '@/config/brand';
 
@@ -79,6 +80,8 @@ export function LoginForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Password stays the default; the code is the alternative.
+  const [mode, setMode] = useState<'password' | 'otp'>('password');
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -117,6 +120,18 @@ export function LoginForm() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (mode === 'otp') {
+    return (
+      <OtpLoginFlow
+        initialIdentifier={identifier}
+        // Finishes exactly as a password sign-in does: same ?next= rule,
+        // same role home.
+        onSignedIn={(user) => router.push(safeNext(params.get('next'), user.role))}
+        onUsePassword={() => setMode('password')}
+      />
+    );
   }
 
   return (
@@ -204,6 +219,19 @@ export function LoginForm() {
       <AuthButton loading={submitting} loadingLabel="Signing you in">
         Sign in
       </AuthButton>
+
+      <button
+        type="button"
+        className="authbtn authbtn--outline authbtn--lg authbtn--block"
+        disabled={submitting}
+        onClick={() => {
+          setFormError(null);
+          setErrors({});
+          setMode('otp');
+        }}
+      >
+        Sign in with OTP instead
+      </button>
 
       <p className="authform__foot">
         New to {APP_NAME}? <Link href="/signup">Create an account</Link>

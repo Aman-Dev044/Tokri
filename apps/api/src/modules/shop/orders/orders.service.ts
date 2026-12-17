@@ -1,12 +1,23 @@
+import { randomInt } from 'node:crypto';
+
 import {
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, FilterQuery, Model, Types } from 'mongoose';
 
 import { Order, OrderDocument } from '../../../database/schemas/order.schema';
+import { PasswordService } from '../../../common/utils/password.service';
+import {
+  OtpDeliveryService,
+  maskDestination,
+} from '../../notifications/otp-delivery.service';
+import { deliveryCodeText } from '../common/delivery-code';
 import {
   Vendor,
   VendorDocument,
@@ -110,7 +121,64 @@ export class ShopOrdersService {
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     private readonly settings: ShopSettingsService,
     private readonly pricing: PricingService,
+    private readonly passwords: PasswordService,
+    private readonly otpDelivery: OtpDeliveryService,
+    private readonly config: ConfigService,
   ) {}
+
+  /**
+   * A fresh delivery code for the customer who lost theirs. The old code
+   * stops working the moment the new one is saved (only the hash is
+   * stored). Capped at 5 per order — enough for a lost phone, not a way
+   * to spray SMS.
+   */
+  async resendDeliveryOtp(
+    customerId: string,
+    id: string,
+  ): Promise<{ deliveryOtp: string; sentBySms: boolean; sentTo: string }> {
+    const current = await this.owned(customerId, id);
+    if (
+      TERMINAL_STATUSES.includes(current.status) ||
+      current.status === OrderStatus.DELIVERY_FAILED
+    ) {
+      throw new ConflictException(
+        problem('ORDER_CLOSED', `This order is already ${current.status.toLowerCase()}`, {
+          status: current.status,
+        }),
+      );
+    }
+
+    const otp = String(randomInt(0, 10_000)).padStart(4, '0');
+    const updated = await this.orders
+      .updateOne(
+        { _id: current._id, deliveryOtpResends: { $not: { $gte: 5 } } },
+        {
+          $set: { deliveryOtpHash: await this.passwords.hash(otp) },
+          $inc: { deliveryOtpResends: 1 },
+        },
+      )
+      .exec();
+    if (updated.modifiedCount === 0) {
+      throw new HttpException(
+        problem(
+          'DELIVERY_OTP_RESEND_LIMIT',
+          'A new code was already sent 5 times for this order. Contact support.',
+        ),
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const phone = current.address.phone;
+    const sentBySms = await this.otpDelivery.sendTextSms(
+      phone,
+      deliveryCodeText(this.config.getOrThrow<string>('brand.name'), current.orderNo, otp),
+    );
+    return {
+      deliveryOtp: otp,
+      sentBySms,
+      sentTo: maskDestination('sms', phone),
+    };
+  }
 
   async list(
     customerId: string,

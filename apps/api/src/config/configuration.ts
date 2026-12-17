@@ -89,6 +89,10 @@ export const configuration = () => ({
     mailFrom: process.env.MAIL_FROM,
     msg91AuthKey: process.env.MSG91_AUTH_KEY,
     msg91SenderId: process.env.MSG91_SENDER_ID,
+    /** DLT-approved MSG91 OTP template; with it, OTPs use the OTP API. */
+    msg91OtpTemplateId: process.env.MSG91_OTP_TEMPLATE_ID,
+    /** 'true' = show OTPs in responses even in production. TEST servers only. */
+    otpDevEcho: process.env.OTP_DEV_ECHO,
     fcmServiceAccountJson: process.env.FCM_SERVICE_ACCOUNT_JSON,
   },
 

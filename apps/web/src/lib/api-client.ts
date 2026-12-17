@@ -1,5 +1,5 @@
 /**
- * The one way this app talks to the Mandi API.
+ * The one way this app talks to the API.
  *
  * Everything goes through here so that four things are true in exactly one
  * place: the base URL comes from the environment with no fallback, the refresh
@@ -18,6 +18,7 @@
  */
 
 import { API_URL } from '@/config/env';
+import { APP_NAME } from '@/config/brand';
 
 /* ------------------------------------------------------------------ */
 /* In-memory access token                                              */
@@ -107,7 +108,7 @@ export class ApiError extends Error {
   /** Copy safe to show a user. Never leaks a stack or an internal detail. */
   get friendlyMessage(): string {
     if (this.isNetworkError) {
-      return "We couldn't reach Mandi. Check your connection and try again.";
+      return `We couldn't reach ${APP_NAME}. Check your connection and try again.`;
     }
     switch (this.status) {
       case 400:
@@ -123,10 +124,25 @@ export class ApiError extends Error {
         return this.problem.detail ?? 'That action conflicts with the current state.';
       case 429:
         return 'Too many attempts. Wait a minute and try again.';
+      case 500:
+        // An unexpected failure: the API sends only "Internal server error",
+        // which tells a customer nothing they can act on.
+        return 'Something broke on our side. We are on it - try again shortly.';
       default:
-        return this.status >= 500
-          ? 'Something broke on our side. We are on it - try again shortly.'
-          : (this.problem.detail ?? 'Something went wrong.');
+        // Any other 5xx — a 503 above all — is a DELIBERATE refusal the API
+        // authored through `problem()`, and its sentence says what to do
+        // ("Online payment is not available yet — choose cash on delivery").
+        // Hiding that behind the generic line sent people to retry a thing
+        // that cannot work. Only fall back when there is no sentence.
+        if (this.status > 500) {
+          const detail = typeof this.problem.detail === 'string' ? this.problem.detail.trim() : '';
+          // The filter's own placeholder for an unauthored 5xx is not a
+          // sentence worth showing.
+          return detail !== '' && detail !== 'Internal server error'
+            ? detail
+            : 'Something broke on our side. We are on it - try again shortly.';
+        }
+        return this.problem.detail ?? 'Something went wrong.';
     }
   }
 

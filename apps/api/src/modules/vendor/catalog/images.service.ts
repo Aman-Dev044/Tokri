@@ -83,6 +83,47 @@ export class VendorImagesService {
     return this.presign('platform/banners', contentType, sizeBytes);
   }
 
+  /** A user's profile photo: `users/<userId>/avatar/…`. */
+  presignAvatar(userId: string, contentType: string, sizeBytes: number): PresignedUpload {
+    return this.presign(avatarPrefix(userId), contentType, sizeBytes);
+  }
+
+  /** A store's logo or cover: `vendors/<vendorId>/store/<kind>/…`. */
+  presignStoreMedia(
+    vendorId: string,
+    kind: 'logo' | 'banner',
+    contentType: string,
+    sizeBytes: number,
+  ): PresignedUpload {
+    return this.presign(storeMediaPrefix(vendorId, kind), contentType, sizeBytes);
+  }
+
+  /** A customer's review photo: `reviews/<userId>/…`. */
+  presignReviewPhoto(userId: string, contentType: string, sizeBytes: number): PresignedUpload {
+    return this.presign(reviewPhotoPrefix(userId), contentType, sizeBytes);
+  }
+
+  /**
+   * True when `url` is an object THIS deployment issued an upload for,
+   * under `prefix` — i.e. the caller uploaded it through one of the
+   * presigns above. Used before a URL is saved onto a profile, a store or
+   * a review, so nobody can attach somebody else's file or an arbitrary
+   * external link. False (never a throw) when storage is not configured.
+   */
+  isOwnUpload(url: string, prefix: string): boolean {
+    let base: string;
+    try {
+      const s3 = this.s3Config();
+      const endpoint = new URL(s3.endpoint);
+      base = `${endpoint.origin}${endpoint.pathname.replace(/\/+$/, '')}/${s3.bucket}/`;
+    } catch {
+      return false;
+    }
+    if (!url.startsWith(`${base}${prefix}/`)) return false;
+    const rest = url.slice(base.length);
+    return /^[A-Za-z0-9._/-]+$/.test(rest) && !rest.includes('..');
+  }
+
   /**
    * The SigV4 presign itself. `prefix` is decided by the caller from the
    * verified scope — never from the request — and the file name is
@@ -238,3 +279,9 @@ function signingKey(secret: string, dateStamp: string, region: string): Buffer {
   const service = hmac(regional, 's3');
   return hmac(service, 'aws4_request');
 }
+
+/** Where each kind of upload lives — shared by the presign and the ownership check. */
+export const avatarPrefix = (userId: string): string => `users/${userId}/avatar`;
+export const storeMediaPrefix = (vendorId: string, kind: 'logo' | 'banner'): string =>
+  `vendors/${vendorId}/store/${kind}`;
+export const reviewPhotoPrefix = (userId: string): string => `reviews/${userId}`;

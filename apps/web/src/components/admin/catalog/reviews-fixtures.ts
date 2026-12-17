@@ -20,6 +20,8 @@ export interface AdminReviewRow {
   /** 1–5 */
   rating: number;
   comment: string | null;
+  /** Up to 3 public image URLs the customer attached. Empty when none. */
+  photos: string[];
   isHidden: boolean;
   hiddenReason: string | null;
   hiddenAt: string | null;
@@ -39,6 +41,7 @@ export const REVIEWS_FIXTURE: readonly AdminReviewRow[] = [
     authorName: 'Asha K.',
     rating: 5,
     comment: 'Sweet, ripe and packed carefully.',
+    photos: [],
     isHidden: false,
     hiddenReason: null,
     hiddenAt: null,
@@ -56,6 +59,7 @@ export const REVIEWS_FIXTURE: readonly AdminReviewRow[] = [
     authorName: 'Rahul M.',
     rating: 2,
     comment: 'Sour by evening. Call me on the number on my order to discuss.',
+    photos: [],
     isHidden: true,
     hiddenReason: 'Asks other customers to phone them',
     hiddenAt: '2026-09-24T09:05:00+05:30',

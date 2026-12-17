@@ -64,6 +64,8 @@ const PROTECTED_PREFIXES: ReadonlyArray<{ prefix: string; roles: readonly string
   { prefix: '/orders', roles: ['customer'] },
   { prefix: '/addresses', roles: ['customer'] },
   { prefix: '/wishlist', roles: ['customer'] },
+  // The profile, password and "Become a Delivery Partner" application.
+  { prefix: '/account', roles: ['customer'] },
 ];
 
 /**
@@ -115,6 +117,7 @@ export const config = {
     '/orders/:path*',
     '/addresses/:path*',
     '/wishlist/:path*',
+    '/account/:path*',
   ],
 };
 

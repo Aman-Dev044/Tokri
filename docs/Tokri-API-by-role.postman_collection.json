@@ -8742,6 +8742,52 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "[VENDOR] Presigned upload for the store logo or cover",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{vendorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/vendor/profile/media/upload-url",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "vendor",
+                    "profile",
+                    "media",
+                    "upload-url"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Vendor (store owner), or store staff whose permissions allow it\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/vendor/profile/media/upload-url`\n\n---\n\nPresigned upload for the store logo or cover\n\n**Auth** — bearer token, role must be `vendor`, `staff`.\n\n**Responses** — `201` presign → then PUT /vendor/profile { logoUrl }",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"logo\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 50000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
             }
           ]
         },
@@ -11267,6 +11313,227 @@
           ]
         },
         {
+          "name": "become-delivery-partner",
+          "item": [
+            {
+              "name": "[CUSTOMER] Become a Delivery Partner — where the application stands",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "rider-onboarding"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding`\n\n---\n\nBecome a Delivery Partner — where the application stands\n\n`step` = vehicle → details → otp → submitted → active. Prefilled name/phone/email; identity numbers masked. `application.activeBy` = submission + 24 h.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` `{ step, vehicle, details, otp, application }` · `403` non-customer"
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Step 1 — vehicle type and number (verified)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/vehicle",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "vehicle"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/vehicle`\n\n---\n\nStep 1 — vehicle type and number (verified)\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` view · `400 VEHICLE_NUMBER_INVALID` · `409 VEHICLE_ALREADY_REGISTERED / RIDER_APPLICATION_EXISTS`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vehicleType\": \"scooter\",\n  \"vehicleNumber\": \"MH 12 AB 1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Step 2 — name, mobile, email (optional), Aadhaar, PAN, DL",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/details",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "details"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/details`\n\n---\n\nStep 2 — name, mobile, email (optional), Aadhaar, PAN, DL\n\nAadhaar Verhoeff checksum; individual PAN (4th letter P); DL starts with a state code; none may belong to another account.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` view · `400 AADHAAR_INVALID` · `409 AADHAAR/PAN/LICENCE_ALREADY_REGISTERED, PHONE_IN_USE, EMAIL_IN_USE`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"phone\": \"9876543210\",\n  \"email\": \"ravi@example.com\",\n  \"aadhaarNumber\": \"<12 digits>\",\n  \"panNumber\": \"ABCPE1234F\",\n  \"drivingLicenceNumber\": \"MH1220190012345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Step 3 — send the code by SMS or email",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/otp",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "otp"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/otp`\n\n---\n\nStep 3 — send the code by SMS or email\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` `{ channel, sentTo, expiresInSec, resendInSec, devOtp? }` · `400 EMAIL_REQUIRED` · `429 OTP_COOLDOWN` · `503 OTP_DELIVERY_UNAVAILABLE`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"channel\": \"sms\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[CUSTOMER] Step 4 — verify the code and submit (activates within 24 h)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/verify",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "rider-onboarding",
+                    "verify"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/me/rider-onboarding/verify`\n\n---\n\nStep 4 — verify the code and submit (activates within 24 h)\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` view, step `submitted` · `400 OTP_INCORRECT / OTP_LOCKED / OTP_INVALID`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "cart",
           "item": [
             {
@@ -11974,6 +12241,38 @@
                 "description": "**👤 Role:** Customer\n\n**URL:** `GET http://49.13.70.253:9988/api/v1/orders/{id}/track`\n\n---\n\nWhere the order is\n\nThe rider position is reported exactly as last received, with `lastSeenAt` and `ageSeconds`. It is never interpolated or refreshed server-side. `eta.basis` says where the time came from.\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200`"
               },
               "response": []
+            },
+            {
+              "name": "[CUSTOMER] Get a new delivery code (lost the first one)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/orders/:id/delivery-otp",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    ":id",
+                    "delivery-otp"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/orders/:id/delivery-otp`\n\n---\n\nGet a new delivery code (lost the first one)\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `200` `{ deliveryOtp, sentBySms, sentTo }` · `409 ORDER_CLOSED` · `429 DELIVERY_OTP_RESEND_LIMIT`"
+              },
+              "response": []
             }
           ]
         },
@@ -12211,6 +12510,57 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Sweet and ripe, packed carefully.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "reviews",
+          "item": [
+            {
+              "name": "[CUSTOMER] Presigned upload for a review photo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/products/:id/reviews/photo-upload-url",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "products",
+                    ":id",
+                    "reviews",
+                    "photo-upload-url"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Customer\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/products/:id/reviews/photo-upload-url`\n\n---\n\nPresigned upload for a review photo\n\n**Auth** — bearer token, role must be `customer`.\n\n**Responses** — `201` presign · `403 REVIEW_NEEDS_DELIVERED_ORDER`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contentType\": \"image/jpeg\",\n  \"sizeBytes\": 250000\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12765,6 +13115,90 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"requestId\": \"<from request-otp>\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[PUBLIC] Sign in with a code — send it",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/login/otp/request",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login",
+                    "otp",
+                    "request"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/login/otp/request`\n\n---\n\nSign in with a code — send it\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200` `{ requestId, channel, sentTo, expiresInSec, devOtp? }` (same answer for unknown accounts) · `429`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"9876543210\",\n  \"channel\": \"sms\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[PUBLIC] Sign in with a code — verify it",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/login/otp/verify",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login",
+                    "otp",
+                    "verify"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Anyone — no token needed\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/login/otp/verify`\n\n---\n\nSign in with a code — verify it\n\n**Auth** — none. This route is `@Public()`.\n\n**Responses** — `200` same as POST /auth/login (+ refresh cookie) · `401 OTP_INCORRECT / OTP_LOCKED`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"requestId\": \"<from request>\",\n  \"otp\": \"123456\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -13563,6 +13997,147 @@
       "name": "07 · 👤 ANY LOGGED-IN USER",
       "description": "**Who can call these:** Any signed-in role\n\nAny valid token; no role restriction. Still not public.",
       "item": [
+        {
+          "name": "account",
+          "item": [
+            {
+              "name": "[ANY USER] Change your password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/password",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "password"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/me/password`\n\n---\n\nChange your password\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` `{ changed: true, accessToken }` · `400 CURRENT_PASSWORD_INCORRECT / PASSWORD_UNCHANGED`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"\",\n  \"newPassword\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Presigned upload for your profile photo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/avatar/upload-url",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "avatar",
+                    "upload-url"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `POST http://49.13.70.253:9988/api/v1/auth/me/avatar/upload-url`\n\n---\n\nPresigned upload for your profile photo\n\n**Auth** — bearer token; any role.\n\n**Responses** — `201` presign · `503` storage not configured",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contentType\": \"image/jpeg\",\n  \"sizeBytes\": 180000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "[ANY USER] Set or remove your profile photo",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://49.13.70.253:9988/api/v1/auth/me/avatar",
+                  "host": [
+                    "49",
+                    "13",
+                    "70",
+                    "253"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me",
+                    "avatar"
+                  ],
+                  "protocol": "http",
+                  "port": "9988"
+                },
+                "description": "**👤 Role:** Any signed-in role\n\n**URL:** `PUT http://49.13.70.253:9988/api/v1/auth/me/avatar`\n\n---\n\nSet or remove your profile photo\n\n**Auth** — bearer token; any role.\n\n**Responses** — `200` GET /auth/me shape · `400 UPLOAD_NOT_RECOGNISED`",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"url\": \"<publicUrl or null>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
         {
           "name": "auth",
           "item": [

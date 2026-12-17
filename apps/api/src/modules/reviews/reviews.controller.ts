@@ -39,10 +39,12 @@ import {
 import {
   AdminListReviewsQueryDto,
   CreateReviewDto,
+  ReviewPhotoUploadDto,
   ListReviewsQueryDto,
   SetReviewVisibilityDto,
   UpdateReviewDto,
 } from './dto';
+import { PresignedUpload } from '../vendor/catalog/images.service';
 
 /**
  * Product reviews: one public read, three customer routes.
@@ -107,6 +109,26 @@ export class ReviewsController {
     @Body() dto: CreateReviewDto,
   ): Promise<ReviewRow & { isHidden: boolean }> {
     return this.reviews.create(user.sub, id, dto);
+  }
+
+  @Post('photo-upload-url')
+  @ApiBearerAuth()
+  @Roles(Role.CUSTOMER)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Presigned S3 upload for a review photo',
+    description:
+      'Only for a product you have received (same rule as posting the ' +
+      'review). PUT the file to `uploadUrl`, then send `publicUrl` in the ' +
+      "review's `photos` (up to 3). 503 while storage is not configured.",
+  })
+  @ApiForbiddenResponse({ description: '`REVIEW_NEEDS_DELIVERED_ORDER`.' })
+  presignPhoto(
+    @CurrentUser() user: JwtUser,
+    @Param('id') id: string,
+    @Body() dto: ReviewPhotoUploadDto,
+  ): Promise<PresignedUpload> {
+    return this.reviews.presignPhoto(user.sub, id, dto);
   }
 
   @Patch('mine')

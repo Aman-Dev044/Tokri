@@ -255,6 +255,29 @@ Every amount is integer paise. Errors carry `errors.code`.
   - `link.type` is `store`, `category`, `product`, `coupon` (value = the code from `GET /coupons`), `url` (https) or `none`.
   - Admins manage banners at `/admin/banners`. Keep `GET /coupons` for the offers list.
 
+### Added in the 2026-12-17 release (gaps report + Become a Delivery Partner)
+
+- **Become a Delivery Partner (customer app, Profile → "Earn with Tokri").** Show it only while `GET /auth/me` `roles` lacks `delivery`. It is a 4-step wizard on `/auth/me/rider-onboarding` (CUSTOMER token):
+  1. `GET /auth/me/rider-onboarding` returns `{step, vehicle, details, otp, application}`. `step` is `vehicle` → `details` → `otp` → `submitted` → `active`. Resume at `step`. `details` is prefilled with the account's name, phone and email.
+  2. `PUT …/vehicle {vehicleType, vehicleNumber?}`. The number is required unless `bicycle`, and is checked for a real Indian format and for not being registered to another rider. Errors: `VEHICLE_NUMBER_INVALID`, `VEHICLE_ALREADY_REGISTERED`.
+  3. `PUT …/details {name, phone, email?, aadhaarNumber, panNumber, drivingLicenceNumber}`. Email is optional. Aadhaar is checked with its checksum, the PAN must be an individual's, the licence must start with a state code, and nothing may belong to another account. Errors: `AADHAAR_INVALID`, `*_ALREADY_REGISTERED`, `PHONE_IN_USE`, `EMAIL_IN_USE`; `errors.field` names the input.
+  4. `POST …/otp {channel: "sms" | "email"}` returns `{channel, sentTo, expiresInSec, resendInSec, devOtp?}`. Offer "Send by email instead" when an email was given. Errors: 429 `OTP_COOLDOWN` (`retryAfterSec`), 503 `OTP_DELIVERY_UNAVAILABLE` (offer the other channel).
+  5. `POST …/verify {otp}` submits the application. Errors: `OTP_INCORRECT` (`attemptsRemaining`), `OTP_LOCKED`.
+  6. The account now has `roles: ["customer","delivery"]`. The partner **activates automatically at a random time within 24 hours** (`application.activeBy`), unless an admin rejects first.
+  7. When `application.canSwitchToDelivery` is true, show **Switch to delivery** → `POST /auth/switch-role {role:"delivery"}`.
+- **OTP sign-in:**
+  - `POST /auth/login/otp/request {identifier, channel?}` returns `{requestId, channel, sentTo, expiresInSec, devOtp?}`.
+  - `POST /auth/login/otp/verify {requestId, otp}` returns the same response as password login.
+- **Change password:** `POST /auth/me/password {currentPassword, newPassword}` returns `{changed, accessToken}`. Other devices are signed out.
+- **Profile photo:** `POST /auth/me/avatar/upload-url {contentType, sizeBytes}`, then PUT the file to `uploadUrl`, then `PUT /auth/me/avatar {url: publicUrl | null}`. `avatarUrl` is now on `/auth/me` and in the login `user` block.
+- **Store logo and cover:** `POST /vendor/profile/media/upload-url {kind: "logo" | "banner", contentType, sizeBytes}`, then PUT the file, then `PUT /vendor/profile {logoUrl | bannerUrl}`.
+- **Review photos:** `POST /products/:id/reviews/photo-upload-url`, then PUT the file. Then send `photos: [publicUrl…]` (at most 3) on the review create or edit. Review rows now carry `photos`.
+- **Delivery code:**
+  - It is also sent by SMS at checkout when MSG91 is configured.
+  - `POST /orders/:id/delivery-otp` returns `{deliveryOtp, sentBySms, sentTo}`, a new code. Use it for "Lost your code?". It is limited to 5 per order.
+- **Checkout:** `paymentMethod` is case-insensitive (`"COD"` works). A 503 at checkout is `PAYMENT_PROVIDER_NOT_CONFIGURED` for online payment; show its `detail` and keep COD selected.
+- **OTPs in production:** registration, reset, OTP sign-in and the partner application now really send SMS (MSG91) or email (SendGrid). Without a provider, production answers 503 `OTP_DELIVERY_UNAVAILABLE` rather than a code that never arrives.
+
 ---
 
 ## 5. Not in the backend (product decisions, not wiring)

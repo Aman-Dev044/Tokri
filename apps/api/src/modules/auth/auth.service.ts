@@ -83,6 +83,15 @@ export class AuthService {
     const ok = await this.passwords.verify(user.passwordHash, dto.password);
     if (!ok) throw invalid;
 
+    return this.completeLogin(user);
+  }
+
+  /**
+   * Everything after the credential check, shared by password and OTP
+   * sign-in so both apply the same account rules: status, then a staff
+   * member's store, then tokens.
+   */
+  async completeLogin(user: UserDocument) {
     if (user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException(
         problem(
@@ -128,6 +137,7 @@ export class AuthService {
         // left a vendor client without its tenant id until a second call.
         vendorId: user.vendorId?.toString() ?? null,
         roles: rolesOf(user),
+        avatarUrl: user.avatarUrl ?? null,
       },
     };
   }
@@ -248,6 +258,7 @@ export class AuthService {
       vendorId: user.vendorId?.toString() ?? null,
       gender: user.gender ?? null,
       language: user.language ?? 'en',
+      avatarUrl: user.avatarUrl ?? null,
       roles: rolesOf(user),
       riderApplication: await this.riderApplication(user),
     };

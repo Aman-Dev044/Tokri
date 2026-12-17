@@ -1,0 +1,672 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   ACCOUNT · /account and /account/become-partner
+
+   Loaded by `app/(shop)/account/layout.tsx`, beside auth.css — the forms
+   here reuse the auth surface's AuthField / AuthButton / alert / "DEV ONLY"
+   box instead of growing a second set. Everything else is the shop's own
+   material (`shop-panel`, `shop-choice`, `mnd-btn`), so these pages sit in
+   the shop and do not read as a different app.
+
+   Every value is a token or a `color-mix` of tokens — no raw colours.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.acct {
+  /* auth.css reads these off `.auth`, which these pages are not inside. */
+  --auth-soft: var(--gold-ink);
+  --auth-ring: color-mix(in oklab, var(--gold) 32%, transparent);
+}
+
+.acct-grid {
+  display: grid;
+  gap: var(--s-5);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .acct-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+.acct-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  min-width: 0;
+}
+
+/* ── profile ─────────────────────────────────────────────────────────────── */
+
+.acct-profile__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
+}
+.acct-avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--gold-wash);
+  color: var(--deep);
+  font-family: var(--display);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--raised), var(--lift-1);
+}
+.acct-avatar[data-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 25%, color-mix(in oklab, var(--raised) 60%, transparent) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: tkr-shimmer 1.2s linear infinite;
+}
+.acct-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.acct-profile__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.acct-profile__name {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  overflow-wrap: anywhere;
+}
+.acct-profile__contact {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.acct-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* ── "Earn with … — Become a Delivery Partner" ───────────────────────────── */
+
+.acct-earn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-6) var(--s-5);
+  border-radius: var(--r-2xl);
+  background: linear-gradient(135deg, var(--gold), color-mix(in oklab, var(--gold) 72%, var(--deep)));
+  color: var(--on-accent);
+  box-shadow: var(--lift-2), var(--halo-sm);
+  animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
+}
+.acct-earn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 16rem;
+  height: 16rem;
+  right: -5rem;
+  top: -6rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--raised) 18%, transparent);
+}
+.acct-earn__art {
+  position: absolute;
+  right: var(--s-5);
+  top: var(--s-5);
+  opacity: 0.85;
+}
+.acct-earn__kicker {
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--raised) 30%, transparent);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.acct-earn__title {
+  margin: 0;
+  max-width: 16ch;
+  font-family: var(--display);
+  font-size: var(--t-h2);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: var(--track-tight);
+}
+.acct-earn__sub {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 600;
+}
+.acct-earn__perks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+}
+.acct-earn__perks li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+.acct-earn__perks li::before {
+  content: '✓';
+  font-weight: 800;
+}
+.acct-earn .acct-earn__cta {
+  margin-top: var(--s-2);
+  background: var(--raised);
+  color: var(--gold-ink);
+  border-color: transparent;
+  box-shadow: var(--lift-2);
+}
+.acct-earn .acct-earn__cta:hover {
+  filter: brightness(0.97);
+}
+
+/* ── the application's state, once applied ──────────────────────────────── */
+
+.acct-partner {
+  position: relative;
+}
+.acct-partner[data-tone='active'] {
+  border-color: var(--shop-gold-edge);
+  background: var(--shop-gold-wash);
+}
+.acct-partner[data-tone='pending'] {
+  border-color: color-mix(in oklab, var(--info) 34%, transparent);
+}
+.acct-partner[data-tone='warn'] {
+  background: var(--warn-wash);
+  border-color: color-mix(in oklab, var(--warn) 38%, transparent);
+}
+.acct-partner[data-tone='crit'] {
+  background: var(--crit-wash);
+  border-color: color-mix(in oklab, var(--crit) 40%, transparent);
+}
+.acct-partner__badge {
+  align-self: flex-start;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-accent);
+  font-size: var(--t-2xs);
+  font-weight: 700;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.acct-partner[data-tone='pending'] .acct-partner__badge {
+  background: var(--info-wash);
+  color: var(--info-ink);
+}
+.acct-partner__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+}
+.acct-partner__sub {
+  margin: 0;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.acct-partner__sub a,
+.acct-done__sub a {
+  color: var(--gold-ink);
+}
+.acct-partner__reason {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  color: var(--crit-ink);
+  font-size: var(--t-sm);
+}
+.acct-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.acct-switch__btn {
+  gap: var(--s-2);
+}
+
+/* ── links ───────────────────────────────────────────────────────────────── */
+
+.acct-links {
+  gap: 0;
+  padding-block: var(--s-2);
+}
+.acct-links__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--glass-edge);
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+  transition: color var(--t-micro) var(--ease), padding var(--t-move) var(--ease-out);
+}
+.acct-links__item:last-child {
+  border-bottom: 0;
+}
+.acct-links__item:hover {
+  color: var(--gold-ink);
+  padding-left: var(--s-1);
+}
+.acct-links__item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* ═══════════════════════ BECOME A DELIVERY PARTNER ══════════════════════ */
+
+.acct-wiz {
+  max-width: 46rem;
+}
+.acct-wiz__head .eyebrow a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── the progress indicator ──────────────────────────────────────────────── */
+
+.acct-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.acct-steps__item {
+  position: relative;
+  min-width: 0;
+}
+/* The rail between two dots, filled once the left step is done. */
+.acct-steps__item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: calc(50% + 22px);
+  right: calc(-50% + 22px);
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: var(--glass-edge);
+  transition: background-color var(--t-move) var(--ease);
+}
+.acct-steps__item[data-state='done']:not(:last-child)::after {
+  background: var(--gold);
+}
+.acct-steps__jump {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+button.acct-steps__jump {
+  cursor: pointer;
+}
+button.acct-steps__jump:hover .acct-steps__label {
+  color: var(--gold-ink);
+}
+button.acct-steps__jump:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: var(--r-sm);
+}
+.acct-steps__dot {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--glass-edge);
+  background: var(--raised);
+  color: var(--ink-faint);
+  font-family: var(--data);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  transition: background-color var(--t-move) var(--ease), border-color var(--t-move) var(--ease),
+    color var(--t-move) var(--ease), box-shadow var(--t-move) var(--ease);
+}
+.acct-steps__item[data-state='current'] .acct-steps__dot {
+  border-color: var(--gold);
+  color: var(--gold-ink);
+  box-shadow: 0 0 0 4px var(--auth-ring);
+  animation: tkr-count-pop var(--t-enter) var(--spring) backwards;
+}
+.acct-steps__item[data-state='done'] .acct-steps__dot {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-accent);
+}
+.acct-steps__label {
+  font-size: var(--t-xs);
+  font-weight: 650;
+  color: var(--ink-faint);
+  transition: color var(--t-micro) var(--ease);
+}
+.acct-steps__item[data-state='current'] .acct-steps__label {
+  color: var(--ink);
+}
+.acct-steps__item[data-state='done'] .acct-steps__label {
+  color: var(--ink-soft);
+}
+
+/* ── a step's card ───────────────────────────────────────────────────────── */
+
+.acct-card {
+  animation: tkr-fade-up var(--t-enter) var(--ease-out) backwards;
+}
+.acct-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.acct-fields {
+  display: grid;
+  gap: var(--s-4);
+}
+@media (min-width: 640px) {
+  .acct-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ✓ Vehicle verified */
+.acct-verified {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0.35rem 0.85rem 0.35rem 0.4rem;
+  border-radius: var(--r-pill);
+  background: var(--good-wash);
+  color: var(--good-ink);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  animation: tkr-zoom-in var(--t-enter) var(--spring-soft) backwards;
+}
+.acct-verified__tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--good);
+  color: var(--raised);
+}
+
+/* ── vehicle cards ───────────────────────────────────────────────────────── */
+
+.acct-vehicles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+@media (min-width: 720px) {
+  .acct-vehicles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.acct-vehicle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 9rem;
+  padding: var(--s-4) var(--s-3);
+  border-radius: var(--r-xl);
+  border: 1.5px solid var(--glass-edge);
+  background: var(--glass);
+  color: var(--ink-soft);
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--t-micro) var(--ease), background-color var(--t-micro) var(--ease),
+    transform var(--t-micro) var(--spring), box-shadow var(--t-move) var(--ease);
+}
+.acct-vehicle:hover {
+  border-color: var(--shop-gold-edge);
+  transform: translateY(-2px);
+}
+.acct-vehicle:active {
+  filter: brightness(0.95);
+}
+.acct-vehicle:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.acct-vehicle[data-selected='true'] {
+  border-color: var(--accent);
+  background: var(--shop-gold-wash);
+  color: var(--gold-ink);
+  box-shadow: var(--halo-sm);
+}
+.acct-vehicle[data-selected='true']::after {
+  content: '✓';
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-accent);
+  font-size: var(--t-xs);
+  font-weight: 800;
+  animation: tkr-count-pop var(--t-enter) var(--spring) backwards;
+}
+.acct-vehicle__glyph {
+  margin-block: var(--s-1);
+}
+.acct-vehicle__name {
+  font-family: var(--display);
+  font-size: var(--t-md);
+  font-weight: 700;
+  color: var(--ink);
+}
+.acct-vehicle__note {
+  font-size: var(--t-2xs);
+  color: var(--ink-faint);
+}
+
+/* ── masked details summary ──────────────────────────────────────────────── */
+
+.acct-summary {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--glass-edge);
+  background: var(--raised);
+}
+.acct-summary__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--glass-edge);
+  font-size: var(--t-sm);
+}
+.acct-summary__row:last-child {
+  border-bottom: 0;
+}
+.acct-summary dt {
+  color: var(--ink-faint);
+}
+.acct-summary dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.acct-review {
+  font-size: var(--t-sm);
+}
+.acct-review > summary {
+  cursor: pointer;
+  color: var(--gold-ink);
+  font-weight: 650;
+}
+.acct-review[open] > summary {
+  margin-bottom: var(--s-2);
+}
+
+/* ── verify ──────────────────────────────────────────────────────────────── */
+
+.acct-channels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.acct-channels legend {
+  margin-bottom: var(--s-2);
+  padding: 0;
+}
+.shop-choice[data-unavailable='true'] {
+  opacity: 0.6;
+}
+.acct-otp-switch {
+  margin: calc(var(--s-2) * -1) 0 0;
+  font-size: var(--t-sm);
+}
+.acct-otp-switch__wait {
+  color: var(--ink-faint);
+  font-family: var(--data);
+}
+
+/* ── done ────────────────────────────────────────────────────────────────── */
+
+.acct-done {
+  align-items: flex-start;
+}
+.acct-done[data-tone='active'] {
+  border-color: var(--shop-gold-edge);
+  background: var(--shop-gold-wash);
+}
+.acct-done[data-tone='crit'] {
+  background: var(--crit-wash);
+  border-color: color-mix(in oklab, var(--crit) 40%, transparent);
+}
+.acct-done__burst {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-accent);
+  box-shadow: var(--halo);
+  animation: tkr-count-pop var(--t-slow) var(--spring) backwards;
+}
+.acct-done__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--t-h2);
+  font-weight: 800;
+  letter-spacing: var(--track-tight);
+}
+.acct-done__sub {
+  margin: 0;
+  font-size: var(--t-lg);
+  color: var(--ink-soft);
+}
+.acct-done__sub strong {
+  color: var(--ink);
+}
+.acct-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: acct-next;
+}
+.acct-next li {
+  position: relative;
+  padding-left: 2.6rem;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: var(--ink-soft);
+  counter-increment: acct-next;
+}
+.acct-next li::before {
+  content: counter(acct-next);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+  font-family: var(--data);
+  font-weight: 700;
+}
+.acct-next strong {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-earn,
+  .acct-card,
+  .acct-verified,
+  .acct-done__burst,
+  .acct-vehicle[data-selected='true']::after,
+  .acct-steps__item[data-state='current'] .acct-steps__dot,
+  .acct-avatar[data-busy='true']::after {
+    animation: none !important;
+  }
+  .acct-vehicle:hover {
+    transform: none;
+  }
+}

@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -8,13 +10,17 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
 
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
-import { REVIEW_COMMENT_MAX } from '../../database/schemas/product-review.schema';
+import {
+  REVIEW_COMMENT_MAX,
+  REVIEW_PHOTOS_MAX,
+} from '../../database/schemas/product-review.schema';
 
 /**
  * Trim a comment, and turn an all-whitespace one into `null`: "   " is
@@ -49,6 +55,20 @@ export class CreateReviewDto {
   @IsString()
   @MaxLength(REVIEW_COMMENT_MAX)
   comment?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: REVIEW_PHOTOS_MAX,
+    description:
+      'Up to 3 photos, each the `publicUrl` from ' +
+      '`POST /products/:id/reviews/photo-upload-url`. On edit, the full new list.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(REVIEW_PHOTOS_MAX)
+  @IsString({ each: true })
+  @MaxLength(1000, { each: true })
+  photos?: string[];
 }
 
 /**
@@ -70,6 +90,20 @@ export class UpdateReviewDto {
   @IsString()
   @MaxLength(REVIEW_COMMENT_MAX)
   comment?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: REVIEW_PHOTOS_MAX,
+    description:
+      'Up to 3 photos, each the `publicUrl` from ' +
+      '`POST /products/:id/reviews/photo-upload-url`. On edit, the full new list.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(REVIEW_PHOTOS_MAX)
+  @IsString({ each: true })
+  @MaxLength(1000, { each: true })
+  photos?: string[];
 }
 
 /** `GET /admin/reviews`. */
@@ -112,4 +146,21 @@ export class SetReviewVisibilityDto {
   )
   @Length(3, 300)
   reason: string;
+}
+
+/** `POST /products/:id/reviews/photo-upload-url`. */
+export class ReviewPhotoUploadDto {
+  @ApiProperty({ example: 'image/jpeg' })
+  @IsString()
+  @Matches(/^image\/(jpeg|png|webp|avif)$/, {
+    message: 'contentType must be image/jpeg, image/png, image/webp or image/avif',
+  })
+  contentType: string;
+
+  @ApiProperty({ description: 'Exact byte size; at most 5 MB.', example: 250_000 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5 * 1024 * 1024)
+  sizeBytes: number;
 }

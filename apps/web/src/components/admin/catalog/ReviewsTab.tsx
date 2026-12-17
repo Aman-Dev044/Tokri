@@ -1,13 +1,26 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { ConfirmDialog, DataTable, FilterBar, RelativeTime, StatusPill } from '@/components/admin';
+import {
+  ConfirmDialog,
+  DataTable,
+  DetailDrawer,
+  FilterBar,
+  RelativeTime,
+  StatusPill,
+} from '@/components/admin';
 import { useAdminMutation } from '@/hooks';
 
 import { SampleBanner } from '../_shared-pages/SampleBanner';
 import styles from '../_shared-pages/pages.module.css';
-import { cleanParams, pageCount, paginate, useSourcedList } from '../_shared-pages/useSourced';
+import {
+  cleanParams,
+  pageCount,
+  paginate,
+  safeArray,
+  useSourcedList,
+} from '../_shared-pages/useSourced';
 import { REVIEWS_FIXTURE, type AdminReviewRow } from './reviews-fixtures';
 
 const ENDPOINT = '/admin/reviews';
@@ -43,6 +56,10 @@ const EMPTY_FILTERS: Filters = { status: '', rating: '' };
  * puts both back exactly. Every decision lands in the audit log as
  * `review.hide` / `review.unhide` with the reason typed below.
  *
+ * Photos the customer attached show as small thumbnails under the comment;
+ * any one opens the set full size in a side drawer, because a phone number
+ * written on a photographed label is exactly what this screen is for.
+ *
  * Filtering and paging happen on the server (`?status=&rating=&page=`); the
  * same filters are re-applied locally only so the sample rows behave when the
  * endpoint cannot be reached.
@@ -52,6 +69,16 @@ export function ReviewsTab() {
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<AdminReviewRow | null>(null);
   const [reason, setReason] = useState('');
+  const [viewing, setViewing] = useState<{ row: AdminReviewRow; index: number } | null>(null);
+
+  // The drawer stacks every photo of the review; bring the one that was
+  // clicked into view rather than always opening on the first.
+  useEffect(() => {
+    if (viewing === null) return;
+    document
+      .getElementById(`review-photo-${viewing.index}`)
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [viewing]);
 
   const params = useMemo(
     () => cleanParams({ status: filters.status, rating: filters.rating, page, limit: LIMIT }),
@@ -163,6 +190,22 @@ export function ReviewsTab() {
                 <span>
                   {row.comment ?? <span className={styles.nullish}>no comment</span>}
                 </span>
+                {safeArray(row.photos).length === 0 ? null : (
+                  <span className={styles.photoStrip}>
+                    {safeArray(row.photos).map((url, index) => (
+                      <button
+                        key={url}
+                        type="button"
+                        className={styles.photoThumb}
+                        onClick={() => setViewing({ row, index })}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- S3 URL, no loader */}
+                        <img src={url} alt="" loading="lazy" />
+                        <span className="adm-sr">Open photo {index + 1} full size</span>
+                      </button>
+                    ))}
+                  </span>
+                )}
                 <span className={styles.subtle}>
                   {row.authorName} · <RelativeTime value={row.createdAt} />
                   {row.editedAt !== null ? ' · edited' : ''}
@@ -201,6 +244,33 @@ export function ReviewsTab() {
           },
         ]}
       />
+
+      <DetailDrawer
+        open={viewing !== null}
+        onClose={() => setViewing(null)}
+        title={viewing === null ? 'Review photos' : `Photos — ${viewing.row.productName}`}
+        subtitle={
+          viewing === null
+            ? undefined
+            : `${viewing.row.authorName} · ${viewing.row.rating} ★`
+        }
+      >
+        {viewing === null ? null : (
+          <div className={styles.stack}>
+            {safeArray(viewing.row.photos).map((url, index) => (
+              <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element -- S3 URL, no loader */}
+                <img
+                  src={url}
+                  alt={`Photo ${index + 1} of ${viewing.row.authorName}'s review`}
+                  id={`review-photo-${index}`}
+                  className={styles.photoFull}
+                />
+              </a>
+            ))}
+          </div>
+        )}
+      </DetailDrawer>
 
       <ConfirmDialog
         open={target !== null}

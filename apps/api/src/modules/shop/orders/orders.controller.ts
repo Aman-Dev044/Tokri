@@ -16,6 +16,7 @@ import {
   ApiProperty,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { IsString, Length } from 'class-validator';
 
 import { Roles } from '../../../common/decorators/roles.decorator';
@@ -98,6 +99,25 @@ export class ShopOrdersController {
     @Body() dto: CancelOrderDto,
   ): Promise<OrderDetail> {
     return this.orders.cancel(user.sub, id, dto.reason);
+  }
+
+  @Post(':id/delivery-otp')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: 10 * 60_000 } })
+  @Owns({ model: Order.name, param: 'id', field: 'customerId' })
+  @ApiOperation({
+    summary: 'Get a new delivery code (if you lost the first one)',
+    description:
+      'Issues a fresh 4-digit code — the old one stops working — returns it ' +
+      'to you and SMSes it to the delivery phone when SMS is configured. Up ' +
+      'to 5 per order (429 `DELIVERY_OTP_RESEND_LIMIT`); not for a closed order.',
+  })
+  @ApiConflictResponse({ description: '`ORDER_CLOSED`.' })
+  resendDeliveryOtp(
+    @CurrentUser() user: JwtUser,
+    @Param('id') id: string,
+  ): Promise<{ deliveryOtp: string; sentBySms: boolean; sentTo: string }> {
+    return this.orders.resendDeliveryOtp(user.sub, id);
   }
 
   @Get(':id/track')

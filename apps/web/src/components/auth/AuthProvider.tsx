@@ -68,6 +68,8 @@ export interface SessionUser {
   email?: string;
   phone?: string;
   vendorId?: string;
+  /** The profile photo, or null when there is none (login + /auth/me). */
+  avatarUrl?: string | null;
 }
 
 /** Shape returned by POST /auth/login. */
@@ -96,6 +98,19 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   /** silently re-acquire an access token from the refresh cookie */
   restore: () => Promise<boolean>;
+  /**
+   * Take over a session some OTHER auth endpoint issued — OTP sign-in
+   * (`POST /auth/login/otp/verify`) and `POST /auth/switch-role` both answer
+   * exactly what `POST /auth/login` does. Same rule: memory only.
+   */
+  adoptSession: (res: LoginResponse) => SessionUser;
+  /**
+   * A rotated access token for the SAME account — `POST /auth/me/password`
+   * starts a new refresh family and hands this tab its new token.
+   */
+  adoptAccessToken: (token: string) => void;
+  /** Merge fresh profile fields (a new photo) into the session user. */
+  patchUser: (patch: Partial<SessionUser>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -170,11 +185,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const adoptSession = useCallback((res: LoginResponse) => {
+    setAccessToken(res.accessToken); // memory only
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const adoptAccessToken = useCallback((token: string) => {
+    setAccessToken(token); // memory only
+  }, []);
+
+  const patchUser = useCallback((patch: Partial<SessionUser>) => {
+    setUser((current) => (current === null ? current : { ...current, ...patch }));
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     // Truthiness, not `!== null`: a half-restored session that left `user`
     // undefined used to read as authenticated.
-    () => ({ user, isAuthenticated: Boolean(user), login, register, logout, restore }),
-    [user, login, register, logout, restore],
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      login,
+      register,
+      logout,
+      restore,
+      adoptSession,
+      adoptAccessToken,
+      patchUser,
+    }),
+    [user, login, register, logout, restore, adoptSession, adoptAccessToken, patchUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -13,9 +13,12 @@ import { useSourcedOne } from '../_shared-pages/useSourced';
 import {
   KEY_LABEL,
   MONEY_KEYS,
+  POLICY_KEYS,
+  SETTING_KEYS,
   SETTINGS_FIXTURE,
   type PlatformSettings,
   type SettingKey,
+  type SettingsResponse,
 } from './fixtures';
 
 const ENDPOINT = '/admin/settings';
@@ -71,18 +74,27 @@ function validate(draft: PlatformSettings): Errors {
 }
 
 function changedKeys(a: PlatformSettings, b: PlatformSettings): SettingKey[] {
-  return (Object.keys(a) as SettingKey[]).filter((key) => a[key] !== b[key]);
+  return SETTING_KEYS.filter((key) => a[key] !== b[key]);
+}
+
+/**
+ * Only the keys that changed. `PUT /admin/settings` MERGES, and runs under
+ * `forbidNonWhitelisted` — echoing the whole response back would carry
+ * `updatedAt` / `updatedBy`, which the DTO does not know, and 400 the save.
+ */
+function bodyOf(draft: PlatformSettings, keys: readonly SettingKey[]): Partial<PlatformSettings> {
+  return Object.fromEntries(keys.map((key) => [key, draft[key]])) as Partial<PlatformSettings>;
 }
 
 export function SettingsView() {
   const { isSuperAdmin, restrictedNote } = useAdminRole();
 
-  const { value, loading, isSample, refetch } = useSourcedOne<PlatformSettings>(
+  const { value, loading, isSample, refetch } = useSourcedOne<SettingsResponse>(
     ENDPOINT,
     SETTINGS_FIXTURE,
   );
 
-  const [draft, setDraft] = useState<PlatformSettings | null>(null);
+  const [draft, setDraft] = useState<SettingsResponse | null>(null);
   const [confirming, setConfirming] = useState(false);
   /**
    * The rupee box's own text while it is being typed in. `null` shows the
@@ -102,9 +114,10 @@ export function SettingsView() {
   const errors = useMemo(() => validate(current), [current]);
   const dirty = useMemo(() => changedKeys(current, value), [current, value]);
   const dirtyMoney = dirty.filter((key) => MONEY_KEYS.includes(key));
+  const dirtyPolicy = dirty.filter((key) => POLICY_KEYS.includes(key));
   const valid = Object.keys(errors).length === 0;
 
-  const save = useAdminMutation<PlatformSettings, PlatformSettings>(ENDPOINT, 'PUT');
+  const save = useAdminMutation<Partial<PlatformSettings>, SettingsResponse>(ENDPOINT, 'PUT');
 
   const editable = isSuperAdmin && !isSample;
 
@@ -119,7 +132,7 @@ export function SettingsView() {
 
   async function submit() {
     if (!valid || dirty.length === 0) return;
-    await save.mutate(current);
+    await save.mutate(bodyOf(current, dirty));
     setConfirming(false);
     setDraft(null);
     setMinWithdrawalText(null);
@@ -127,9 +140,10 @@ export function SettingsView() {
   }
 
   function attemptSave() {
-    // Anything that reprices the platform gets an explicit confirmation naming
-    // the fields. Everything else saves straight away.
-    if (dirtyMoney.length > 0) setConfirming(true);
+    // Anything that reprices the platform, or changes who may become a rider,
+    // gets an explicit confirmation naming the fields. Everything else saves
+    // straight away.
+    if (dirtyMoney.length > 0 || dirtyPolicy.length > 0) setConfirming(true);
     else void submit();
   }
 
@@ -416,6 +430,31 @@ export function SettingsView() {
           </div>
         </AdminSection>
 
+        <AdminSection title="Delivery partners">
+          <div className={styles.panel}>
+            <div className={styles.panelBody}>
+              <span className={styles.checkRow}>
+                <input
+                  id="set-riderAutoActivation"
+                  type="checkbox"
+                  checked={current.riderAutoActivation}
+                  disabled={!editable || loading}
+                  onChange={(event) => patch({ riderAutoActivation: event.target.checked })}
+                />
+                <label htmlFor="set-riderAutoActivation" className={styles.label}>
+                  Activate new delivery partners automatically within 24 hours
+                  {dirty.includes('riderAutoActivation') ? (
+                    <span className={styles.labelHint}> — edited</span>
+                  ) : null}
+                </label>
+              </span>
+              <p className={styles.fieldHint}>
+                Off: an admin approves each application from the KYC queue.
+              </p>
+            </div>
+          </div>
+        </AdminSection>
+
         <AdminSection title="Maintenance mode">
           <div className={styles.panel}>
             <div className={styles.panelBody}>
@@ -477,10 +516,40 @@ export function SettingsView() {
 
       <ConfirmDialog
         open={confirming}
-        title="Save changes that affect money?"
-        body={`This changes ${dirtyMoney
-          .map((key) => KEY_LABEL[key])
-          .join(', ')}. It takes effect on the very next order — no deploy, no delay. Existing orders keep the commission rate snapshotted onto them at creation.`}
+        title={
+          dirtyMoney.length === 0
+            ? 'Change how delivery partners are approved?'
+            : dirtyPolicy.length === 0
+              ? 'Save changes that affect money?'
+              : 'Save changes that affect money and rider approval?'
+        }
+        body={
+          <>
+            {dirtyMoney.length === 0 ? null : (
+              <p>
+                This changes {dirtyMoney.map((key) => KEY_LABEL[key]).join(', ')}. It takes
+                effect on the very next order — no deploy, no delay. Existing orders keep the
+                commission rate snapshotted onto them at creation.
+              </p>
+            )}
+            {dirtyPolicy.includes('riderAutoActivation') ? (
+              current.riderAutoActivation ? (
+                <p>
+                  <strong>Automatic activation turns on.</strong> Every delivery-partner
+                  application submitted from now on becomes an active rider at a random time within
+                  24 hours unless an admin rejects it first.
+                </p>
+              ) : (
+                <p>
+                  <strong>Automatic activation turns off.</strong> Applications submitted from now
+                  on wait in the KYC queue until an admin approves each one. Applications already
+                  submitted keep the activation time they were given — reject one from the queue
+                  to stop it.
+                </p>
+              )
+            ) : null}
+          </>
+        }
         confirmLabel="Save"
         destructive
         loading={save.loading}

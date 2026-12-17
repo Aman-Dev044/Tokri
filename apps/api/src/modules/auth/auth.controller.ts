@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Put,
   Req,
   Res,
   UnauthorizedException,
@@ -29,6 +30,14 @@ import { ForgotPasswordRequestDto, ResetPasswordDto } from './dto/password-reset
 import { RiderApplicationDto, SwitchRoleDto } from './dto/rider-application.dto';
 import { PasswordResetService } from './password-reset.service';
 import { RiderConversionService } from './rider-conversion.service';
+import { AccountSecurityService } from './account-security.service';
+import {
+  ChangePasswordDto,
+  ImageUploadDto,
+  LoginOtpRequestDto,
+  LoginOtpVerifyDto,
+  SetAvatarDto,
+} from './dto/account-security.dto';
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from '../../common/constants/roles.enum';
@@ -55,6 +64,7 @@ export class AuthController {
     private readonly profile: ProfileService,
     private readonly passwordReset: PasswordResetService,
     private readonly riderConversion: RiderConversionService,
+    private readonly security: AccountSecurityService,
     private readonly config: ConfigService,
   ) {}
 
@@ -101,6 +111,43 @@ export class AuthController {
     return rest;
   }
 
+  // ── OTP sign-in ────────────────────────────────────────────────────
+
+  @Public()
+  @Post('login/otp/request')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Sign in with a code — step 1: send it',
+    description:
+      '`identifier` = the mobile or email the account signs in with. The code ' +
+      'goes by SMS (mobile) or email; `channel: "email"` with a mobile sends ' +
+      'to that account\'s email. Same answer whether or not an account exists ' +
+      '(`sentTo` is null when none matched). One code a minute.',
+  })
+  requestLoginOtp(@Body() dto: LoginOtpRequestDto) {
+    return this.security.requestLoginOtp(dto);
+  }
+
+  @Public()
+  @Post('login/otp/verify')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Sign in with a code — step 2: verify it',
+    description:
+      'Returns exactly what `POST /auth/login` returns and sets the refresh ' +
+      'cookie. Three wrong codes lock the request (`OTP_LOCKED`).',
+  })
+  async verifyLoginOtp(
+    @Body() dto: LoginOtpVerifyDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { refreshToken, ...rest } = await this.security.verifyLoginOtp(dto);
+    this.setRefreshCookie(res, refreshToken);
+    return rest;
+  }
+
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
@@ -127,6 +174,49 @@ export class AuthController {
   ) {
     await this.auth.logout(userId);
     res.clearCookie(cookieName(this.config), { path: '/' });
+  }
+
+  // ── Password and profile photo ─────────────────────────────────────
+
+  @Post('me/password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Change your password',
+    description:
+      'Needs the current password. Every other device is signed out; this ' +
+      'one receives a new `accessToken` (and refresh cookie).',
+  })
+  async changePassword(
+    @CurrentUser('sub') userId: string,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { refreshToken, ...rest } = await this.security.changePassword(userId, dto);
+    this.setRefreshCookie(res, refreshToken);
+    return rest;
+  }
+
+  @Post('me/avatar/upload-url')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Presigned S3 upload for your profile photo',
+    description:
+      'PUT the file to `uploadUrl` with the returned headers, then send ' +
+      '`publicUrl` to `PUT /auth/me/avatar`. 503 while storage is not configured.',
+  })
+  presignAvatar(@CurrentUser('sub') userId: string, @Body() dto: ImageUploadDto) {
+    return this.security.presignAvatar(userId, dto);
+  }
+
+  @Put('me/avatar')
+  @ApiOperation({
+    summary: 'Set (or remove, with null) your profile photo',
+    description: 'Only a URL from your own avatar upload is accepted. Returns GET /auth/me.',
+  })
+  setAvatar(@CurrentUser('sub') userId: string, @Body() dto: SetAvatarDto) {
+    return this.security.setAvatar(userId, dto);
   }
 
   @Get('me')

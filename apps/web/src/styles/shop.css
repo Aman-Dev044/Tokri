@@ -5564,3 +5564,237 @@ a.shop-pill-rating:hover {
     transition: none !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   25 · REVIEW PHOTOS, THE PHOTO VIEWER, AND THE NEW DELIVERY CODE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* The header's profile disc, when the customer has a photo. */
+.shop-profile__initials {
+  overflow: hidden;
+}
+.shop-profile__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── review photos: thumbnails on a row, the picker in the form ──────────── */
+
+.shop-reviews__photos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.shop-review__photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: var(--s-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-review__thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--glass-edge);
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: zoom-in;
+  transition: transform var(--t-micro) var(--spring), box-shadow var(--t-move) var(--ease),
+    border-color var(--t-micro) var(--ease);
+}
+.shop-review__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+button.shop-review__thumb:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--shop-gold-edge);
+  box-shadow: var(--lift-1);
+}
+button.shop-review__thumb:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.shop-review__thumb--edit {
+  cursor: default;
+}
+.shop-review__thumb--add {
+  gap: 2px;
+  border-style: dashed;
+  border-color: var(--shop-gold-edge);
+  background: var(--shop-gold-wash);
+  color: var(--gold-ink);
+  font: inherit;
+  font-size: var(--t-2xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+.shop-review__thumb--loading {
+  background: linear-gradient(90deg, var(--lifted) 25%, var(--surface) 50%, var(--lifted) 75%);
+  background-size: 200% 100%;
+  animation: tkr-shimmer 1.4s linear infinite;
+}
+.shop-review__unthumb {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--lift-1);
+  cursor: pointer;
+}
+.shop-review__unthumb:hover:not(:disabled) {
+  background: var(--crit-wash);
+  color: var(--crit-ink);
+}
+.shop-review__unthumb:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* ── the fullscreen viewer ───────────────────────────────────────────────── */
+
+.shop-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--s-8) var(--s-4);
+  background: color-mix(in oklab, var(--void) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: shop-fade var(--t-move) var(--ease) both;
+}
+.shop-viewer__img {
+  max-width: min(100%, 72rem);
+  max-height: calc(100dvh - var(--s-8) * 2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--lift-3);
+  object-fit: contain;
+  animation: tkr-zoom-in var(--t-enter) var(--spring-soft) both;
+}
+.shop-viewer__close,
+.shop-viewer__nav {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--lift-2);
+  cursor: pointer;
+  transition: transform var(--t-micro) var(--spring);
+}
+.shop-viewer__close:hover,
+.shop-viewer__nav:hover {
+  transform: scale(1.06);
+}
+.shop-viewer__close:focus-visible,
+.shop-viewer__nav:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.shop-viewer__close {
+  top: var(--s-4);
+  right: var(--s-4);
+}
+.shop-viewer__nav {
+  top: 50%;
+  translate: 0 -50%;
+}
+.shop-viewer__nav--prev {
+  left: var(--s-4);
+}
+.shop-viewer__nav--next {
+  right: var(--s-4);
+}
+.shop-viewer__count {
+  position: absolute;
+  bottom: var(--s-4);
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  color: var(--ink-soft);
+  font-size: var(--t-xs);
+}
+
+/* ── order page: "Lost your delivery code? Get a new one" ────────────────── */
+
+.shop-dcode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.shop-dcode__action {
+  font-size: var(--t-sm);
+}
+.shop-dcode__action:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+.shop-dcode__card {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-4);
+  border-radius: var(--r-lg);
+  border: 1.5px dashed var(--shop-gold-edge);
+  background: var(--shop-gold-wash);
+  animation: tkr-zoom-in var(--t-enter) var(--spring-soft) both;
+}
+.shop-dcode__label {
+  margin: 0;
+  font-size: var(--t-xs);
+  font-weight: 650;
+  color: var(--gold-ink);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.shop-dcode__value {
+  margin: 0;
+  font-size: var(--t-h1);
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  color: var(--ink);
+}
+.shop-dcode__note {
+  margin: 0;
+  font-size: var(--t-xs);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-review__thumb--loading,
+  .shop-viewer,
+  .shop-viewer__img,
+  .shop-dcode__card {
+    animation: none !important;
+  }
+}

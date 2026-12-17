@@ -91,6 +91,11 @@ All of these go in `apps/api/.env`. Run `pm2 restart tokri-api` after editing it
 | S3 / object storage | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Product photos, rider KYC documents, proof-of-delivery photos and banner images. Without them these return 503. |
 | Firebase (FCM v1) | `FCM_SERVICE_ACCOUNT_JSON` (the whole service-account JSON on one line) | Background push: `staff_summon`, `delivery_offer`, order updates |
 
+| SMS (MSG91) | `MSG91_AUTH_KEY`, `MSG91_SENDER_ID`, and `MSG91_OTP_TEMPLATE_ID` (the DLT-approved OTP template) | OTP SMS for signup, password reset, OTP sign-in and the delivery-partner application, plus the delivery code after checkout |
+| Email (SendGrid) | `SENDGRID_API_KEY`, `MAIL_FROM` | OTP by email (partner application, OTP sign-in, password reset by email) |
+
+**OTPs without SMS/email.** In production an OTP that cannot be delivered is refused with 503, so nobody waits for a code that never comes. For a **test** server with no SMS provider yet, `OTP_DEV_ECHO=true` returns the code in the API response, as development does. **Remove it before a real launch**, because it defeats phone verification.
+
 Razorpay webhook URL to register in the dashboard: `https://api.tokri.<your-domain>/api/v1/webhooks/razorpay`.
 
 **S3 CORS.** The apps `PUT` straight to the presigned `uploadUrl`, so the bucket must allow it. Edit `deploy/s3-cors.json`: replace `__WEB_DOMAIN__`, and add any other web origins. The native apps send no Origin header and need no entry. Then:

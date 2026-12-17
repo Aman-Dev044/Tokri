@@ -16,6 +16,7 @@ import {
   StoreReviewsController,
 } from './reviews.controller';
 import { ReviewsService } from './reviews.service';
+import { VendorImagesService } from '../vendor/catalog/images.service';
 
 /**
  * Product reviews — the customer's write, the public read and the admin's
@@ -37,7 +38,9 @@ import { ReviewsService } from './reviews.service';
     AdminAuditModule,
   ],
   controllers: [ReviewsController, StoreReviewsController, AdminReviewsController],
-  providers: [ReviewsService],
+  // VendorImagesService: the stateless S3 presigner, bound locally for
+  // review photos (see BannersModule for the same arrangement).
+  providers: [ReviewsService, VendorImagesService],
   exports: [ReviewsService],
 })
 export class ReviewsModule {}

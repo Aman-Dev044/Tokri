@@ -9,6 +9,10 @@ import { HydratedDocument, Types } from 'mongoose';
 export enum OtpPurpose {
   REGISTRATION = 'registration',
   PASSWORD_RESET = 'password_reset',
+  /** `POST /auth/login/otp/*` — signing in with a code instead of a password. */
+  LOGIN = 'login',
+  /** The customer → delivery-partner application's final confirmation. */
+  RIDER_ONBOARDING = 'rider_onboarding',
 }
 
 export type RegistrationOtpDocument = HydratedDocument<RegistrationOtp>;
@@ -55,6 +59,13 @@ export class RegistrationOtp {
    */
   @Prop({ type: Types.ObjectId, ref: 'User', default: null })
   userId?: Types.ObjectId | null;
+
+  /** Where the code went: `sms` to `phone`, or `email` to `email`. */
+  @Prop({ type: String, enum: ['sms', 'email'], default: 'sms' })
+  channel: 'sms' | 'email';
+
+  @Prop({ type: String, default: null, lowercase: true, trim: true })
+  email?: string | null;
 
   /**
    * SHA-256 of the 6-digit code. `select: false` keeps it out of every

@@ -157,8 +157,13 @@ export type DispatchMode = 'mixed' | 'own_riders_only' | 'platform_only';
 export interface VendorProfileUpdate {
   storeName?: string;
   description?: string;
-  logoUrl?: string;
-  bannerUrl?: string;
+  /**
+   * https only. `null` removes the picture — `@IsOptional()` lets a null
+   * through and the service stores it as-is.
+   */
+  logoUrl?: string | null;
+  /** Same rules as `logoUrl`. */
+  bannerUrl?: string | null;
   /**
    * A full REPLACEMENT: the server rewrites the whole address, so an extra
    * left out (unit, building, landmark) comes back null.

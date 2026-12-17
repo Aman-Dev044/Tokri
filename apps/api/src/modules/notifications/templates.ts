@@ -334,6 +334,18 @@ export const NotificationTemplates = {
     };
   },
 
+  /** The delivery-partner application activated — they can go online. */
+  riderActivated(): NotificationEvent {
+    return {
+      type: NotificationType.KYC_VERIFIED,
+      title: 'You are now a delivery partner',
+      body:
+        'Your application is approved. Open your profile and tap ' +
+        '"Switch to delivery" to start taking orders.',
+      data: { status: 'active' },
+    };
+  },
+
   /** The rider has sent their documents in. `slaHours` is the promise. */
   kycSubmitted(slaHours: number): NotificationEvent {
     return {

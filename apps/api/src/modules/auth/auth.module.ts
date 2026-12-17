@@ -1,3 +1,4 @@
+import { NotificationsModule } from '../notifications/notifications.module';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -5,6 +6,15 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { RegistrationService } from './registration.service';
+import { RiderOnboardingController } from './rider-onboarding.controller';
+import { AccountSecurityService } from './account-security.service';
+import { VendorImagesService } from '../vendor/catalog/images.service';
+import { RiderOnboardingService } from './rider-onboarding.service';
+import { RiderActivationSweeperService } from './rider-activation-sweeper.service';
+import {
+  RiderOnboarding,
+  RiderOnboardingSchema,
+} from '../../database/schemas/rider-onboarding.schema';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { User, UserSchema } from '../../database/schemas/user.schema';
 import { Vendor, VendorSchema } from '../../database/schemas/vendor.schema';
@@ -39,9 +49,13 @@ import { RiderConversionService } from './rider-conversion.service';
 
 @Module({
   imports: [
+    // OtpDeliveryService — registration, reset, OTP sign-in and the
+    // delivery-partner application all send codes through it.
+    NotificationsModule,
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: RegistrationOtp.name, schema: RegistrationOtpSchema },
+      { name: RiderOnboarding.name, schema: RiderOnboardingSchema },
       // Vendor, DeliveryPartner and Setting are owned by their respective
       // schemas under src/database/schemas — this module only registers
       // the models it needs (vendor + rider applications, and reading the
@@ -63,10 +77,16 @@ import { RiderConversionService } from './rider-conversion.service';
     // access and refresh secrets stay distinct and neither is baked in here.
     JwtModule.register({}),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, RiderOnboardingController],
   providers: [
     AuthService,
     RegistrationService,
+    RiderOnboardingService,
+    RiderActivationSweeperService,
+    AccountSecurityService,
+    // Stateless S3 presigner (reads ConfigService per call) — bound here
+    // for the avatar upload rather than importing the whole vendor module.
+    VendorImagesService,
     ProfileService,
     PasswordResetService,
     RiderConversionService,

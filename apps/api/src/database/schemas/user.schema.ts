@@ -134,6 +134,10 @@ export class User {
   @Prop({ type: StaffProfileSchema, default: null })
   staffProfile?: StaffProfile | null;
 
+  /** Profile photo — an object this deployment issued an upload for. */
+  @Prop({ type: String, default: null })
+  avatarUrl?: string | null;
+
   /** Optional, self-declared on Edit Profile. */
   @Prop({ type: String, enum: Gender, default: null })
   gender?: Gender | null;

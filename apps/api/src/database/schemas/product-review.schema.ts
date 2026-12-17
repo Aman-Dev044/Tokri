@@ -4,6 +4,9 @@ import { HydratedDocument, Types } from 'mongoose';
 export type ProductReviewDocument = HydratedDocument<ProductReview>;
 
 /** The longest comment a review may carry. */
+/** How many photos one review may carry. */
+export const REVIEW_PHOTOS_MAX = 3;
+
 export const REVIEW_COMMENT_MAX = 500;
 
 /**
@@ -41,6 +44,15 @@ export class ProductReview {
 
   @Prop({ type: String, default: null, maxlength: REVIEW_COMMENT_MAX })
   comment?: string | null;
+
+  /**
+   * Up to REVIEW_PHOTOS_MAX photos, each an object the author uploaded
+   * through `POST /products/:id/reviews/photo-upload-url` — checked by
+   * prefix before it is saved, so a review cannot carry someone else's
+   * file or an arbitrary external link.
+   */
+  @Prop({ type: [String], default: [] })
+  photos: string[];
 
   /**
    * "Asha K." — first name and last initial, taken at write time. Shown

@@ -31,6 +31,7 @@ import {
 import { SendGridEmailProvider } from './providers/sendgrid-email.provider';
 import { Msg91SmsProvider } from './providers/msg91-sms.provider';
 import { FcmPushProvider } from './providers/fcm-push.provider';
+import { OtpDeliveryService } from './otp-delivery.service';
 
 /**
  * ════════════════════════════════════════════════════════════════════════
@@ -71,11 +72,12 @@ import { FcmPushProvider } from './providers/fcm-push.provider';
     NotificationOutboxSweeperService,
     DevicesService,
     OrderNotifierService,
+    OtpDeliveryService,
     { provide: EMAIL_PROVIDER, useClass: SendGridEmailProvider },
     { provide: SMS_PROVIDER, useClass: Msg91SmsProvider },
     { provide: PUSH_PROVIDER, useClass: FcmPushProvider },
   ],
 
-  exports: [NotificationsService, DevicesService, OrderNotifierService],
+  exports: [NotificationsService, DevicesService, OrderNotifierService, OtpDeliveryService],
 })
 export class NotificationsModule {}

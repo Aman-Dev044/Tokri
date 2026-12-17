@@ -1,7 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsEnum, IsMongoId, IsOptional, IsString, Length } from 'class-validator';
 
 import { PaymentMethod } from '../../../common/constants/order-status.enum';
+
+/**
+ * `"COD"`, `"Cod"` and `" cod "` all mean cash on delivery. A store app that
+ * sends the upper-case label it shows should not get a 400 at the very last
+ * step of checkout for a spelling.
+ */
+const lowerCaseMethod = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 /**
  * `POST /checkout/validate`
@@ -31,6 +40,7 @@ export class ValidateCheckoutDto {
 
   @ApiPropertyOptional({ enum: PaymentMethod })
   @IsOptional()
+  @Transform(lowerCaseMethod)
   @IsEnum(PaymentMethod)
   paymentMethod?: PaymentMethod;
 }
@@ -45,7 +55,8 @@ export class PlaceOrderDto {
   @IsMongoId()
   addressId: string;
 
-  @ApiProperty({ enum: PaymentMethod })
+  @ApiProperty({ enum: PaymentMethod, description: 'Case-insensitive: "COD" is accepted.' })
+  @Transform(lowerCaseMethod)
   @IsEnum(PaymentMethod)
   paymentMethod: PaymentMethod;
 

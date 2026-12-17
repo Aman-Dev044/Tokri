@@ -45,6 +45,11 @@ export interface PlatformSettings {
   // ── Rider payouts (read by /delivery/wallet/withdrawals) ──────────
   /** The smallest withdrawal a rider may request, INTEGER PAISE. */
   riderMinWithdrawalPaise: number;
+  /**
+   * Activate a customer's delivery-partner application automatically at a
+   * random time within 24 hours of submission. Off = admins decide.
+   */
+  riderAutoActivation: boolean;
 }
 
 export interface SettingsResponse extends PlatformSettings {
@@ -83,6 +88,7 @@ const NUMERIC_DEFAULTS = {
   slaMinutes: 30,
   stuckOrderGraceMinutes: 10,
   riderMinWithdrawalPaise: 10000,
+  riderAutoActivation: true,
 } as const;
 
 /** The brand-dependent half, resolved from APP_NAME at construction. */

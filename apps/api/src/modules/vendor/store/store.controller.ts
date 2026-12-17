@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Put, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Put, UseInterceptors } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -19,6 +19,7 @@ import {
 } from '../../../common/decorators/current-user.decorator';
 import { AuditInterceptor } from '../../../common/interceptors/audit.interceptor';
 import { VendorScope } from '../common/vendor-scope.decorator';
+import { PresignedUpload } from '../catalog/images.service';
 import {
   StoreProfile,
   StoreStatus,
@@ -26,6 +27,7 @@ import {
   VendorStoreService,
 } from './store.service';
 import {
+  StoreMediaUploadDto,
   UpdateStoreHoursDto,
   UpdateStoreProfileDto,
   UpdateStoreStatusDto,
@@ -78,6 +80,22 @@ export class VendorStoreController {
     @CurrentUser() actor: JwtUser,
   ): Promise<StoreProfile> {
     return this.store.updateProfile(scope, dto, actor);
+  }
+
+  @RequirePermission(Permission.STORE_MANAGE)
+  @Post('profile/media/upload-url')
+  @ApiOperation({
+    summary: 'Presigned S3 upload for the store logo or cover',
+    description:
+      '`kind` is `logo` or `banner`. PUT the file to `uploadUrl` with the ' +
+      'returned headers, then save `publicUrl` as `logoUrl` / `bannerUrl` ' +
+      'with `PUT /vendor/profile`. 503 while storage is not configured.',
+  })
+  presignMedia(
+    @VendorScope() scope: string,
+    @Body() dto: StoreMediaUploadDto,
+  ): PresignedUpload {
+    return this.store.presignMedia(scope, dto);
   }
 
   @RequirePermission(Permission.STORE_MANAGE)

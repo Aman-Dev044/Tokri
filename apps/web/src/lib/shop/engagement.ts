@@ -113,6 +113,8 @@ export function readWishlist(value: unknown): WishlistRow[] {
 /* ══════════════════════════════ reviews ════════════════════════════════ */
 
 export const REVIEW_COMMENT_MAX = 500;
+/** `photos` on create / edit — at most three uploaded `publicUrl`s. */
+export const REVIEW_PHOTOS_MAX = 3;
 
 export interface Review {
   id: string;
@@ -122,6 +124,8 @@ export interface Review {
   authorName: string;
   createdAt: string;
   editedAt: string | null;
+  /** Photo URLs the reviewer attached, in their order. Empty when none. */
+  photos: string[];
 }
 
 export interface MyReview extends Review {
@@ -151,7 +155,16 @@ export function readReview(value: unknown): Review | null {
     authorName: str(value, 'authorName') ?? 'A customer',
     createdAt: str(value, 'createdAt') ?? '',
     editedAt: str(value, 'editedAt'),
+    photos: readPhotos(value['photos']),
   };
+}
+
+/** Only http(s) URLs — a review photo is rendered straight into an <img>. */
+function readPhotos(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((entry): entry is string => typeof entry === 'string' && /^https?:\/\//.test(entry))
+    .slice(0, REVIEW_PHOTOS_MAX);
 }
 
 export function readMyReview(value: unknown): MyReview | null {

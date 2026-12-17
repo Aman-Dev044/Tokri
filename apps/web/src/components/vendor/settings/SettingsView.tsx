@@ -75,6 +75,11 @@
  *     active store rider means the order waits, so the screen says so.
  *   · `requirePickupOtp` — the rider cannot mark an order picked up until the
  *     counter has typed the rider's 4-digit code on the order screen.
+ *
+ * ── LOGO AND COVER PHOTO ────────────────────────────────────────────────────
+ * Uploaded the moment a file is picked (`StoreMediaPicker`), but only the
+ * resulting URL goes into the draft — so the pictures save, discard and show
+ * up in the dirty bar exactly like every other field. `null` removes one.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -104,6 +109,7 @@ import {
   SkelChart,
   WriteFailure,
 } from '../primitives';
+import { StoreMediaPicker } from './StoreMediaPicker';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -156,6 +162,9 @@ interface Draft {
   primaryCategory: string;
   gstin: string;
   fssaiLicense: string;
+  /** https URL from the media presign, or `null` for none. */
+  logoUrl: string | null;
+  bannerUrl: string | null;
   contact: Record<ContactKey, string>;
   address: {
     line1: string;
@@ -192,6 +201,8 @@ function toDraft(profile: VendorProfile): Draft {
     primaryCategory: profile.primaryCategory ?? '',
     gstin: profile.gstin ?? '',
     fssaiLicense: profile.fssaiLicense ?? '',
+    logoUrl: profile.logoUrl ?? null,
+    bannerUrl: profile.bannerUrl ?? null,
     contact: {
       ownerName: profile.contact.ownerName ?? '',
       phone: profile.contact.phone ?? '',
@@ -239,6 +250,8 @@ function diffOf(draft: Draft, original: Draft): string[] {
   if (draft.primaryCategory !== original.primaryCategory) changed.push('category');
   if (draft.gstin !== original.gstin) changed.push('GSTIN');
   if (draft.fssaiLicense !== original.fssaiLicense) changed.push('FSSAI licence');
+  if (draft.logoUrl !== original.logoUrl) changed.push('store logo');
+  if (draft.bannerUrl !== original.bannerUrl) changed.push('cover photo');
   for (const key of CONTACT_KEYS) {
     if (draft.contact[key] !== original.contact[key]) changed.push(CONTACT_LABEL[key]);
   }
@@ -289,6 +302,9 @@ function toProfileBody(draft: Draft, original: Draft): VendorProfileUpdate {
     body.gstin = gstin === null ? null : gstin.toUpperCase();
   }
   if (draft.fssaiLicense !== original.fssaiLicense) body.fssaiLicense = orNull(draft.fssaiLicense);
+  // `null` takes the picture off the shop.
+  if (draft.logoUrl !== original.logoUrl) body.logoUrl = draft.logoUrl;
+  if (draft.bannerUrl !== original.bannerUrl) body.bannerUrl = draft.bannerUrl;
 
   // A merge on the server: send only the keys that moved.
   const contact: Partial<VendorContact> = {};
@@ -580,6 +596,21 @@ export function SettingsView() {
           {/* ------------------------------------------ profile ---- */}
           <VenSection title="Profile" description="What customers see at the top of your shop.">
             <div className="ven-form">
+              <div className="ven-media-row">
+                <StoreMediaPicker
+                  kind="logo"
+                  value={draft.logoUrl}
+                  saved={original.logoUrl}
+                  onChange={(url) => set('logoUrl', url)}
+                />
+                <StoreMediaPicker
+                  kind="banner"
+                  value={draft.bannerUrl}
+                  saved={original.bannerUrl}
+                  onChange={(url) => set('bannerUrl', url)}
+                />
+              </div>
+
               <Field
                 label="Store name"
                 error={draft.storeName.trim().length < 2 ? 'At least two characters.' : undefined}

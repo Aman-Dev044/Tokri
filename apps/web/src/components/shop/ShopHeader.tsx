@@ -20,7 +20,8 @@
  *
  * ── ★ THE PROFILE MENU ──────────────────────────────────────────────────────
  * Signed in, the right-hand control is a menu with the name, the email, a
- * `CUSTOMER` role pill, links to Orders and Addresses, and Sign out. Signing
+ * `CUSTOMER` role pill, links to Account, Orders and Addresses, and Sign out.
+ * The button shows the profile photo when there is one, initials otherwise. Signing
  * out calls `POST /auth/logout` (which revokes the whole refresh-token family
  * server-side), clears the in-memory access token through `AuthProvider`, and
  * sends the customer to `/login`.
@@ -339,7 +340,12 @@ function ProfileMenu() {
         aria-haspopup="menu"
       >
         <span className="shop-profile__initials" aria-hidden="true">
-          {initials}
+          {user.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- S3/CDN host is not in remotePatterns
+            <img src={user.avatarUrl} alt="" className="shop-profile__photo" />
+          ) : (
+            initials
+          )}
         </span>
         <span className="shop-profile__name">{user.name}</span>
         <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
@@ -365,6 +371,20 @@ function ProfileMenu() {
             ) : null}
             <span className="shop-profile__role">{user.role.replace('_', ' ')}</span>
           </div>
+
+          <Link href="/account" className="shop-profile__item" role="menuitem">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <circle cx="8" cy="5.6" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path
+                d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+            Account
+          </Link>
 
           <Link href="/orders" className="shop-profile__item" role="menuitem">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">

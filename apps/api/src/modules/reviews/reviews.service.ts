@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -30,9 +31,15 @@ import { Paginated, paginate } from '../../common/dto/paginated';
 import { AuditService } from '../admin/audit/audit.service';
 import { problem } from '../shop/common/problem';
 import {
+  PresignedUpload,
+  VendorImagesService,
+  reviewPhotoPrefix,
+} from '../vendor/catalog/images.service';
+import {
   AdminListReviewsQueryDto,
   CreateReviewDto,
   ListReviewsQueryDto,
+  ReviewPhotoUploadDto,
   SetReviewVisibilityDto,
   UpdateReviewDto,
 } from './dto';
@@ -44,6 +51,8 @@ export interface ReviewRow {
   id: string;
   rating: number;
   comment: string | null;
+  /** Up to 3 photo URLs the author uploaded. */
+  photos: string[];
   /** "Asha K." */
   authorName: string;
   createdAt: string;
@@ -87,6 +96,7 @@ export interface AdminReviewRow {
   authorName: string;
   rating: number;
   comment: string | null;
+  photos: string[];
   isHidden: boolean;
   hiddenReason: string | null;
   hiddenAt: string | null;
@@ -102,6 +112,7 @@ interface ReviewLean {
   orderId: Types.ObjectId;
   rating: number;
   comment?: string | null;
+  photos?: string[];
   authorName: string;
   isHidden: boolean;
   hiddenReason?: string | null;
@@ -130,6 +141,7 @@ function toReviewRow(review: ReviewLean): ReviewRow {
     id: review._id.toString(),
     rating: review.rating,
     comment: review.comment ?? null,
+    photos: review.photos ?? [],
     authorName: review.authorName,
     createdAt: review.createdAt.toISOString(),
     editedAt: review.editedAt ? review.editedAt.toISOString() : null,
@@ -167,6 +179,7 @@ export class ReviewsService {
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     @InjectModel(Vendor.name) private readonly vendors: Model<VendorDocument>,
     private readonly audit: AuditService,
+    private readonly images: VendorImagesService,
   ) {}
 
   // ── Public ──────────────────────────────────────────────────────────
@@ -246,6 +259,8 @@ export class ReviewsService {
       id: createHash('sha256').update(`store-review:${doc._id.toString()}`).digest('hex').slice(0, 24),
       rating: doc.customerRating.store,
       comment: doc.customerRating.comment ?? null,
+      // Store ratings are text-only; photos belong to product reviews.
+      photos: [],
       authorName: publicAuthorName(nameOf.get(doc.customerId.toString()) ?? ''),
       createdAt: new Date(doc.customerRating.at).toISOString(),
       editedAt: null,
@@ -285,6 +300,45 @@ export class ReviewsService {
     };
   }
 
+  /**
+   * A presigned upload for a review photo, under this customer's own
+   * prefix. Only someone who could review the product may ask — the same
+   * delivered-order rule as posting the review.
+   */
+  async presignPhoto(
+    customerId: string,
+    productId: string,
+    dto: ReviewPhotoUploadDto,
+  ): Promise<PresignedUpload> {
+    const product = await this.visibleProduct(productId);
+    const order = await this.deliveredOrderFor(new Types.ObjectId(customerId), product._id);
+    if (!order) {
+      throw new ForbiddenException(
+        problem(
+          'REVIEW_NEEDS_DELIVERED_ORDER',
+          'You can review a product once an order containing it has been delivered to you.',
+        ),
+      );
+    }
+    return this.images.presignReviewPhoto(customerId, dto.contentType, dto.sizeBytes);
+  }
+
+  /** Only this customer's own review uploads; duplicates dropped. */
+  private checkedPhotos(customerId: string, photos: string[] | undefined): string[] {
+    const list = [...new Set(photos ?? [])];
+    const foreign = list.find((url) => !this.images.isOwnUpload(url, reviewPhotoPrefix(customerId)));
+    if (foreign) {
+      throw new BadRequestException(
+        problem(
+          'UPLOAD_NOT_RECOGNISED',
+          'Upload review photos with POST /products/:id/reviews/photo-upload-url and send back their publicUrl.',
+          { field: 'photos' },
+        ),
+      );
+    }
+    return list;
+  }
+
   async create(
     customerId: string,
     productId: string,
@@ -318,6 +372,7 @@ export class ReviewsService {
         orderId: order,
         rating: dto.rating,
         comment: dto.comment ?? null,
+        photos: this.checkedPhotos(customerId, dto.photos),
         authorName: publicAuthorName(user?.name ?? ''),
       });
     } catch (error) {
@@ -342,6 +397,7 @@ export class ReviewsService {
     const $set: Record<string, unknown> = { editedAt: new Date() };
     if (dto.rating !== undefined) $set.rating = dto.rating;
     if (dto.comment !== undefined) $set.comment = dto.comment;
+    if (dto.photos !== undefined) $set.photos = this.checkedPhotos(customerId, dto.photos);
 
     // Scoped by the token's `sub`: there is no way to name someone else's
     // review here, so there is nothing to forbid — only nothing to find.
@@ -582,6 +638,7 @@ export class ReviewsService {
       authorName: doc.authorName,
       rating: doc.rating,
       comment: doc.comment ?? null,
+      photos: doc.photos ?? [],
       isHidden: doc.isHidden,
       hiddenReason: doc.hiddenReason ?? null,
       hiddenAt: doc.hiddenAt ? doc.hiddenAt.toISOString() : null,
