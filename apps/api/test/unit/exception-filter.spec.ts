@@ -100,6 +100,8 @@ describe('AllExceptionsFilter — the 5xx disclosure boundary', () => {
     expect(sent.body?.detail).toBe('Internal server error');
     // The single assertion that matters: the original text is gone.
     expect(JSON.stringify(sent.body)).not.toMatch(/ECONNREFUSED|10\.0\.0\.7|27017/);
+    // …replaced by a reference the server logged the real cause under.
+    expect(sent.body?.errorId).toMatch(/^[0-9a-f]{8}$/);
   });
 
   it('REPLACES the message of a plain InternalServerErrorException', () => {

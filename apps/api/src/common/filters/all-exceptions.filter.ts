@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import {
   ArgumentsHost,
   Catch,
@@ -102,11 +104,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       typeof ((payload as { errors: { code?: unknown } }).errors.code) ===
         'string';
 
+    // A short id on every 5xx, in the log line AND the response: the
+    // person looking at "Internal server error" on a screen can quote it,
+    // and `pm2 logs | grep <id>` finds the stack trace that explains it.
+    const errorId = status >= 500 ? randomBytes(4).toString('hex') : null;
+
     if (status >= 500) {
       // Logged either way: a 503 is still worth a line, because "the
       // gateway is unconfigured" is something an operator wants to see.
       this.logger.error(
-        `${req.method} ${req.url} → ${status}`,
+        `${req.method} ${req.url} → ${status} [errorId ${errorId}]`,
         exception instanceof Error ? exception.stack : String(exception),
       );
     }
@@ -119,6 +126,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       // deliberate one, authored through `problem()`, says what it means.
       detail: status >= 500 && !isAuthoredProblem ? 'Internal server error' : detail,
       instance: req.url,
+      ...(errorId ? { errorId } : {}),
       ...(isHttp &&
       typeof payload === 'object' &&
       (payload as Record<string, unknown>)?.errors

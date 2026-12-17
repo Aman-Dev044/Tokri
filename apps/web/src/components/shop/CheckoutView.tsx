@@ -102,7 +102,7 @@ export function CheckoutView() {
 
   const [method, setMethod] = useState<PaymentMethod>('cod');
   const [placing, setPlacing] = useState(false);
-  const [placeError, setPlaceError] = useState<{ status: number; message: string } | null>(null);
+  const [placeError, setPlaceError] = useState<{ status: number; message: string; errorId?: string } | null>(null);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   /** Set only on the online path — what happened after the order was created. */
   const [paymentNotice, setPaymentNotice] = useState<{
@@ -391,6 +391,7 @@ export function CheckoutView() {
             : code === 'PAYMENT_GATEWAY_UNAVAILABLE'
               ? 'The payment gateway did not respond. Nothing was charged and no order was placed.'
               : error.friendlyMessage,
+        errorId: typeof error.problem.errorId === 'string' ? error.problem.errorId : undefined,
       });
       // A failed attempt gets a fresh key: it is a NEW attempt, not a retry of
       // one the server may already have committed.
@@ -964,7 +965,10 @@ export function CheckoutView() {
                   </>
                 ) : null}
                 {placeError.status > 0 ? (
-                  <span className="shop-notice__code"> · HTTP {placeError.status}</span>
+                  <span className="shop-notice__code">
+                    {' '}· HTTP {placeError.status}
+                    {placeError.errorId ? ` · ref ${placeError.errorId}` : ''}
+                  </span>
                 ) : null}
               </p>
             </div>

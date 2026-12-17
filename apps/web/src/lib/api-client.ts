@@ -84,6 +84,8 @@ export interface ProblemDetails {
   instance?: string;
   /** field-level validation failures, keyed by field name */
   errors?: Record<string, string[]>;
+  /** On a 5xx: the id the server logged the cause under (`pm2 logs | grep <id>`). */
+  errorId?: string;
 }
 
 export class ApiError extends Error {
