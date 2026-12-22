@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================================
-rem  Tokri - one-command production run
+rem  SmartMartKart - one-command production run
 rem ============================================================================
 rem
 rem  Builds both apps and starts them the way they would run on a server:
@@ -43,7 +43,7 @@ for %%A in (%*) do (
 
 echo.
 echo  ===========================================================
-echo   TOKRI - build and run
+echo   SMARTMARTKART - build and run
 echo  ===========================================================
 echo.
 
@@ -213,8 +213,8 @@ rem ---------------------------------------------------------------------------
 echo.
 echo  [6/7] Starting servers...
 
-start "Tokri API  :%API_PORT%" cmd /k "cd /d "%ROOT%\apps\api" && node dist\main"
-start "Tokri WEB  :%WEB_PORT%" cmd /k "cd /d "%ROOT%\apps\web" && pnpm start"
+start "SmartMartKart API  :%API_PORT%" cmd /k "cd /d "%ROOT%\apps\api" && node dist\main"
+start "SmartMartKart WEB  :%WEB_PORT%" cmd /k "cd /d "%ROOT%\apps\web" && pnpm start"
 
 rem ---------------------------------------------------------------------------
 rem  7. Wait until both actually answer. A window that opened proves nothing;
@@ -252,14 +252,14 @@ for /L %%I in (1,1,90) do (
 echo.
 if "!API_UP!"=="0" (
     echo  ---------------------------------------------------------
-    echo   API did NOT come up. Look at the "Tokri API" window.
+    echo   API did NOT come up. Look at the "SmartMartKart API" window.
     echo   Most likely: a variable missing from apps\api\.env, or
     echo   Atlas refusing the connection from this network.
     echo  ---------------------------------------------------------
 )
 if "!WEB_UP!"=="0" (
     echo  ---------------------------------------------------------
-    echo   WEB did NOT come up. Look at the "Tokri WEB" window.
+    echo   WEB did NOT come up. Look at the "SmartMartKart WEB" window.
     echo  ---------------------------------------------------------
 )
 
@@ -288,7 +288,7 @@ exit /b 0
 rem ===========================================================================
 :stop_everything
 echo.
-echo  Stopping Tokri...
+echo  Stopping SmartMartKart...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "foreach ($p in 3000,4000) {" ^
   "  $c = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue;" ^

@@ -16,8 +16,16 @@ export function Footer() {
           <div className="mk-foot__brand tkr-reveal">
             <p className="mk-foot__mark">
               {APP_NAME}
-              <span className="mk-foot__mark-hi" aria-hidden="true">
-                मंडी
+              {/* A small basket that a mango keeps hopping into. Decorative. */}
+              <span className="mk-foot__basket" aria-hidden="true">
+                <svg viewBox="0 0 40 32" focusable="false">
+                  <g className="mk-foot__fruit">
+                    <path className="mk-basket__mango" d="M21 2C26 2 28 6 28 10C28 15 24 17 20 17C15 17 13 14 13 10C13 5 16 2 21 2Z" />
+                    <path className="mk-basket__leaf" d="M21 3C22 0 25 -1 28 0C26 2 24 3 21 3Z" />
+                  </g>
+                  <path className="mk-basket__body" d="M4 13H36L32 30H8Z" />
+                  <path className="mk-basket__weave" d="M10 18H30M11 23H29M15 13L16 30M25 13L24 30" fill="none" />
+                </svg>
               </span>
             </p>
             <p className="mk-foot__pitch">

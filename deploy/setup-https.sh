@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ════════════════════════════════════════════════════════════════════════
-#  Put Tokri behind HTTPS on an Ubuntu/Debian server (nginx + Let's Encrypt)
+#  Put SmartMartKart behind HTTPS on an Ubuntu/Debian server (nginx + Let's Encrypt)
 # ════════════════════════════════════════════════════════════════════════
 #
 #  Usage (as a sudo-capable user, from the repo root on the server):
 #
 #    sudo bash deploy/setup-https.sh <web-domain> <api-domain> <email>
-#    e.g. sudo bash deploy/setup-https.sh tokri.example.in api.tokri.example.in ops@example.in
+#    e.g. sudo bash deploy/setup-https.sh smartmartkart.example.in api.smartmartkart.example.in ops@example.in
 #
 #  Before running: point BOTH domains' DNS A records at this server's IP
 #  and open ports 80 and 443 in the firewall / cloud security group.
@@ -14,7 +14,7 @@
 #  What it does:
 #    1. installs nginx and certbot
 #    2. issues a certificate for each domain (HTTP-01 challenge)
-#    3. installs the Tokri site (deploy/nginx/tokri.conf.template)
+#    3. installs the SmartMartKart site (deploy/nginx/smartmartkart.conf.template)
 #    4. reloads nginx; certbot's timer renews the certificates
 #
 #  What it does NOT do (see docs/DEPLOY_HTTPS.md, step 4): edit the app's
@@ -44,8 +44,8 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEMPLATE="$SCRIPT_DIR/nginx/tokri.conf.template"
-SITE=/etc/nginx/sites-available/tokri.conf
+TEMPLATE="$SCRIPT_DIR/nginx/smartmartkart.conf.template"
+SITE=/etc/nginx/sites-available/smartmartkart.conf
 
 echo "==> Installing nginx and certbot"
 apt-get update -y
@@ -63,7 +63,7 @@ server {
     location / { return 404; }
 }
 EOF
-ln -sf "$SITE" /etc/nginx/sites-enabled/tokri.conf
+ln -sf "$SITE" /etc/nginx/sites-enabled/smartmartkart.conf
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl reload nginx
@@ -74,7 +74,7 @@ for d in "$WEB_DOMAIN" "$API_DOMAIN"; do
     --email "$EMAIL" --agree-tos --non-interactive --keep-until-expiring     --deploy-hook "systemctl reload nginx"
 done
 
-echo "==> Installing the Tokri site"
+echo "==> Installing the SmartMartKart site"
 sed -e "s/__WEB_DOMAIN__/$WEB_DOMAIN/g" -e "s/__API_DOMAIN__/$API_DOMAIN/g" "$TEMPLATE" > "$SITE"
 nginx -t
 systemctl reload nginx

@@ -363,7 +363,32 @@
   line-height: 0.94;
   text-wrap: balance;
   color: var(--ink);
-  animation: mk-title-in 900ms var(--ease-out) 120ms both;
+}
+/* Each word of the poster rises on its own beat (`--w` is its index), with
+   a little lean that straightens as it lands. The words are inline-blocks so
+   they can move; the spaces between them stay ordinary text. */
+.mk-w {
+  display: inline-block;
+  transform-origin: 0 100%;
+  animation: mk-word-in 860ms var(--spring-soft) calc(140ms + var(--w, 0) * 80ms) both;
+}
+@keyframes mk-word-in {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+    rotate: 7deg;
+    filter: blur(6px);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+    filter: blur(0);
+  }
 }
 @keyframes mk-title-in {
   from {
@@ -401,7 +426,7 @@
 .mk-hero__swash path {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: mk-draw 1s var(--ease-out) 850ms both;
+  animation: mk-draw 1s var(--ease-out) 1150ms both;
 }
 @keyframes mk-draw {
   from { stroke-dashoffset: 1; }
@@ -2931,6 +2956,991 @@
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
+   HERO EXTRAS — drifting produce, and the mango that becomes a glass
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Leaves, small mangoes, slices and drops floating up behind the poster.
+   Each piece places itself from its own custom properties; the drift and the
+   turn are two animations on two elements, so neither resets the other. */
+.mk-hero__drift {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.mk-drift {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--sz, 1) * clamp(18px, 2.4vw, 30px));
+  aspect-ratio: 1;
+  opacity: 0.5;
+  animation: mk-drift-up var(--t, 14s) var(--ease) var(--d, 0s) infinite alternate;
+}
+.mk-drift svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: mk-drift-turn calc(var(--t, 14s) * 0.6) var(--ease) var(--d, 0s) infinite alternate;
+}
+@keyframes mk-drift-up {
+  0% { translate: 0 34px; }
+  50% { translate: 18px -18px; }
+  100% { translate: -14px -72px; }
+}
+@keyframes mk-drift-turn {
+  from { rotate: -28deg; }
+  to { rotate: 38deg; }
+}
+.mk-drift__leaf { fill: var(--leaf); }
+.mk-drift__mango { fill: var(--mango-ripe); }
+.mk-drift__flesh { fill: var(--mango-flesh); }
+.mk-drift__drop { fill: var(--mango-juice); }
+@media (max-width: 640px) {
+  .mk-drift { opacity: 0.35; }
+  .mk-drift:nth-child(n + 7) { display: none; }
+}
+
+/* The chip under the calls to action: a mango ripens, drops into a glass,
+   the glass fills with juice and a straw pops in — then it starts again.
+   One 5s clock; every part reads its own slice of it. */
+.mk-juicechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 16px 5px 5px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  color: var(--ink-soft);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  text-decoration: none;
+  animation: tkr-fade-up var(--t-slow) var(--ease-out) 560ms both;
+  transition:
+    transform var(--t-move) var(--spring),
+    color var(--t-micro) var(--ease),
+    border-color var(--t-move) var(--ease),
+    box-shadow var(--t-move) var(--ease);
+}
+.mk-juicechip:hover {
+  transform: translateY(-2px);
+  color: var(--ink);
+  border-color: color-mix(in oklab, var(--mango-ripe) 60%, transparent);
+  box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--mango-juice) 70%, transparent);
+}
+.mk-juicechip:focus-visible {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 3px;
+}
+.mk-juice {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--mango-flesh) 24%, var(--ground));
+  overflow: visible;
+}
+.mk-juice__mango,
+.mk-juice__glass {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.mk-juice__mango { animation: mk-juice-mango 5s var(--ease) infinite; }
+.mk-juice__fruit { animation: mk-juice-ripen 5s linear infinite; fill: var(--mango-raw); }
+.mk-juice__leaf { fill: var(--leaf); }
+.mk-juice__glass { animation: mk-juice-glass 5s var(--ease) infinite; }
+.mk-juice__cup {
+  fill: var(--glass-tint);
+  stroke: color-mix(in oklab, var(--ink) 38%, transparent);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.mk-juice__fill { fill: var(--mango-juice); animation: mk-juice-fill 5s var(--ease-out) infinite; }
+.mk-juice__straw { stroke: var(--leaf); animation: mk-juice-straw 5s var(--spring) infinite; }
+@keyframes mk-juice-ripen {
+  0%, 6% { fill: var(--mango-raw); }
+  20% { fill: var(--mango-turning); }
+  32%, 100% { fill: var(--mango-ripe); }
+}
+@keyframes mk-juice-mango {
+  0%, 36% { opacity: 1; scale: 1; translate: 0 0; }
+  46% { opacity: 0; scale: 0.3; translate: 0 8px; }
+  90% { opacity: 0; scale: 0.6; translate: 0 -6px; }
+  100% { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes mk-juice-glass {
+  0%, 38% { opacity: 0; scale: 0.7; }
+  46%, 88% { opacity: 1; scale: 1; }
+  96%, 100% { opacity: 0; scale: 0.8; }
+}
+@keyframes mk-juice-fill {
+  0%, 46% { translate: 0 27px; }
+  80%, 100% { translate: 0 0; }
+}
+@keyframes mk-juice-straw {
+  0%, 78% { opacity: 0; translate: 0 9px; }
+  86%, 100% { opacity: 1; translate: 0 0; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   THE MANGO JOURNEY — a scroll-played story (MangoJourney.tsx)
+
+   `ScrollScene` writes `--p` and `--s1 … --s5` (each 0 → 1) inline on `.mj`
+   and sets `data-mode="live"` + `data-stage`. Everything below derives from
+   those. The values declared on `.mj` itself are the RESTING composition —
+   ripe mango on the branch, bottle and carton in the delivery box — which
+   is what renders without JavaScript and under reduced motion.
+
+   Each derived value is a clamped slice of one stage, e.g.
+     --drop: 0 → 1 while --s2 runs from 0.12 to 0.40
+   so retiming a beat is editing two numbers in one place.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.mj {
+  --p: 0.92;
+  --s1: 1;
+  --s2: 0;
+  --s3: 0;
+  --s4: 1;
+  --s5: 0.6;
+  --mj-top: calc(var(--bar-h) + 13px);
+
+  /* 1 · ripen */
+  --ripe: clamp(0, calc(var(--s1) * 1.2), 1);
+  --spark: clamp(0, calc((var(--s1) - 0.75) * 5), 1);
+  /* 2 · drop and peel */
+  --board-in: clamp(0, calc(var(--s2) * 4), 1);
+  --drop: clamp(0, calc((var(--s2) - 0.12) * 3.6), 1);
+  --amp: calc(1 - var(--drop));
+  --peel: clamp(0, calc((var(--s2) - 0.45) * 1.9), 1);
+  /* 3 · blend */
+  --exit-branch: clamp(0, calc(var(--s3) * 4), 1);
+  --slide: clamp(0, calc(var(--s3) * 4), 1);
+  --slide-e: calc(var(--slide) * var(--slide) * (3 - 2 * var(--slide)));
+  --blender-in: clamp(0, calc((var(--s3) - 0.08) * 4), 1);
+  --lid: min(clamp(0, calc((var(--s3) - 0.2) * 12), 1), clamp(0, calc((0.64 - var(--s3)) * 14), 1));
+  --fly: clamp(0, calc((var(--s3) - 0.3) * 3.6), 1);
+  --fill: clamp(0, calc((var(--s3) - 0.58) * 2.9), 1);
+  --blend: min(clamp(0, calc((var(--s3) - 0.6) * 15), 1), clamp(0, calc((1 - var(--s3)) * 12), 1));
+  /* 4 · pour */
+  --board-out: clamp(0, calc(var(--s4) * 6), 1);
+  --items-in: clamp(0, calc(var(--s4) * 5.5), 1);
+  --mv1: clamp(0, calc((var(--s4) - 0.12) * 7), 1);
+  --tilt: clamp(0, calc((var(--s4) - 0.16) * 10), 1);
+  --pour1: min(clamp(0, calc((var(--s4) - 0.27) * 25), 1), clamp(0, calc((0.5 - var(--s4)) * 25), 1));
+  --fill-b: clamp(0, calc((var(--s4) - 0.29) * 5), 1);
+  --cap: clamp(0, calc((var(--s4) - 0.5) * 10), 1);
+  --mv2: clamp(0, calc((var(--s4) - 0.53) * 9), 1);
+  --pour2: min(clamp(0, calc((var(--s4) - 0.66) * 25), 1), clamp(0, calc((0.86 - var(--s4)) * 25), 1));
+  --fill-c: clamp(0, calc((var(--s4) - 0.68) * 6), 1);
+  --xray: min(clamp(0, calc((var(--s4) - 0.6) * 16), 1), clamp(0, calc((0.92 - var(--s4)) * 16), 1));
+  --straw: clamp(0, calc((var(--s4) - 0.9) * 10), 1);
+  --jug-out: clamp(0, calc((var(--s4) - 0.86) * 9), 1);
+  --lvl: calc(var(--fill) * (1 - 0.5 * var(--fill-b) - 0.5 * var(--fill-c)));
+  /* 5 · deliver */
+  --scoot: clamp(0, calc(var(--s5) * 4.5), 1);
+  --hop-b: clamp(0, calc((var(--s5) - 0.24) * 5), 1);
+  --hop-c: clamp(0, calc((var(--s5) - 0.34) * 5), 1);
+  --zoom: clamp(0, calc((var(--s5) - 0.62) * 3.4), 1);
+  --done: clamp(0, calc((var(--s5) - 0.86) * 8), 1);
+
+  position: relative;
+  padding-block: var(--mk-sec-pad);
+}
+
+/* ── layout: resting (default) ─────────────────────────────────────────── */
+.mj-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 28px);
+}
+.mj-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+.mj-stage {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-2xl);
+  border: 1px solid var(--glass-edge);
+  background:
+    radial-gradient(
+      80% 70% at 50% 40%,
+      color-mix(in oklab, var(--mango-flesh) 14%, transparent),
+      transparent 70%
+    ),
+    var(--glass);
+  overflow: hidden;
+}
+.mj-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 800 / 560;
+  overflow: hidden;
+}
+.mj-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mj-caps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s-4);
+}
+.mj-cap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding-inline-start: var(--s-4);
+  border-inline-start: 3px solid
+    color-mix(in oklab, var(--leaf), var(--mango-ripe) calc(var(--i, 0) * 25%));
+}
+.mj-cap__n {
+  font-family: var(--data);
+  font-size: var(--t-2xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+.mj-cap__title {
+  margin: 0;
+  font-size: var(--t-h3);
+  line-height: var(--lh-snug);
+}
+.mj-cap__body {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--t-md);
+  line-height: var(--lh-body);
+  max-width: 42ch;
+}
+.mj-rail {
+  display: none;
+}
+.mj-cta {
+  margin-top: var(--s-5);
+}
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .mj:not([data-mode='live']) .mj-caps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .mj-layout {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(28px, 4vw, 64px);
+  }
+  .mj-head { grid-column: 2; grid-row: 1; align-self: end; }
+  .mj-stage { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  .mj-panel { grid-column: 2; grid-row: 2; align-self: start; }
+}
+
+/* ── layout: live (scroll-played) ──────────────────────────────────────── */
+.mj[data-mode='live'] {
+  height: 560vh;
+  height: 560svh;
+  padding-block: 0;
+}
+.mj[data-mode='live'] .mj-sticky {
+  position: sticky;
+  top: var(--mj-top);
+  height: calc(100vh - var(--mj-top));
+  height: calc(100svh - var(--mj-top));
+  display: flex;
+  align-items: stretch;
+}
+.mj[data-mode='live'] .mj-layout {
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding-block: clamp(10px, 2.5vh, 28px);
+}
+.mj[data-mode='live'] .mj-stage {
+  /* The card hugs the artwork's proportions, capped by the space left. */
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 800 / 560;
+  align-self: center;
+}
+.mj[data-mode='live'] .mj-svg {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.mj[data-mode='live'] .mj-title {
+  font-size: clamp(1.35rem, 0.85rem + 2vw, 2.7rem);
+}
+
+/* One caption at a time, stacked in one cell. The hidden ones are only
+   transparent, never removed, so a screen reader still has the story. */
+.mj[data-mode='live'] .mj-caps {
+  gap: 0;
+}
+.mj[data-mode='live'] .mj-cap {
+  grid-area: 1 / 1;
+  opacity: 0;
+  translate: 0 14px;
+  pointer-events: none;
+  border-inline-start-width: 4px;
+  transition:
+    opacity var(--t-move) var(--ease),
+    translate var(--t-enter) var(--ease-out);
+}
+.mj[data-mode='live'] .mj-cap__title {
+  font-size: clamp(1.1rem, 0.9rem + 1vw, 1.75rem);
+  line-height: var(--lh-tight);
+}
+.mj[data-stage='1'] .mj-cap:nth-child(1),
+.mj[data-stage='2'] .mj-cap:nth-child(2),
+.mj[data-stage='3'] .mj-cap:nth-child(3),
+.mj[data-stage='4'] .mj-cap:nth-child(4),
+.mj[data-stage='5'] .mj-cap:nth-child(5) {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition-delay: 90ms;
+}
+
+/* Progress: a mango-ripening bar with five notches. */
+.mj[data-mode='live'] .mj-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 6px;
+  margin-top: var(--s-5);
+  border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  overflow: hidden;
+}
+.mj-rail__fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--leaf),
+    var(--mango-turning),
+    var(--mango-ripe),
+    var(--mango-juice)
+  );
+  transform-origin: 0 50%;
+  scale: var(--p) 1;
+}
+.mj-rail__tick {
+  position: relative;
+  border-inline-end: 2px solid var(--ground);
+}
+.mj-rail__tick:last-child {
+  border-inline-end: 0;
+}
+.mj[data-mode='live'] .mj-cta {
+  margin-top: var(--s-4);
+}
+.mj[data-stage='5'] .mj-cta .mk-btn {
+  animation: tkr-halo-breathe 2.4s var(--ease) infinite;
+}
+
+@media (max-width: 899px) {
+  .mj[data-mode='live'] {
+    height: 480vh;
+    height: 480svh;
+  }
+  .mj[data-mode='live'] .mj-head .mk-eyebrow {
+    display: none;
+  }
+  .mj[data-mode='live'] .mj-cap__body {
+    font-size: var(--t-sm);
+  }
+  .mj[data-mode='live'] .mj-rail {
+    margin-top: var(--s-3);
+  }
+  .mj[data-mode='live'] .mj-cta {
+    margin-top: var(--s-3);
+  }
+}
+@media (min-width: 900px) {
+  .mj[data-mode='live'] .mj-layout {
+    grid-template-rows: auto auto;
+    align-content: center;
+  }
+  .mj[data-mode='live'] .mj-stage {
+    max-height: calc(100svh - var(--mj-top) - 56px);
+  }
+}
+/* A short landscape phone: keep the stage, drop the paragraph. */
+@media (max-height: 560px) {
+  .mj[data-mode='live'] .mj-cap__body,
+  .mj[data-mode='live'] .mj-rail {
+    display: none;
+  }
+}
+
+/* ── the illustration: paint ───────────────────────────────────────────── */
+.mj-stop-glow {
+  stop-color: color-mix(in oklab, var(--leaf), var(--mango-flesh) calc(var(--ripe) * 100%));
+  stop-opacity: 0.34;
+}
+.mj-stop-blush {
+  stop-color: var(--mango-blush);
+  stop-opacity: 0.9;
+}
+.mj-stop--clear { stop-opacity: 0; }
+.mj-counter { fill: color-mix(in oklab, var(--ink) 9%, transparent); }
+.mj-bark,
+.mj-stalk { stroke: var(--wood-dark); }
+.mj-leaf { fill: var(--leaf); }
+.mj-leaf--dark { fill: var(--leaf-dark); }
+.mj-rib {
+  stroke: color-mix(in oklab, var(--leaf-dark) 60%, var(--mango-turning));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.mj-nub { fill: var(--wood-dark); }
+
+/* Raw → turning → ripe, as one fill: the inner mix covers the first half of
+   `--ripe`, the outer mix the second. */
+.mj-skin {
+  fill: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--mango-raw), var(--mango-turning) calc(min(var(--ripe), 0.5) * 200%)),
+    var(--mango-ripe) calc(max(calc(var(--ripe) - 0.5), 0) * 200%)
+  );
+}
+.mj-cheek { opacity: calc(var(--ripe) * 0.85); }
+.mj-glint,
+.mj-juicy { fill: var(--glass-tint); }
+.mj-glint { opacity: 0.75; }
+.mj-flesh { fill: var(--mango-flesh); }
+.mj-pit { fill: var(--mango-pit); opacity: 0.75; }
+.mj-spark {
+  fill: var(--mango-flesh);
+  opacity: calc(var(--spark) * var(--amp));
+}
+
+.mj-wood { fill: var(--wood); }
+.mj-wood-dark { fill: var(--wood-dark); }
+.mj-grain {
+  stroke: var(--wood-dark);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.mj-glass { fill: var(--glass-tint); }
+.mj-outline {
+  fill: none;
+  stroke: color-mix(in oklab, var(--ink) 30%, transparent);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.mj-shine {
+  stroke: var(--glass-tint);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.mj-juice { fill: var(--mango-juice); }
+.mj-foam { fill: color-mix(in oklab, var(--mango-juice), var(--carton) 55%); }
+.mj-vortex {
+  stroke: color-mix(in oklab, var(--mango-flesh), var(--carton) 50%);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: calc(var(--blend) * 0.9);
+}
+.mj-bubble {
+  fill: color-mix(in oklab, var(--mango-flesh), var(--carton) 60%);
+  opacity: 0;
+}
+.mj-base { fill: var(--steel-dark); }
+.mj-plate { fill: var(--steel); }
+.mj-dial { stroke: var(--steel-dark); }
+.mj-power { fill: color-mix(in oklab, var(--steel), var(--mango-juice) calc(var(--blend) * 100%)); }
+.mj-blade { fill: var(--steel-dark); }
+.mj-handle { stroke: var(--steel-dark); }
+.mj-lid-body { fill: var(--steel-dark); }
+
+.mj-label-card { fill: var(--carton); }
+.mj-label-text {
+  fill: var(--leaf-dark);
+  font: 700 10px var(--display);
+}
+.mj-lidcap-body { fill: var(--gold); }
+.mj-lidcap-ridge {
+  stroke: color-mix(in oklab, var(--gold), var(--tyre) 35%);
+  stroke-width: 1.5;
+}
+.mj-mark-fruit { fill: var(--mango-ripe); }
+.mj-mark-leaf { fill: var(--leaf); }
+
+.mj-straw-body { fill: var(--leaf); }
+.mj-carton-inner,
+.mj-carton-side { fill: var(--carton-shade); }
+.mj-carton-top { fill: color-mix(in oklab, var(--carton), var(--carton-shade)); }
+.mj-carton-face {
+  fill: var(--carton);
+  stroke: color-mix(in oklab, var(--ink) 14%, transparent);
+  stroke-width: 1.2;
+}
+.mj-print-wave { fill: var(--mango-juice); }
+.mj-print-wave2 { fill: var(--mango-blush); opacity: 0.85; }
+.mj-carton-brand {
+  fill: var(--leaf-dark);
+  font: 700 12px var(--display);
+  letter-spacing: -0.01em;
+}
+.mj-carton-name {
+  fill: var(--mango-blush);
+  font: 700 14px var(--display);
+}
+
+.mj-box-back { fill: color-mix(in oklab, var(--gold), var(--tyre) 35%); }
+.mj-box-front { fill: var(--gold); }
+.mj-box-brand {
+  fill: var(--on-accent);
+  font: 700 17px var(--display);
+  letter-spacing: -0.01em;
+}
+.mj-box-smile { stroke: var(--on-accent); opacity: 0.85; }
+.mj-rack { fill: var(--steel-dark); }
+.mj-scoot { fill: var(--mango-blush); }
+.mj-bar,
+.mj-legs { stroke: var(--tyre); }
+.mj-lamp { fill: var(--mango-flesh); }
+.mj-seat,
+.mj-visor,
+.mj-tyre { fill: var(--tyre); }
+.mj-jacket { fill: var(--leaf-dark); }
+.mj-arm { stroke: var(--leaf-dark); }
+.mj-helmet { fill: var(--gold); }
+.mj-hub { fill: var(--steel); }
+.mj-spoke {
+  stroke: var(--steel-dark);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.mj-speed {
+  stroke: color-mix(in oklab, var(--ink) 30%, transparent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 26 14;
+}
+.mj-pin-body { fill: var(--gold); }
+.mj-pin-tick { stroke: var(--on-accent); }
+.mj-home-roof { fill: var(--mango-blush); }
+.mj-home-wall {
+  fill: var(--carton);
+  stroke: color-mix(in oklab, var(--ink) 14%, transparent);
+  stroke-width: 1.2;
+}
+.mj-home-door { fill: var(--leaf); }
+.mj-home-knob { fill: var(--mango-flesh); }
+.mj-home-window { fill: color-mix(in oklab, var(--mango-flesh) 55%, var(--carton)); }
+
+/* ── the illustration: motion, all read from the variables above ───────
+   Every moving group pivots on its own local (0, 0) — see the SVG. */
+.mj-branch-out {
+  translate: 0 calc(var(--exit-branch) * -150px);
+  opacity: calc(1 - var(--exit-branch));
+}
+.mj-drop {
+  translate: 0 calc(var(--drop) * var(--drop) * 204px);
+  rotate: calc(4 * var(--drop) * (1 - var(--drop)) * 14deg);
+}
+.mj-slide { translate: calc(var(--slide-e) * -160px) 0; }
+.mj-fly {
+  translate:
+    calc(var(--fly) * 380px)
+    calc(var(--fly) * -104px - 4 * var(--fly) * (1 - var(--fly)) * 150px);
+  scale: calc(1 - var(--fly) * 0.45);
+  opacity: calc(1 - clamp(0, calc((var(--fly) - 0.8) * 5), 1));
+}
+.mj-petal {
+  --pk: clamp(0, calc((var(--peel) - var(--k, 0) * 0.1) * 1.55), 1);
+  rotate: calc(var(--pk) * var(--a, 0deg));
+  translate: calc(var(--pk) * var(--dx, 0px)) calc(var(--pk) * 10px);
+  opacity: calc(1 - clamp(0, calc((var(--s3) - 0.22) * 12), 1));
+}
+.mj-skin-whole { opacity: calc(1 - clamp(0, calc(var(--peel) * 40), 1)); }
+.mj-board {
+  translate: calc(var(--slide-e) * -160px) calc((1 - var(--board-in)) * 90px);
+  opacity: calc(var(--board-in) * (1 - var(--board-out)));
+}
+
+.mj-blender {
+  translate: 0 calc((1 - var(--blender-in)) * 150px);
+  opacity: calc(var(--blender-in) * (1 - var(--jug-out)));
+}
+.mj-dial { rotate: calc(var(--blend) * 120deg); }
+.mj-lid {
+  translate: 0 calc(var(--lid) * -36px);
+  rotate: calc(var(--lid) * -14deg);
+}
+.mj-blade { rotate: calc(var(--p) * 9000deg); }
+.mj-jar-move {
+  translate:
+    calc(var(--mv1) * -288px + var(--mv2) * 140px)
+    calc(
+      var(--mv1) * 12px - 4 * var(--mv1) * (1 - var(--mv1)) * 170px - 4 * var(--mv2) *
+        (1 - var(--mv2)) * 60px
+    );
+}
+.mj-jar-tilt { rotate: calc(var(--tilt) * -100deg); }
+/* The juice keeps level while the jar tips: rotate it back by the same
+   angle, then raise the surface in that upright frame. */
+.mj-level-counter { rotate: calc(var(--tilt) * 100deg); }
+.mj-level { translate: 0 calc((94 - var(--lvl) * 188) * 1px); }
+
+.mj-stream--1 { scale: 1 var(--pour1); }
+.mj-stream--2 { scale: 1 var(--pour2); }
+
+.mj-ride { translate: calc(var(--zoom) * var(--zoom) * 640px) 0; }
+.mj-scoot-in { translate: calc((1 - var(--scoot)) * (1 - var(--scoot)) * 430px) 0; }
+.mj-wheel { rotate: calc(var(--scoot) * -540deg + var(--zoom) * 1440deg); }
+.mj-speedlines { opacity: clamp(0, calc(var(--zoom) * 6), 1); }
+.mj-in {
+  translate: 0 calc((1 - var(--items-in)) * 70px);
+  opacity: var(--items-in);
+}
+.mj-hop--bottle {
+  translate:
+    calc(var(--hop-b) * 240px)
+    calc(var(--hop-b) * -100px - 4 * var(--hop-b) * (1 - var(--hop-b)) * 130px);
+  rotate: calc(4 * var(--hop-b) * (1 - var(--hop-b)) * 18deg);
+  scale: calc(1 - var(--hop-b) * 0.3);
+}
+.mj-hop--carton {
+  translate:
+    calc(var(--hop-c) * 162px)
+    calc(var(--hop-c) * -100px - 4 * var(--hop-c) * (1 - var(--hop-c)) * 150px);
+  rotate: calc(4 * var(--hop-c) * (1 - var(--hop-c)) * -16deg);
+  scale: calc(1 - var(--hop-c) * 0.3);
+}
+.mj-fill-bottle { translate: 0 calc((1 - var(--fill-b)) * 186px); }
+.mj-fill-carton { translate: 0 calc((1 - var(--fill-c)) * 174px); }
+.mj-label { scale: var(--cap) 1; }
+.mj-lidcap {
+  translate: 0 calc((1 - var(--cap)) * -50px);
+  rotate: calc((1 - var(--cap)) * -35deg);
+  opacity: var(--cap);
+}
+.mj-straw {
+  translate: 0 calc((1 - var(--straw)) * 58px);
+  opacity: var(--straw);
+}
+/* While it fills the carton is seen through, then sealed and printed. */
+.mj-carton-face { opacity: calc(1 - var(--xray) * 0.8); }
+.mj-print { opacity: calc(1 - var(--xray)); }
+.mj-pin {
+  scale: var(--done);
+  translate: 0 calc((1 - var(--done)) * -24px);
+  opacity: var(--done);
+}
+/* The door it was all for: it rises as the scooter leaves. */
+.mj-home {
+  --home: clamp(0, calc((var(--s5) - 0.7) * 6), 1);
+  translate: 0 calc((1 - var(--home)) * 40px);
+  scale: 1 var(--home);
+  opacity: var(--home);
+}
+
+/* ── loops — only while their stage is on screen, and only when live ─── */
+.mj[data-mode='live']:is([data-stage='1'], [data-stage='2']) .mj-sway {
+  animation: mj-sway 3.4s var(--ease) infinite alternate;
+}
+.mj[data-mode='live']:is([data-stage='1'], [data-stage='2']) .mj-leafsway {
+  animation: mj-leaf 2.8s var(--ease) calc(var(--k, 0) * -0.37s) infinite alternate;
+}
+.mj[data-mode='live'][data-stage='1'] .mj-spark {
+  animation: mj-twinkle 1.6s var(--ease) calc(var(--k, 0) * -0.5s) infinite;
+}
+.mj[data-mode='live']:is([data-stage='3'], [data-stage='4']) .mj-wave {
+  animation: mj-wave 1.4s linear infinite;
+}
+.mj[data-mode='live']:is([data-stage='3'], [data-stage='4']) .mj-wave--b {
+  animation-duration: 2.1s;
+  animation-direction: reverse;
+}
+.mj[data-mode='live'][data-stage='3'] .mj-vortex {
+  animation: tkr-spin 0.9s linear infinite;
+}
+.mj[data-mode='live'][data-stage='3'] .mj-bubble {
+  animation: mj-bubble 1.6s var(--ease-out) var(--d, 0s) infinite;
+}
+.mj[data-mode='live'][data-stage='3'] .mj-shake {
+  animation: mj-shake 0.12s linear infinite;
+}
+.mj[data-mode='live'][data-stage='5'] .mj-speed {
+  animation: mj-dash 0.5s linear infinite;
+}
+@keyframes mj-sway {
+  from { rotate: calc(var(--amp) * -3.5deg); }
+  to { rotate: calc(var(--amp) * 3.5deg); }
+}
+@keyframes mj-leaf {
+  from { rotate: -5deg; }
+  to { rotate: 6deg; }
+}
+@keyframes mj-twinkle {
+  0%, 100% { scale: 0.6; rotate: 0deg; }
+  50% { scale: 1.15; rotate: 45deg; }
+}
+@keyframes mj-wave {
+  from { translate: 0 0; }
+  to { translate: -40px 0; }
+}
+@keyframes mj-bubble {
+  0% { translate: 0 0; opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { translate: 0 -120px; opacity: 0; }
+}
+@keyframes mj-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: calc(var(--blend) * -1.8px) calc(var(--blend) * 0.9px); }
+  75% { translate: calc(var(--blend) * 1.8px) calc(var(--blend) * -0.9px); }
+}
+@keyframes mj-dash {
+  to { stroke-dashoffset: 40; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   ONE-SHOT ENTRANCES (InViewKit.tsx)
+
+   `[data-armed]:not([data-seen])` is the "before" state and exists only
+   while an observer is waiting to reveal it; the TRANSITIONS live on
+   `[data-seen]`, so arming is instant and revealing is animated. Without
+   JavaScript, under reduced motion, or for anything already on screen,
+   nothing is ever armed and everything simply rests in its final state.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Section titles: a ripening rule under the heading draws itself, and an
+   emphasised phrase gets a highlighter sweep. */
+.mk-title em {
+  background: linear-gradient(
+      transparent 64%,
+      color-mix(in oklab, var(--mango-flesh) 38%, transparent) 64%,
+      color-mix(in oklab, var(--mango-flesh) 38%, transparent) 92%,
+      transparent 92%
+    )
+    no-repeat 0 0 / 100% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.mk-sec__head[data-inview] .mk-title::after {
+  content: '';
+  display: block;
+  width: 76px;
+  height: 5px;
+  margin-top: 0.42em;
+  border-radius: var(--r-pill);
+  background: linear-gradient(
+    90deg,
+    var(--leaf),
+    var(--mango-turning),
+    var(--mango-ripe),
+    var(--mango-blush)
+  );
+  transform-origin: 0 50%;
+}
+[data-armed]:not([data-seen]) .mk-title::after { scale: 0 1; }
+[data-armed]:not([data-seen]) .mk-title em { background-size: 0% 100%; }
+[data-seen] .mk-title::after { transition: scale 900ms var(--ease-out) 250ms; }
+[data-seen] .mk-title em { transition: background-size 1000ms var(--ease-out) 380ms; }
+
+/* How it works: an icon per step that pops in on its own beat. */
+.mk-step__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.mk-step__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-lg);
+  color: var(--gold-ink);
+  background: var(--gold-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gold) 30%, transparent);
+}
+.mk-step__icon svg {
+  width: 26px;
+  height: 26px;
+}
+.mk-step:hover .mk-step__icon svg {
+  animation: mk-wiggle 620ms var(--ease) both;
+}
+@keyframes mk-wiggle {
+  25% { rotate: -12deg; }
+  50% { rotate: 10deg; scale: 1.12; }
+  75% { rotate: -4deg; }
+}
+[data-armed]:not([data-seen]) .mk-step__icon {
+  opacity: 0;
+  scale: 0.3;
+  rotate: -30deg;
+}
+[data-seen] .mk-step__icon {
+  transition:
+    opacity 400ms var(--ease-out) calc(220ms + var(--i, 0) * 120ms),
+    scale 700ms var(--spring) calc(220ms + var(--i, 0) * 120ms),
+    rotate 700ms var(--spring) calc(220ms + var(--i, 0) * 120ms);
+}
+
+/* Why: the numbered badges spin in. */
+[data-armed]:not([data-seen]) .mk-claim__mark {
+  scale: 0;
+  rotate: -120deg;
+}
+[data-seen] .mk-claim__mark {
+  transition:
+    scale 700ms var(--spring) calc(260ms + var(--i, 0) * 110ms),
+    rotate 700ms var(--spring) calc(260ms + var(--i, 0) * 110ms),
+    transform var(--t-move) var(--spring),
+    box-shadow var(--t-move) var(--ease);
+}
+
+/* Cards tip a fraction as they lift — alternate cards lean opposite ways. */
+.mk-shell :is(.mk-step, .mk-claim).tkr-card:hover {
+  transform: translateY(-6px) rotate(-0.8deg);
+}
+.mk-grid > li:nth-child(even) :is(.mk-step, .mk-claim).tkr-card:hover {
+  transform: translateY(-6px) rotate(0.8deg);
+}
+
+/* The settlement ledger: dotted leaders draw across to their figures (which
+   count up — CountUp.tsx). Where view timelines are missing, the rows slide
+   in too; where they exist, `.tkr-reveal-kids` already does that. */
+.mk-ledger__row dt::after {
+  transform-origin: 0 50%;
+}
+[data-armed]:not([data-seen]) .mk-ledger__row dt::after { scale: 0 1; }
+[data-seen] .mk-ledger__row dt::after { transition: scale 900ms var(--ease-out) 300ms; }
+[data-seen] .mk-ledger__row:nth-child(2) dt::after { transition-delay: 420ms; }
+[data-seen] .mk-ledger__row:nth-child(3) dt::after { transition-delay: 540ms; }
+@supports not (animation-timeline: view()) {
+  [data-armed]:not([data-seen]) .mk-ledger > * {
+    opacity: 0;
+    translate: -14px 0;
+  }
+  [data-seen] .mk-ledger > * {
+    transition:
+      opacity 500ms var(--ease-out),
+      translate 640ms var(--spring-soft),
+      background-color var(--t-micro) var(--ease);
+  }
+  [data-seen] .mk-ledger > :nth-child(2) { transition-delay: 110ms; }
+  [data-seen] .mk-ledger > :nth-child(3) { transition-delay: 220ms; }
+  [data-seen] .mk-ledger > :nth-child(4) { transition-delay: 330ms; }
+}
+
+/* The rider's offer: the two legs slide in, the pins drop, the figures
+   rise one after another. */
+[data-armed]:not([data-seen]) .mk-offer__leg {
+  opacity: 0;
+  translate: 18px 0;
+}
+[data-seen] .mk-offer__leg {
+  transition:
+    opacity 500ms var(--ease-out) 200ms,
+    translate 700ms var(--spring-soft) 200ms;
+}
+[data-seen] .mk-offer__leg--drop { transition-delay: 380ms; }
+[data-armed]:not([data-seen]) .mk-offer__pin span { scale: 0; }
+[data-seen] .mk-offer__pin span { transition: scale 600ms var(--spring) 480ms; }
+[data-armed]:not([data-seen]) .mk-offer__meta > div {
+  opacity: 0;
+  translate: 0 12px;
+}
+[data-seen] .mk-offer__meta > div {
+  transition:
+    opacity 500ms var(--ease-out) 520ms,
+    translate 600ms var(--spring) 520ms;
+}
+[data-seen] .mk-offer__meta > div:nth-child(2) { transition-delay: 620ms; }
+[data-seen] .mk-offer__meta > div:nth-child(3) { transition-delay: 720ms; }
+
+/* The closer: a basket that fruit keeps tumbling into. */
+.mk-basket {
+  display: block;
+  width: clamp(96px, 12vw, 132px);
+  margin-bottom: calc(-1 * var(--s-2));
+}
+.mk-basket svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: mk-basket-squash 4.8s var(--ease) infinite;
+}
+.mk-basket__body { fill: var(--wood); }
+.mk-basket__weave {
+  stroke: var(--wood-dark);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.mk-basket__handle { stroke: var(--wood-dark); }
+.mk-basket__mango { fill: var(--mango-ripe); }
+.mk-basket__leaf { fill: var(--leaf); }
+.mk-basket__carton {
+  fill: var(--carton);
+  stroke: color-mix(in oklab, var(--ink) 20%, transparent);
+  stroke-width: 1.2;
+}
+.mk-basket__wave { fill: var(--mango-juice); }
+.mk-basket__straw { stroke: var(--leaf); }
+.mk-basket__shadow { fill: color-mix(in oklab, var(--ink) 12%, transparent); }
+.mk-basket__drop { animation: mk-basket-drop 4.8s var(--ease-out) infinite both; }
+.mk-basket__drop--b { animation-delay: 0.45s; }
+.mk-basket__drop--c { animation-delay: 0.9s; }
+@keyframes mk-basket-drop {
+  0% { translate: 0 -72px; opacity: 0; }
+  10% { opacity: 1; }
+  22% { translate: 0 6px; }
+  28% { translate: 0 -6px; }
+  34%, 82% { translate: 0 0; opacity: 1; }
+  92%, 100% { translate: 0 -10px; opacity: 0; }
+}
+@keyframes mk-basket-squash {
+  0%, 18%, 40%, 100% { scale: 1 1; }
+  24% { scale: 1.04 0.94; }
+  31% { scale: 0.98 1.03; }
+}
+
+/* The footer wordmark's basket, with a mango that keeps hopping in. */
+.mk-foot__basket {
+  display: inline-block;
+  width: 1.4em;
+  align-self: center;
+}
+.mk-foot__basket svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.mk-foot__fruit { animation: mk-foot-hop 3.2s var(--ease) infinite; }
+@keyframes mk-foot-hop {
+  0%, 70%, 100% { translate: 0 0; }
+  35% { translate: 0 -7px; }
+  50% { translate: 0 1px; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
    SCROLL-DRIVEN EXTRAS — where the browser has view timelines. Elsewhere
    every element below is simply at rest and visible.
    ─────────────────────────────────────────────────────────────────────────── */
@@ -3019,8 +4029,56 @@
   .mk-foot__giant,
   :is(.mk-step, .mk-claim, .mk-prod)::after,
   .mk-btn--solid::after,
-  .mk-check__btn::after {
+  .mk-check__btn::after,
+  .mk-w,
+  .mk-drift,
+  .mk-drift svg,
+  .mk-juicechip,
+  .mk-juice__mango,
+  .mk-juice__fruit,
+  .mk-juice__glass,
+  .mk-juice__fill,
+  .mk-juice__straw,
+  .mk-step:hover .mk-step__icon svg,
+  .mk-basket svg,
+  .mk-basket__drop,
+  .mk-foot__fruit,
+  .mj-cta .mk-btn,
+  .mj *,
+  .mj-rail__fill {
     animation: none !important;
+  }
+  /* The juice loop rests on its last frame: a full glass with its straw. */
+  .mk-juice__mango { opacity: 0; }
+  .mk-juice__fruit { fill: var(--mango-ripe); }
+  .mk-juice__glass,
+  .mk-juice__straw { opacity: 1; scale: 1; translate: 0 0; }
+  .mk-juice__fill { translate: 0 0; }
+  .mk-basket__drop { opacity: 1; translate: 0 0; }
+  /* The mango journey never plays: ScrollScene stays off, and these pin the
+     resting composition even if something set the stage variables. */
+  .mj {
+    --p: 0.92 !important;
+    --s1: 1 !important;
+    --s2: 0 !important;
+    --s3: 0 !important;
+    --s4: 1 !important;
+    --s5: 0.6 !important;
+  }
+  .mj[data-mode] {
+    height: auto !important;
+    padding-block: var(--mk-sec-pad) !important;
+  }
+  .mj .mj-sticky {
+    position: static !important;
+    height: auto !important;
+  }
+  .mj .mj-cap {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+  .mk-shell :is(.mk-step, .mk-claim).tkr-card:hover {
+    transform: none !important;
   }
   .mk-hero__swash path {
     stroke-dashoffset: 0;

@@ -33,11 +33,11 @@ function validEnv(): Record<string, string> {
     // The brand is configuration, not source: the product name and the
     // refresh-cookie name both come from the environment so renaming the
     // product never means a find-and-replace.
-    APP_NAME: 'Tokri',
+    APP_NAME: 'SmartMartKart',
     ORDER_NO_PREFIX: 'TKR',
     REFRESH_COOKIE_NAME: 'tokri_rt',
 
-    CORS_ORIGINS: 'http://localhost:3000,https://tokri.app',
+    CORS_ORIGINS: 'http://localhost:3000,https://smartmartkart.app',
     CORS_CREDENTIALS: 'true',
 
     COOKIE_DOMAIN: 'localhost',

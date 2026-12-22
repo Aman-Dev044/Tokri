@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/brand';
 /**
  * ════════════════════════════════════════════════════════════════════════
  *  EVERYTHING YOU'D LIKE TO KNOW
@@ -40,14 +41,14 @@ const QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
   },
   {
     q: 'Where do the groceries actually come from?',
-    a: 'From shops already on your street — the kirana, the dairy, the bakery. Tokri is not a warehouse with a catalogue stapled on: each order is picked by a real shop near you, and you can browse store by store if you would rather.',
+    a: `From shops already on your street — the kirana, the dairy, the bakery. ${APP_NAME} is not a warehouse with a catalogue stapled on: each order is picked by a real shop near you, and you can browse store by store if you would rather.`,
   },
   {
     q: 'Do you deliver to my area?',
     a: 'Check your PIN code above — it asks the same list the checkout uses, so a yes there is a yes at payment. We are in Bengaluru, Mumbai, New Delhi, Hyderabad, Pune and Ahmedabad so far.',
   },
   {
-    q: 'How do I sell on Tokri?',
+    q: `How do I sell on ${APP_NAME}?`,
     a: 'Apply as a vendor and you get your own console: your catalogue, your stock, your orders and your settlements, kept separate from every other shop on the platform. Approval is a human reading your application, not an automatic yes.',
   },
 ];
@@ -56,7 +57,7 @@ export function Faq() {
   return (
     <section className="mk-sec" id="faq">
       <div className="mk-shell">
-        <header className="mk-sec__head tkr-reveal">
+        <header className="mk-sec__head tkr-reveal" data-inview="">
           <p className="mk-eyebrow">Questions</p>
           <h2 className="mk-title">Everything you&rsquo;d like to know.</h2>
         </header>

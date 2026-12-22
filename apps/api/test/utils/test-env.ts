@@ -36,8 +36,8 @@ export const STATIC_TEST_ENV: Readonly<Record<string, string>> = {
   NODE_ENV: 'test',
   // Brand is configuration: the app refuses to boot without these, and
   // the cookie name must match what the auth spec reads back.
-  APP_NAME: 'Tokri',
-  ORDER_NO_PREFIX: 'TKR',
+  APP_NAME: 'SmartMartKart',
+  ORDER_NO_PREFIX: 'SMK',
   REFRESH_COOKIE_NAME: 'tokri_rt',
 };
 

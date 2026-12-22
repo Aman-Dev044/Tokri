@@ -50,7 +50,7 @@ export function AisleShowcase() {
   return (
     <section className="mk-sec" id="aisles">
       <div className="mk-shell">
-        <header className="mk-sec__head tkr-reveal">
+        <header className="mk-sec__head tkr-reveal" data-inview="">
           <p className="mk-eyebrow">Pillar one</p>
           <h2 className="mk-title">
             Nine aisles. Nine colours.

@@ -377,7 +377,7 @@ function buildTopProducts(): AnalyticsTopProduct[] {
 function buildVendors(): VendorListRow[] {
   const rng = seeded(53);
   return Array.from({ length: 24 }, (_, i) => {
-    const storeName = STORE_NAMES[i % STORE_NAMES.length] ?? 'Mandi Store';
+    const storeName = STORE_NAMES[i % STORE_NAMES.length] ?? 'SmartMartKart Store';
     const suffix = i >= STORE_NAMES.length ? ` ${Math.floor(i / STORE_NAMES.length) + 1}` : '';
     const status: VendorListRow['status'] =
       i % 9 === 0 ? 'pending' : i % 13 === 0 ? 'suspended' : 'approved';
@@ -744,7 +744,7 @@ function buildTeam(): TeamMember[] {
   return [
     {
       id: 'adm-system',
-      name: 'Mandi Super Admin',
+      name: 'SmartMartKart Super Admin',
       email: 'superadmin@example.invalid',
       phone: '9000000001',
       role: 'super_admin',
@@ -755,7 +755,7 @@ function buildTeam(): TeamMember[] {
     },
     {
       id: 'adm-jobs',
-      name: 'Mandi Admin',
+      name: 'SmartMartKart Admin',
       email: 'admin@example.invalid',
       phone: '9000000002',
       role: 'admin',

@@ -130,7 +130,7 @@ export async function FeaturedShelf() {
   return (
     <section className="mk-sec" id="shelf">
       <div className="mk-shell">
-        <header className="mk-sec__head tkr-reveal">
+        <header className="mk-sec__head tkr-reveal" data-inview="">
           <p className="mk-eyebrow">On the shelf today</p>
           <h2 className="mk-title">Simple. Fresh. Local.</h2>
           <p className="mk-lede">

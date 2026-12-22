@@ -57,8 +57,8 @@ describe('GET /settings/public', () => {
     expect(res.status).toBe(200);
     expect(Object.keys(res.body as object).sort()).toEqual(PUBLIC_KEYS);
     expect(res.body).toEqual({
-      platformName: 'Tokri',
-      supportEmail: 'support@tokri.app',
+      platformName: 'SmartMartKart',
+      supportEmail: 'support@smartmartkart.app',
       supportPhone: '9000000000',
       deliveryFeePaise: 2900,
       freeDeliveryThresholdPaise: 49900,
@@ -68,7 +68,7 @@ describe('GET /settings/public', () => {
 
   it('returns stored values, and never the sensitive keys stored beside them', async () => {
     await settings.insertMany([
-      { key: 'platformName', value: 'Tokri Test' },
+      { key: 'platformName', value: 'SmartMartKart Test' },
       { key: 'supportEmail', value: 'help@example.com' },
       { key: 'supportPhone', value: '9123456789' },
       { key: 'deliveryFeePaise', value: 1900 },
@@ -90,7 +90,7 @@ describe('GET /settings/public', () => {
     expect(res.status).toBe(200);
     expect(Object.keys(res.body as object).sort()).toEqual(PUBLIC_KEYS);
     expect(res.body).toEqual({
-      platformName: 'Tokri Test',
+      platformName: 'SmartMartKart Test',
       supportEmail: 'help@example.com',
       supportPhone: '9123456789',
       deliveryFeePaise: 1900,
@@ -126,6 +126,6 @@ describe('GET /settings/public', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.deliveryFeePaise).toBe(2900);
-    expect(res.body.supportEmail).toBe('support@tokri.app');
+    expect(res.body.supportEmail).toBe('support@smartmartkart.app');
   });
 });

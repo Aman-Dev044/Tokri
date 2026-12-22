@@ -107,7 +107,7 @@ describe('Market-wide discovery search (integration)', () => {
       name,
       slug: `${name.toLowerCase().replace(/[^a-z]+/g, '-')}-${n}`,
       images: ['https://example.invalid/x.jpg'],
-      brand: 'Tokri Farms',
+      brand: 'SmartMartKart Farms',
       unit: ProductUnit.G,
       unitValue: 500,
       sku: `MKT-${n}`,

@@ -427,7 +427,6 @@ export function TopBar() {
           </span>
           <span className="mk-brand__word">
             <b>{APP_NAME}</b>
-            <span aria-hidden="true">मंडी</span>
           </span>
         </Link>
 

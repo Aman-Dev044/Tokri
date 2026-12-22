@@ -1,4 +1,4 @@
-# Tokri API reference
+# SmartMartKart API reference
 
 Every endpoint the service exposes — **303** of them — grouped by who may call it.
 
@@ -8,7 +8,7 @@ controllers. Swagger cannot see authorisation, so a reference built from the spe
 alone would describe a deny-by-default API as though every route were open.
 
 A runnable Postman collection of the same thing lives beside this file:
-[`tokri-api.postman_collection.json`](./tokri-api.postman_collection.json).
+[`smartmartkart-api.postman_collection.json`](./smartmartkart-api.postman_collection.json).
 
 ## Authorisation
 

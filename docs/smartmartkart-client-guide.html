@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tokri Platform Guide</title>
+<title>SmartMartKart Platform Guide</title>
 <style>
 :root{
   --bg:#f7f5ef; --paper:#ffffff; --ink:#1d2320; --muted:#5f6b65; --line:#e3dfd4; --soft:#f1eee6;
@@ -191,7 +191,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   <div class="wrap">
     <div class="logo">T</div>
     <div class="grow">
-      <h1>Tokri — Platform Guide</h1>
+      <h1>SmartMartKart — Platform Guide</h1>
       <p>Every role, every menu, and how one order travels through all of them.</p>
     </div>
     <button class="theme-btn" id="themeBtn" type="button">Light / Dark</button>
@@ -208,8 +208,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
     <!-- ============================ OVERVIEW ============================ -->
     <section class="panel" id="p-overview" role="tabpanel">
       <div class="hero">
-        <h2>What is Tokri?</h2>
-        <p>Tokri is a quick-commerce grocery platform, in the style of Blinkit, built for many local stores at once. Nearby kirana, dairy and bakery stores list their products. Customers order from the store closest to them, and a rider delivers in about 20–30 minutes. The Tokri team watches everything from one console and pays each store its share every settlement cycle.</p>
+        <h2>What is SmartMartKart?</h2>
+        <p>SmartMartKart is a quick-commerce grocery platform, in the style of Blinkit, built for many local stores at once. Nearby kirana, dairy and bakery stores list their products. Customers order from the store closest to them, and a rider delivers in about 20–30 minutes. The SmartMartKart team watches everything from one console and pays each store its share every settlement cycle.</p>
         <div class="cards" id="roleCards"></div>
       </div>
 
@@ -249,7 +249,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
           <table class="t">
             <tr><th>Side exit</th><th>When</th><th>Who</th></tr>
             <tr><td><span class="st bad">REJECTED</span></td><td>Store says no to a new (PLACED) order. A reason is required.</td><td>Vendor</td></tr>
-            <tr><td><span class="st bad">CANCELLED</span></td><td>Free for the customer while PLACED. After that, only the store or the Tokri team can cancel (up to Ready for pickup).</td><td>Customer / Vendor / Admin</td></tr>
+            <tr><td><span class="st bad">CANCELLED</span></td><td>Free for the customer while PLACED. After that, only the store or the SmartMartKart team can cancel (up to Ready for pickup).</td><td>Customer / Vendor / Admin</td></tr>
             <tr><td><span class="st bad">DELIVERY_FAILED</span></td><td>Rider couldn't deliver (customer not reachable, wrong address…). A reason is required and a support case opens.</td><td>Rider</td></tr>
             <tr><td><span class="st">ASSIGNED → READY_FOR_PICKUP</span></td><td>Rider went offline before pickup, or the team took the job back. The rider's pick fee is refunded and the job is offered again.</td><td>System / Admin / Vendor</td></tr>
             <tr><td><span class="st">DELIVERY_FAILED → ASSIGNED / CANCELLED</span></td><td>Team sends it out again or cancels it.</td><td>Admin</td></tr>
@@ -268,16 +268,16 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
           </div>
           <div class="mbox" style="border-top:4px solid var(--v)">
             <h4>Store receives</h4>
-            Its item sales minus Tokri's commission, minus refunds and minus its own store coupons.
+            Its item sales minus SmartMartKart's commission, minus refunds and minus its own store coupons.
             <div class="eq">Net = Gross − Commission − Refunds<br>Default commission: 12%</div>
           </div>
           <div class="mbox" style="border-top:4px solid var(--s)">
-            <h4>Tokri keeps</h4>
-            The commission on every delivered order, plus the delivery fee. Platform-wide coupons are paid by Tokri.
+            <h4>SmartMartKart keeps</h4>
+            The commission on every delivered order, plus the delivery fee. Platform-wide coupons are paid by SmartMartKart.
             <div class="eq">Commission % is set per store.<br>A change applies to new orders only.</div>
           </div>
         </div>
-        <div class="tip" style="margin-top:12px"><b>Riders:</b> each job pays <b>₹20 + ₹5 per km</b>, shown on the rider's earnings statement. To accept a job, the rider pays a small <b>pick fee (₹25–₹50)</b> from a prepaid wallet. The fee is refunded if the job is taken away. COD cash the rider collects is shown as owed to Tokri, not as income.</div>
+        <div class="tip" style="margin-top:12px"><b>Riders:</b> each job pays <b>₹20 + ₹5 per km</b>, shown on the rider's earnings statement. To accept a job, the rider pays a small <b>pick fee (₹25–₹50)</b> from a prepaid wallet. The fee is refunded if the job is taken away. COD cash the rider collects is shown as owed to SmartMartKart, not as income.</div>
       </div>
 
       <div class="card map">
@@ -336,7 +336,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
         <ul class="clean" style="margin-top:10px">
           <li>Passwords are shared separately. They are never written in this document.</li>
           <li>For safety, login is limited to 5 tries per minute. A session stays signed in for 7 days.</li>
-          <li><b>Customers</b> sign up themselves with a phone OTP. <b>Stores</b> and <b>riders</b> apply from the same sign-up page and can work once the Tokri team approves them.</li>
+          <li><b>Customers</b> sign up themselves with a phone OTP. <b>Stores</b> and <b>riders</b> apply from the same sign-up page and can work once the SmartMartKart team approves them.</li>
           <li>Hiding a menu is not the security. Every request is checked on the server against the person's role.</li>
         </ul>
       </div>
@@ -360,7 +360,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   </div>
 </main>
 
-<footer>Tokri · platform guide · menus and flows match the current build</footer>
+<footer>SmartMartKart · platform guide · menus and flows match the current build</footer>
 
 <script>
 /* ---------- who's who ---------- */
@@ -387,7 +387,7 @@ customer:{
       what:'One grid of products from every approved, open store near the customer, with search and 8 colour-coded aisles (Fruits, Vegetables, Dairy…).',
       why:'The front door. Customers find what they want quickly, and each product shows which store it comes from.',
       flow:[['C','Opens the site. Browsing works even without logging in.'],['C','Shares location by GPS, or types a PIN code if GPS is blocked.'],['X','Shows only stores whose delivery radius covers that location, nearest first.'],['C','Searches or taps an aisle, then adds items to the basket.']],
-      links:[['vendor','products','Products shown here are the ones stores list in their Products menu'],['admin','catalog','The Tokri team can hide any product from the Catalog'],['superadmin','settings','The default delivery radius is set in Settings']]},
+      links:[['vendor','products','Products shown here are the ones stores list in their Products menu'],['admin','catalog','The SmartMartKart team can hide any product from the Catalog'],['superadmin','settings','The default delivery radius is set in Settings']]},
     aisle:{label:'Aisles', route:'/aisle/[aisle]',
       what:'A single aisle (e.g. Dairy & Eggs). If a basket is already open, it shows that store\'s shelf. Otherwise it shows the aisle across all stores.',
       why:'Browse one category the way you would walk down a shop aisle.',
@@ -450,12 +450,12 @@ customer:{
 
 vendor:{
   label:'Vendor', key:'V', home:'/vendor',
-  intro:'A local store owner (kirana, dairy, bakery…). They run their shop on Tokri: list products, keep stock right, accept and pack orders, and see what they will be paid.',
+  intro:'A local store owner (kirana, dairy, bakery…). They run their shop on SmartMartKart: list products, keep stock right, accept and pack orders, and see what they will be paid.',
   login:'vendor@grocery.in', groups:[['Start',['join']],['Daily work',['dashboard','orders','products','inventory','partners']],['Money & setup',['earnings','settings']]],
   menus:{
     join:{label:'How a store joins', route:'/signup → Sell',
       what:'The "Sell" tab on the sign-up page: owner name, email, mobile, password, store name, full address and a map pin.',
-      why:'This is how new stores come onto Tokri.',
+      why:'This is how new stores come onto SmartMartKart.',
       flow:[['V','Fills the Sell form and submits.'],['X','Creates the store as Pending. The commission % comes from platform Settings, not from the applicant.'],['A','Reviews the application in Approvals and approves or rejects it with a reason.',true],['V','Once approved, logs in and sets up products, stock and hours.']],
       links:[['admin','approvals','Where the team approves the store'],['superadmin','settings','Default commission for new stores']]},
     dashboard:{label:'Dashboard', route:'/vendor',
@@ -484,14 +484,14 @@ vendor:{
       links:[['admin','stock','Low and out-of-stock items show up as team alerts'],['customer','cart','The cart checks this stock live']]},
     partners:{label:'Delivery partners', route:'/vendor/partners',
       what:'The store\'s own riders: status, vehicle, online/free state.',
-      why:'Stores with their own delivery boys can use them alongside Tokri\'s rider pool.',
+      why:'Stores with their own delivery boys can use them alongside SmartMartKart\'s rider pool.',
       flow:[['V','Adds a rider: name, phone, vehicle and a password (shown only once).'],['X','Creates a rider login that is active immediately.'],['V','Assigns a Ready order to one of its free riders, or lets the system choose.'],['V','Can suspend or re-activate a rider.']],
       links:[['rider','dashboard','These riders use the same Rider app'],['admin','riders','The team sees them in Riders']]},
     earnings:{label:'Earnings', route:'/vendor/earnings',
       what:'Gross − commission − refunds = what you receive, for Today, 7 days or 30 days. Also top products, the ledger and the list of settlements.',
       why:'Total transparency about what the store will be paid, and when.',
       flow:[['X','Each delivered order adds a Sale line and a Commission line to the ledger.'],['S','The super admin generates the settlement for a period.'],['S','Marks it paid with the bank reference once the transfer is done.'],['V','Sees the settlement as Paid, with the reference number.']],
-      notes:['Only delivered orders count. The commission rate is fixed on each order when it is placed. The delivery fee belongs to Tokri, not the store.'],
+      notes:['Only delivered orders count. The commission rate is fixed on each order when it is placed. The delivery fee belongs to SmartMartKart, not the store.'],
       links:[['superadmin','settlements','Where payouts are generated and marked paid'],['superadmin','vendors','Where commission % is set']]},
     settings:{label:'Store settings', route:'/vendor/settings',
       what:'Store name and description, address, map pin, delivery radius (km), opening hours per day, COD on/off and the maximum COD order value. Commission, approval status and rating are shown read-only.',
@@ -508,7 +508,7 @@ rider:{
   menus:{
     join:{label:'How a rider joins', route:'/signup → Rider',
       what:'The "Rider" tab on the sign-up page. A store can also add its own riders directly.',
-      why:'Brings riders into Tokri\'s shared delivery pool.',
+      why:'Brings riders into SmartMartKart\'s shared delivery pool.',
       flow:[['R','Applies from the Rider tab.'],['X','The account is created as Pending.'],['A','Approves or rejects it in Approvals.',true],['R','Logs in and completes KYC (Verify) before taking jobs.']],
       links:[['admin','approvals','Where the team approves riders'],['vendor','partners','Stores can add their own riders']]},
     dashboard:{label:'Dashboard', route:'/delivery',
@@ -538,11 +538,11 @@ rider:{
     verify:{label:'Verify (KYC)', route:'/delivery/profile',
       what:'Aadhaar, PAN and driving-licence numbers, the status (not started → submitted → verified / rejected) and a 24-hour review countdown.',
       why:'Only verified riders can accept jobs. This keeps customers safe.',
-      flow:[['R','Enters the document numbers and submits.'],['A','The Tokri team reviews and verifies or rejects.',true],['R','Gets a live update and a notification. If rejected, can submit again.']],
+      flow:[['R','Enters the document numbers and submits.'],['A','The SmartMartKart team reviews and verifies or rejects.',true],['R','Gets a live update and a notification. If rejected, can submit again.']],
       warn:'Document photo upload needs file storage (S3). Number-only submission works.',
       links:[['admin','riders','The team reviews rider KYC'],['rider','offers','KYC unlocks Accept']]},
     earnings:{label:'Earnings', route:'/delivery/earnings',
-      what:'Today\'s figures, a 30-day statement and day-by-day bars. COD collected is shown separately as cash owed to Tokri.',
+      what:'Today\'s figures, a 30-day statement and day-by-day bars. COD collected is shown separately as cash owed to SmartMartKart.',
       why:'The rider can see what they made.',
       flow:[['X','Every delivered job adds ₹20 + ₹5/km to the statement.'],['R','Checks today and the last 30 days.']],
       links:[['rider','history','Each job behind the number']]},
@@ -556,7 +556,7 @@ rider:{
 
 admin:{
   label:'Admin', key:'A', home:'/admin',
-  intro:'The Tokri operations team. They keep the marketplace running minute by minute: approve stores and riders, watch live orders, fix stuck deliveries and handle complaints. Money and platform settings are left to the Super Admin.',
+  intro:'The SmartMartKart operations team. They keep the marketplace running minute by minute: approve stores and riders, watch live orders, fix stuck deliveries and handle complaints. Money and platform settings are left to the Super Admin.',
   login:'admin@tokri.app',
   groups:[['Right now',['dashboard','board','dispatch','approvals','issues','stock']],['Marketplace',['orders','vendors','customers','riders','catalog','coupons']],['Platform',['audit']]],
   menus:{
@@ -577,7 +577,7 @@ admin:{
       links:[['vendor','orders','Orders arrive here after "Ready"'],['rider','offers','The rider receives the job'],['admin','audit','Every assignment is logged']]},
     approvals:{label:'Approvals', route:'/admin/approvals',
       what:'Two queues: stores waiting (location, radius, commission, COD) and riders waiting (vehicle, contact). Clicking a row opens the full application.',
-      why:'Nobody sells or delivers on Tokri until the team lets them in.',
+      why:'Nobody sells or delivers on SmartMartKart until the team lets them in.',
       flow:[['V','A store or rider applies from Sign up.'],['A','Opens the application.'],['A','Approve, or Reject with a reason ("what would they have to fix?").',true],['X','Approved stores appear in the shop. Approved riders can log in (and must then finish KYC).']],
       links:[['vendor','join','Store application'],['rider','join','Rider application'],['admin','vendors','Approved stores live here']]},
     issues:{label:'Issues', route:'/admin/issues',
@@ -606,7 +606,7 @@ admin:{
       flow:[['A','Looks up a customer.'],['A','Suspends the account if needed. The customer is logged out on the next request.']],
       links:[['customer','signup','Where customers come from'],['admin','orders','Their orders']]},
     riders:{label:'Riders', route:'/admin/riders',
-      what:'The whole fleet: own-store or Tokri pool, vehicle, presence (online, free, on a run, offline), active order, completed jobs and last location ping. The detail page has performance, delivery history, wallet and the KYC panel.',
+      what:'The whole fleet: own-store or SmartMartKart pool, vehicle, presence (online, free, on a run, offline), active order, completed jobs and last location ping. The detail page has performance, delivery history, wallet and the KYC panel.',
       why:'Know how many riders are available and how each one performs.',
       flow:[['A','Opens a rider to see the current job, performance and history.'],['A','Reviews KYC in the KYC panel on the rider page: Verify, or Reject with a reason.',true],['A','Suspends or reinstates. A suspended rider goes offline at once, and any job they hold must be re-assigned in Dispatch.']],
       links:[['rider','dashboard','The rider\'s own app'],['admin','dispatch','Re-assign jobs'],['rider','verify','Rider KYC']]},
@@ -619,7 +619,7 @@ admin:{
       what:'Discount codes: flat or %, minimum order, maximum discount, total and per-user limits, valid dates, on/off.',
       why:'Marketing: bring customers back and push sales.',
       flow:[['A','Creates a code (4–24 characters) with its rules.'],['C','Customer applies it at checkout.'],['X','Checks the dates, minimum order and limits.',true],['X','Counts each redemption. A redeemed coupon can be switched off but not deleted.']],
-      notes:['A platform coupon is paid by Tokri. A store-specific coupon comes off that store\'s payout.'],
+      notes:['A platform coupon is paid by SmartMartKart. A store-specific coupon comes off that store\'s payout.'],
       links:[['customer','checkout','Applied at checkout'],['superadmin','reports','Discounts in Reports']]},
     audit:{label:'Audit log', route:'/admin/audit',
       what:'Every change anyone made: who, their role, what changed (before → after), when, and from which IP.',
@@ -649,7 +649,7 @@ superadmin:{
       links:[['customer','checkout','Where payments start'],['admin','orders','The order behind each payment']]},
     settlements:{label:'Settlements', route:'/admin/settlements', superOnly:true,
       what:'Store payouts: store, period, gross − commission − refunds = net payable, and the status (pending, processing, paid, failed). A row is flagged if the maths doesn\'t add up.',
-      why:'How stores get paid. This is the money promise Tokri makes to each store.',
+      why:'How stores get paid. This is the money promise SmartMartKart makes to each store.',
       flow:[['S','Taps Generate and picks the period (e.g. last Monday to Sunday).'],['X','Takes the delivered orders, creates one settlement per store and attaches the ledger lines. Running it twice for the same period is safely skipped.'],['S','Sends the bank transfer outside the system.'],['S','Marks the settlement paid with the bank / UTR reference.'],['V','The store sees it as Paid in Earnings.']],
       notes:['The system does not move money by itself. It records what was paid.'],
       links:[['vendor','earnings','The store\'s view'],['admin','audit','Every payout is logged']]},

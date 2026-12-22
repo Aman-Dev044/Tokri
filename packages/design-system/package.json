@@ -2,7 +2,7 @@
   "name": "@mandi/design-system",
   "version": "0.1.0",
   "private": true,
-  "description": "Mandi design system — chromatic aisles, circadian ground, ink & paper.",
+  "description": "SmartMartKart design system — chromatic aisles, circadian ground, ink & paper.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

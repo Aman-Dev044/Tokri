@@ -69,7 +69,7 @@ describe('AllExceptionsFilter — the 5xx disclosure boundary', () => {
     // namespace. A stub keeps this a unit test.
     const config = {
       getOrThrow: (key: string) => {
-        if (key === 'brand.name') return 'Tokri';
+        if (key === 'brand.name') return 'SmartMartKart';
         throw new Error(`unexpected config key: ${key}`);
       },
     } as unknown as ConfigService;
@@ -176,7 +176,7 @@ describe('AllExceptionsFilter — the 5xx disclosure boundary', () => {
   it('renders the RFC 7807 envelope from the brand name', () => {
     const sent = run(new BadRequestException('nope'));
 
-    expect(sent.body?.type).toBe('https://tokri.app/errors/400');
+    expect(sent.body?.type).toBe('https://smartmartkart.app/errors/400');
     expect(sent.body?.status).toBe(400);
     expect(sent.body?.instance).toBe('/api/v1/anything');
     expect(typeof sent.body?.timestamp).toBe('string');

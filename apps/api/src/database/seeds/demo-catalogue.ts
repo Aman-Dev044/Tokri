@@ -417,7 +417,7 @@ export const DEMO_COUPONS: readonly DemoCouponSpec[] = [
     code: 'WELCOME50', type: 'flat', value: 5000, minOrder: 19900, maxDiscount: null,
     usageLimit: 0, usedCount: 402, perUserLimit: 1,
     fromOffsetDays: -90, toOffsetDays: 90, isActive: true,
-    description: 'Rs 50 off your first Mandi order', vendorIndex: null,
+    description: 'Rs 50 off your first order', vendorIndex: null,
   },
   {
     code: 'WEEKEND15', type: 'percent', value: 15, minOrder: 39900, maxDiscount: 10000,

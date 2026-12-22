@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Tokri API console</title>
+    <title>SmartMartKart API console</title>
 
     <!--
       ════════════════════════════════════════════════════════════════════
@@ -282,7 +282,7 @@
 
   <body>
     <header>
-      <div class="brand">Tokri <span>API console</span></div>
+      <div class="brand">SmartMartKart <span>API console</span></div>
 
       <label class="field">
         base
@@ -338,7 +338,7 @@
         // Tokens survive a reload: signing in five times because you
         // refreshed the page is exactly the friction that makes a console
         // go unused. They are scoped to this origin and this tool.
-        const STORE = 'tokri.console.v1';
+        const STORE = 'smartmartkart.console.v1';
         const saved = (() => {
           try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch { return {}; }
         })();
@@ -517,7 +517,7 @@
               type: 'password',
               placeholder: 'password',
               autocomplete: 'off',
-              name: 'tokri-console-secret',
+              name: 'smartmartkart-console-secret',
             });
             const remember = el('input', { type: 'checkbox' });
             remember.checked = true;

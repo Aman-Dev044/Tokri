@@ -1,6 +1,6 @@
-# Tokri — server deployment runbook (HTTPS, keys, verification)
+# SmartMartKart — server deployment runbook (HTTPS, keys, verification)
 
-Server: `49.13.70.253`, repo at `~/Tokri/Tokri`, pm2 processes `tokri-api` (port 9988) and `tokri-web` (port 9989).
+Server: `49.13.70.253`, repo at `~/Tokri/Tokri`, pm2 processes `tokri-api` (port 9988) and `tokri-web` (port 9989). The folder and pm2 names keep the old project name on purpose: renaming them on a running server would only add risk.
 
 This runbook covers the server-side items from the mobile team's *Remaining Backend & Server Work* list. The code side is already done. Each step below is something only the server owner can do.
 
@@ -35,24 +35,24 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST "$API/auth/switch-role"        
 iOS App Transport Security blocks plain `http://` on real devices, and both app stores flag it.
 
 1. Buy or choose a domain and create two DNS **A** records that point to `49.13.70.253`:
-   - `tokri.<your-domain>` → for the website and consoles
-   - `api.tokri.<your-domain>` → for the REST API and Socket.IO
+   - `smartmartkart.<your-domain>` → for the website and consoles
+   - `api.smartmartkart.<your-domain>` → for the REST API and Socket.IO
 2. Open ports **80** and **443** in the firewall or Hetzner cloud firewall.
 3. On the server, from the repo root:
 
    ```bash
-   sudo bash deploy/setup-https.sh tokri.<your-domain> api.tokri.<your-domain> <your-email>
+   sudo bash deploy/setup-https.sh smartmartkart.<your-domain> api.smartmartkart.<your-domain> <your-email>
    ```
 
-   The script installs nginx and certbot, issues Let's Encrypt certificates and installs `deploy/nginx/tokri.conf.template`. It proxies 443 to 9988/9989 and supports WebSocket upgrades for `/socket.io/`. Certificates renew automatically.
+   The script installs nginx and certbot, issues Let's Encrypt certificates and installs `deploy/nginx/smartmartkart.conf.template`. It proxies 443 to 9988/9989 and supports WebSocket upgrades for `/socket.io/`. Certificates renew automatically.
 
 ## 3. Point the apps at HTTPS
 
 `apps/api/.env`:
 
 ```ini
-CORS_ORIGINS=https://tokri.<your-domain>
-COOKIE_DOMAIN=tokri.<your-domain>
+CORS_ORIGINS=https://smartmartkart.<your-domain>
+COOKIE_DOMAIN=smartmartkart.<your-domain>
 COOKIE_SECURE=true
 TRUST_PROXY=loopback          # the API sits behind nginx on the same host
 ```
@@ -62,9 +62,9 @@ TRUST_PROXY=loopback          # the API sits behind nginx on the same host
 `apps/web/.env.local`:
 
 ```ini
-NEXT_PUBLIC_API_URL=https://api.tokri.<your-domain>/api/v1
-NEXT_PUBLIC_SOCKET_URL=https://api.tokri.<your-domain>
-NEXT_PUBLIC_SITE_URL=https://tokri.<your-domain>
+NEXT_PUBLIC_API_URL=https://api.smartmartkart.<your-domain>/api/v1
+NEXT_PUBLIC_SOCKET_URL=https://api.smartmartkart.<your-domain>
+NEXT_PUBLIC_SITE_URL=https://smartmartkart.<your-domain>
 ```
 
 Then rebuild the web app, because these values are baked in at build time:
@@ -79,7 +79,7 @@ Once everything works on HTTPS, close 9988 and 9989 to the internet. nginx reach
 sudo ufw deny 9988 && sudo ufw deny 9989     # or remove them from the cloud firewall
 ```
 
-Send the mobile team the new base URLs: `https://api.tokri.<your-domain>/api/v1` and the socket URL `https://api.tokri.<your-domain>`.
+Send the mobile team the new base URLs: `https://api.smartmartkart.<your-domain>/api/v1` and the socket URL `https://api.smartmartkart.<your-domain>`.
 
 ## 4. Payment, storage and push keys
 
@@ -96,7 +96,7 @@ All of these go in `apps/api/.env`. Run `pm2 restart tokri-api` after editing it
 
 **OTPs without SMS/email.** In production an OTP that cannot be delivered is refused with 503, so nobody waits for a code that never comes. For a **test** server with no SMS provider yet, `OTP_DEV_ECHO=true` returns the code in the API response, as development does. **Remove it before a real launch**, because it defeats phone verification.
 
-Razorpay webhook URL to register in the dashboard: `https://api.tokri.<your-domain>/api/v1/webhooks/razorpay`.
+Razorpay webhook URL to register in the dashboard: `https://api.smartmartkart.<your-domain>/api/v1/webhooks/razorpay`.
 
 **S3 CORS.** The apps `PUT` straight to the presigned `uploadUrl`, so the bucket must allow it. Edit `deploy/s3-cors.json`: replace `__WEB_DOMAIN__`, and add any other web origins. The native apps send no Origin header and need no entry. Then:
 

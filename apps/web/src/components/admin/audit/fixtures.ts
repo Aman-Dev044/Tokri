@@ -86,7 +86,7 @@ export const AUDIT_FIXTURE: readonly AuditRow[] = [
   {
     id: 'aud_03',
     actorId: 'sys_00',
-    actorName: 'Mandi system',
+    actorName: 'SmartMartKart system',
     actorRole: 'system',
     action: 'order.status.transition',
     entity: 'Order',
@@ -272,7 +272,7 @@ export const AUDIT_FIXTURE: readonly AuditRow[] = [
   {
     id: 'aud_12',
     actorId: 'sys_00',
-    actorName: 'Mandi system',
+    actorName: 'SmartMartKart system',
     actorRole: 'system',
     action: 'settlement.generate',
     entity: 'Settlement',

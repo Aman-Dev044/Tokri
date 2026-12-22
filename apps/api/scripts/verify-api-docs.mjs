@@ -41,7 +41,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = new URL('../../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-const COLLECTION = join(ROOT, 'docs', 'tokri-api.postman_collection.json');
+const COLLECTION = join(ROOT, 'docs', 'smartmartkart-api.postman_collection.json');
 const BASE = process.env.DOCS_API_URL ?? 'http://localhost:4000/api/v1';
 
 /**

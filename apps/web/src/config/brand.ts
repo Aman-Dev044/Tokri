@@ -24,7 +24,7 @@
  *
  * ── NO FALLBACK ────────────────────────────────────────────────────────────
  * Deliberately required, like every other value in `env.ts`. A default of
- * "Tokri" here would mean a misconfigured deployment ships someone else's
+ * "SmartMartKart" here would mean a misconfigured deployment ships someone else's
  * brand name and nobody notices until a customer points at the tab title.
  */
 
@@ -58,10 +58,10 @@ export const APP_TAGLINE: string = required(
 /** Lowercase form for wordmarks and URLs. */
 export const APP_NAME_LOWER: string = APP_NAME.toLowerCase();
 
-/** `Tokri — fill your basket`. The default document title and OG title. */
+/** `SmartMartKart — fill your basket`. The default document title and OG title. */
 export const APP_TITLE = `${APP_NAME} — ${APP_TAGLINE}`;
 
-/** `%s · Tokri`. Next's per-page title template. */
+/** `%s · SmartMartKart`. Next's per-page title template. */
 export const APP_TITLE_TEMPLATE = `%s · ${APP_NAME}`;
 
 /** Longer description for metadata, the manifest and share cards. */

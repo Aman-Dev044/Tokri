@@ -1,10 +1,10 @@
 # ════════════════════════════════════════════════════════════════════════
-#  Tokri behind HTTPS — nginx site template
+#  SmartMartKart behind HTTPS — nginx site template
 # ════════════════════════════════════════════════════════════════════════
 #
 #  Rendered by deploy/setup-https.sh, which replaces:
-#    __WEB_DOMAIN__   the storefront / consoles   (e.g. tokri.example.in)
-#    __API_DOMAIN__   REST + Socket.IO            (e.g. api.tokri.example.in)
+#    __WEB_DOMAIN__   the storefront / consoles   (e.g. smartmartkart.example.in)
+#    __API_DOMAIN__   REST + Socket.IO            (e.g. api.smartmartkart.example.in)
 #
 #  The Node processes keep listening on 9988 (API) and 9989 (web); nginx
 #  terminates TLS on 443 and proxies to them over loopback. Set
@@ -46,7 +46,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/__API_DOMAIN__/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers off;
-    ssl_session_cache shared:TokriSSL:10m;
+    ssl_session_cache shared:SmartMartKartSSL:10m;
     ssl_session_timeout 1d;
 
     # Product images and KYC photos go straight to S3 with a presigned
@@ -90,7 +90,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/__WEB_DOMAIN__/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers off;
-    ssl_session_cache shared:TokriSSL:10m;
+    ssl_session_cache shared:SmartMartKartSSL:10m;
     ssl_session_timeout 1d;
 
     client_max_body_size 10m;

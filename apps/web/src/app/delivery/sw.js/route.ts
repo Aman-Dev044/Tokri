@@ -105,7 +105,7 @@ const OFFLINE_HTML = [
   'background:#ffffff;color:#1a1a1a;font:600 1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}',
   'h1{font-size:1.8rem;font-weight:800;letter-spacing:-.03em;margin:0 0 .5rem}p{margin:0 0 1.25rem;max-width:32ch;opacity:.82}',
   'button{min-height:64px;padding:0 1.75rem;font:inherit;font-size:1.1rem;font-weight:800;',
-  'border-radius:999px;border:0;background:#55cc70;color:#0d3b29;cursor:pointer}',
+  'border-radius:999px;border:0;background:#258b3e;color:#ffffff;cursor:pointer}',
   '</style></head><body><main><h1>No connection</h1>',
   '<p>${APP_NAME} cannot be reached right now. Your delivery has not been lost &mdash; reconnect and it will still be here.</p>',
   '<button type="button" onclick="location.reload()">Try again</button>',

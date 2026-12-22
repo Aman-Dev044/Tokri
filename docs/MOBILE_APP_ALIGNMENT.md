@@ -1,4 +1,4 @@
-# Smart-Mart apps ↔ Tokri backend
+# Smart-Mart apps ↔ SmartMartKart backend
 
 This document answers two documents from the mobile team:
 - *Smart-Mart_Backend_Alignment_Handoff.pdf* (2026-12-14): the customer and rider app.
@@ -6,7 +6,7 @@ This document answers two documents from the mobile team:
 
 ## Which backend is canonical
 
-**Tokri** (`apps/api`, NestJS) is the backend for all three Smart-Mart apps: customer, delivery and vendor.
+**SmartMartKart** (`apps/api`, NestJS — formerly "SmartMartKart") is the backend for all three Smart-Mart apps: customer, delivery and vendor.
 
 ```
 REST    https://<host>/api/v1          today: http://49.13.70.253:9988/api/v1
@@ -257,7 +257,7 @@ Every amount is integer paise. Errors carry `errors.code`.
 
 ### Added in the 2026-12-17 release (gaps report + Become a Delivery Partner)
 
-- **Become a Delivery Partner (customer app, Profile → "Earn with Tokri").** Show it only while `GET /auth/me` `roles` lacks `delivery`. It is a 4-step wizard on `/auth/me/rider-onboarding` (CUSTOMER token):
+- **Become a Delivery Partner (customer app, Profile → "Earn with SmartMartKart").** Show it only while `GET /auth/me` `roles` lacks `delivery`. It is a 4-step wizard on `/auth/me/rider-onboarding` (CUSTOMER token):
   1. `GET /auth/me/rider-onboarding` returns `{step, vehicle, details, otp, application}`. `step` is `vehicle` → `details` → `otp` → `submitted` → `active`. Resume at `step`. `details` is prefilled with the account's name, phone and email.
   2. `PUT …/vehicle {vehicleType, vehicleNumber?}`. The number is required unless `bicycle`, and is checked for a real Indian format and for not being registered to another rider. Errors: `VEHICLE_NUMBER_INVALID`, `VEHICLE_ALREADY_REGISTERED`.
   3. `PUT …/details {name, phone, email?, aadhaarNumber, panNumber, drivingLicenceNumber}`. Email is optional. Aadhaar is checked with its checksum, the PAN must be an individual's, the licence must start with a state code, and nothing may belong to another account. Errors: `AADHAAR_INVALID`, `*_ALREADY_REGISTERED`, `PHONE_IN_USE`, `EMAIL_IN_USE`; `errors.field` names the input.

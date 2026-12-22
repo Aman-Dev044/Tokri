@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Mandi: the basket monogram. Moss on paper in light, and the media query
+  <!-- SmartMartKart: the basket monogram. App green on white in light, and the media query
        flips it for dark so the tab icon reads on either browser chrome. -->
   <style>
-    .g { fill: #f2f4ee; }
-    .i { stroke: #14150f; }
-    .a { fill: #2f6b3c; }
+    .g { fill: #ffffff; }
+    .i { stroke: #1a632c; }
+    .a { fill: #258b3e; }
     @media (prefers-color-scheme: dark) {
-      .g { fill: #0f110c; }
-      .i { stroke: #e9ece0; }
-      .a { fill: #4e8c3f; }
+      .g { fill: #0d1410; }
+      .i { stroke: #eaf5ed; }
+      .a { fill: #28a745; }
     }
   </style>
   <rect class="g" width="32" height="32" rx="7"/>

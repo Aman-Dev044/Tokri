@@ -9,7 +9,7 @@
  * Writes two files into `docs/`:
  *
  *   · API.md                            — a reference to read
- *   · tokri-api.postman_collection.json  — a collection to run
+ *   · smartmartkart-api.postman_collection.json  — a collection to run
  *
  * Both come from the same two sources, so they cannot disagree with each
  * other or drift from the service:
@@ -507,7 +507,7 @@ function buildCollection(spec, roles, rows, publicCount, total) {
 
   return {
     info: {
-      name: 'Tokri API',
+      name: 'SmartMartKart API',
       description: introduction(publicCount, total),
       schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
     },
@@ -534,7 +534,7 @@ const GUARD_CHAIN =
   'ThrottlerGuard -> JwtAuthGuard -> RolesGuard -> VendorScopeGuard -> ResourceOwnerGuard';
 
 function introduction(publicCount, total) {
-  return `# Tokri API
+  return `# SmartMartKart API
 
 Multi-vendor grocery delivery. Every endpoint the service exposes, grouped
 by **who is allowed to call it**.
@@ -578,7 +578,7 @@ function buildMarkdown(spec, rows, publicCount, total) {
   for (const row of rows) buckets.get(sectionFor(row.info)).push(row);
 
   const out = [
-    '# Tokri API reference',
+    '# SmartMartKart API reference',
     '',
     `Every endpoint the service exposes — **${total}** of them — grouped by who may call it.`,
     '',
@@ -588,7 +588,7 @@ function buildMarkdown(spec, rows, publicCount, total) {
     'alone would describe a deny-by-default API as though every route were open.',
     '',
     'A runnable Postman collection of the same thing lives beside this file:',
-    '[`tokri-api.postman_collection.json`](./tokri-api.postman_collection.json).',
+    '[`smartmartkart-api.postman_collection.json`](./smartmartkart-api.postman_collection.json).',
     '',
     '## Authorisation',
     '',
@@ -867,7 +867,7 @@ function buildConsole(spec, rows) {
 
 mkdirSync(DOCS, { recursive: true });
 writeFileSync(
-  join(DOCS, 'tokri-api.postman_collection.json'),
+  join(DOCS, 'smartmartkart-api.postman_collection.json'),
   `${JSON.stringify(buildCollection(spec, roles, rows, publicCount, total), null, 2)}\n`,
 );
 writeFileSync(join(DOCS, 'API.md'), buildMarkdown(spec, rows, publicCount, total));
@@ -929,7 +929,7 @@ for (const row of rows) {
 const rel = (p) => relative(ROOT, p).split(sep).join('/');
 console.log(`\n${total} endpoints documented\n`);
 console.log(`  ${rel(join(DOCS, 'API.md'))}`);
-console.log(`  ${rel(join(DOCS, 'tokri-api.postman_collection.json'))}`);
+console.log(`  ${rel(join(DOCS, 'smartmartkart-api.postman_collection.json'))}`);
 console.log(`  ${rel(CONSOLE_DATA)}  ->  http://localhost:3000/api-console.html\n`);
 console.log(
   [

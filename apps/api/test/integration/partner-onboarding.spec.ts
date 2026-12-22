@@ -26,7 +26,7 @@ const oid = (id: string) => new Types.ObjectId(id);
 const S3_ENV = {
   S3_ENDPOINT: 'https://s3.ap-south-1.amazonaws.com',
   S3_REGION: 'ap-south-1',
-  S3_BUCKET: 'tokri-test-bucket',
+  S3_BUCKET: 'smartmartkart-test-bucket',
   S3_ACCESS_KEY_ID: 'AKIATESTONLYEXAMPLE1',
   S3_SECRET_ACCESS_KEY: 'test-only-secret-not-a-real-key-000000000',
 };
@@ -399,7 +399,7 @@ describe('Partner onboarding & account security (integration)', () => {
       const c = await customer();
       const pre = await as(c.token, 'post', '/auth/me/avatar/upload-url').send({ contentType: 'image/jpeg', sizeBytes: 120_000 });
       expect(pre.status).toBe(201);
-      expect(pre.body.publicUrl).toContain(`/tokri-test-bucket/users/${c.id}/avatar/`);
+      expect(pre.body.publicUrl).toContain(`/smartmartkart-test-bucket/users/${c.id}/avatar/`);
       expect(pre.body.uploadUrl).toContain('X-Amz-Signature=');
 
       const foreign = await as(c.token, 'put', '/auth/me/avatar').send({ url: 'https://evil.example.com/x.jpg' });

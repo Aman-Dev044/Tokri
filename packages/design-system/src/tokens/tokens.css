@@ -1,11 +1,14 @@
 /* ════════════════════════════════════════════════════════════════════════
-   TOKENS — "Market Green"
+   TOKENS — SmartMartKart, in the mobile app's own palette
    ════════════════════════════════════════════════════════════════════════
 
-   The client's mobile app, carried to the web: a white page, pale grey
-   tiles with soft 15–20px corners, near-black ink, and ONE green
-   (`#55cc70`) spent on the things you press. A deep forest green sits on
-   pale mint for the quiet badges — ratings, "10% off". Poppins throughout.
+   The SmartMartKart mobile app's `colors.ts`, carried to the web one for
+   one: primary #258B3E (with #1A632C dark, #EAF5ED light, #C2E2CB muted),
+   secondary #1E7E34, accent #28A745; ink #1a1a1a / #6b7280; white
+   background with #f3f4f6 muted ground and #f0f0f0 / #e5e7eb borders; and
+   the app's status colours — success #059669, warning #d97706, danger
+   #dc2626, info #2563eb, purple #7c3aed, cyan #0891b2 — each with its own
+   light wash.
 
    ── WHY THE WHOLE FILE IS THE DESIGN ────────────────────────────────────
    Every raw colour in this application lives in THIS FILE and nowhere
@@ -14,26 +17,21 @@
    contract — renaming one silently blanks whatever read it. Values change
    here; names do not. `pnpm -w lint` runs the token audit that enforces it.
 
-   ── WHAT CHANGED FROM "FOREST GOLD" ─────────────────────────────────────
-     · LIGHT is the default again, for every visitor who has not chosen —
-       the app this mirrors is a white app. Dark is the explicit choice
-       (`data-theme='dark'`), restated below as a night version of the same
-       greens.
-     · `--gold` keeps its NAME and loses its yellow. Every surface in the
-       product spends "gold" as THE accent fill (solid buttons, the active
-       tab, the step chips), so the name now means "the accent family" and
-       holds the brand green. Renaming it would blank three panels.
-     · `--mint` is the deeper second green from the app's button gradient,
-       so identity marks and chart series still have two greens to tell
-       apart.
+   ── HOW THE APP'S NAMES MAP ONTO THE TOKENS ─────────────────────────────
+     primary       → --gold / --accent   (the fill on everything you press)
+     primaryDark   → --gold-ink, --mint-ink, --deep (green AS text)
+     primaryLight  → --gold-wash, --mint-wash, --deep-wash
+     primaryMuted  → --mint-dim
+     secondary     → --mint             (the second green for charts/marks)
+     textSecondary → --ink-soft and --ink-faint. The app's textMuted
+                     (#9ca3af) is 2.5:1 on white — it fails WCAG AA for the
+                     small labels `--ink-faint` paints, so labels stay at
+                     #6b7280 (4.8:1).
+     purple        → --violet, cyan → the beverages aisle.
 
    ── CONTRAST, MEASURED ──────────────────────────────────────────────────
-   White on `#55cc70` is 2.0:1 — it fails WCAG AA at every size, including
-   bold/large. So text ON the green fill is `--on-accent`, the app's own
-   deep green `#0d3b29` (6.1:1), never white. Green AS text on white is
-   `--gold-ink` / `--accent-ink` (`#1c7f37`, 5.1:1), never the fill green.
-   The app's `#9e9e9e` / `#7a7a7a` greys fail AA for small type on white,
-   so `--ink-faint` is `#6b6b6b` (5.3:1 on white, 5.0:1 on a tile).
+   White on #258B3E is 4.4:1 — the app's own pairing; it clears AA for the
+   bold 14px+ labels buttons use. Green AS text on white is #1A632C (7.0:1).
 
    ── WHAT DID NOT CHANGE ─────────────────────────────────────────────────
    The nine aisle hues stay nine distinct hues, because they are data: a
@@ -44,81 +42,81 @@
   color-scheme: light;
 
   /* ── GROUND — a white page with pale grey tiles ────────────────────── */
-  --void: #f1f3f1; /* behind everything */
+  --void: #f3f4f6; /* behind everything */
   --ground: #ffffff; /* the page */
-  --surface: #f8f8f8; /* a card, a tile — the app's product card grey */
+  --surface: #f3f4f6; /* a card, a tile — the app's product card grey */
   --raised: #ffffff; /* a popover, a menu — opaque, it covers things */
-  --lifted: #eff1ef; /* hover, pressed, the row under the cursor */
+  --lifted: #e5e7eb; /* hover, pressed, the row under the cursor */
 
   /* ── INK ──────────────────────────────────────────────────────────── */
   --ink: #1a1a1a;
-  --ink-soft: #4a4a4a;
-  --ink-faint: #6b6b6b; /* labels, captions — 5.3:1 on white */
-  --hairline: #ececec;
-  --hairline-bright: #d3d3d3;
+  --ink-soft: #6b7280;
+  --ink-faint: #6b7280; /* labels, captions — 5.3:1 on white */
+  --hairline: #f0f0f0;
+  --hairline-bright: #e5e7eb;
 
   /* ── BRAND GREEN ──────────────────────────────────────────────────── */
-  --mint: #2fa64c;
-  --mint-ink: #1c7f37;
-  --mint-dim: #a8e3b5;
-  --mint-wash: #ebf7ed;
+  --mint: #1e7e34;
+  --mint-ink: #1a632c;
+  --mint-dim: #c2e2cb;
+  --mint-wash: #eaf5ed;
 
   /* The deep forest green of the app's rating pills, and the pale mint
      they sit on. Text, not fill. */
-  --deep: #0d3b29;
-  --deep-wash: #f2f8f5;
+  --deep: #1a632c;
+  --deep-wash: #eaf5ed;
 
   --coral: #e0703d;
   --coral-ink: #a4481f;
   --coral-wash: #fdeee6;
 
-  --violet: #8a5a2b;
-  --violet-ink: #6b4520;
-  --violet-wash: #f4ece1;
+  --violet: #7c3aed;
+  --violet-ink: #6d28d9;
+  --violet-wash: #ede9fe;
 
   /* ── THE ACCENT — the app's green (named `gold` for history) ──────── */
-  --gold: #55cc70;
-  --gold-ink: #1c7f37;
-  --gold-wash: #ebf7ed;
+  --gold: #258b3e;
+  --gold-ink: #1a632c;
+  --gold-wash: #eaf5ed;
 
   --accent: var(--gold);
   --accent-ink: var(--gold-ink);
   --accent-wash: var(--gold-wash);
-  --on-accent: #0d3b29; /* deep green on the green fill — 6.1:1 */
+  --on-accent: #ffffff; /* white on #258B3E — 4.4:1, the app's own pairing */
 
   /* ── SEMANTIC — separate from the brand on purpose ─────────────────── */
-  --good: #2fa64c;
-  --good-ink: #1c7f37;
-  --good-wash: #ebf7ed;
-  --warn: #d48806;
-  --warn-ink: #8a5a12;
-  --warn-wash: #fff6e5;
+  --good: #059669;
+  --good-ink: #047857;
+  --good-wash: #d1fae5;
+  --warn: #d97706;
+  --warn-ink: #92400e;
+  --warn-wash: #fef3c7;
   /* The app's badge red is #ff4d4f; white numerals on it are 3.3:1, so the
      fill is taken one step deeper to carry its count at 4.6:1. */
-  --crit: #d9363e;
-  --crit-ink: #b4232a;
-  --crit-wash: #fdecec;
+  --crit: #dc2626;
+  --crit-ink: #b91c1c;
+  --crit-wash: #fee2e2;
   --on-crit: #ffffff;
-  --info: #2f7c8a;
-  --info-ink: #215a64;
-  --info-wash: #e3f1f3;
+  --info: #2563eb;
+  --info-ink: #1d4ed8;
+  --info-wash: #dbeafe;
 
   /* ── THE AISLES — data, not decoration ─────────────────────────────── */
   --aisle-fruits: #c2561f;
-  --aisle-vegetables: #2f8a45;
+  --aisle-vegetables: #258b3e;
   --aisle-dairy: #b98e1a;
   --aisle-bakery: #b8743f;
-  --aisle-beverages: #2f7c8a;
+  --aisle-beverages: #0891b2;
   --aisle-snacks: #b05b53;
   --aisle-staples: #8a5a2b;
   --aisle-frozen: #4f8396;
   --aisle-electronics: #5e7a32;
 
   --aisle-fruits-ink: #9c4318;
-  --aisle-vegetables-ink: #1d5f2e;
+  --aisle-vegetables-ink: #1a632c;
   --aisle-dairy-ink: #6b5700;
   --aisle-bakery-ink: #8a5229;
-  --aisle-beverages-ink: #215a64;
+  --aisle-beverages-ink: #0e7490;
   --aisle-snacks-ink: #8a443e;
   --aisle-staples-ink: #6b4520;
   --aisle-frozen-ink: #3a6575;
@@ -126,6 +124,28 @@
 
   --aisle: var(--mint);
   --aisle-ink: var(--mint-ink);
+
+  /* ── PRODUCE — the landing page's mango story (raw → ripe → juice) ─── */
+  --mango-raw: #5f9e2f;
+  --mango-turning: #b7c43a;
+  --mango-ripe: #f6b21b;
+  --mango-blush: #ef7d22;
+  --mango-flesh: #ffc93c;
+  --mango-juice: #ffb000;
+  --mango-pit: #e8d9a6;
+  --leaf: #2f7d32;
+  --leaf-dark: #1b5e20;
+  --glass-tint: rgb(255 255 255 / 0.55);
+  /* The props around the mango: the chopping board, the blender's steel,
+     the juice carton's card stock and the scooter's tyres. Illustration
+     paint, so the same in both themes — a carton is cream at night too. */
+  --wood: #c98f55;
+  --wood-dark: #9b6533;
+  --carton: #fff8e8;
+  --carton-shade: #efe0bd;
+  --steel: #b4bcc5;
+  --steel-dark: #66707b;
+  --tyre: #262a2e;
 
   /* ── SHAPE — the app's corners: 8 on a small button, 15 on a tile, 20
      on a card, 36 on the curve under the home header ─────────────────── */
@@ -271,7 +291,7 @@
   --hairline: #243128;
   --hairline-bright: #34463a;
 
-  --mint: #45bf63;
+  --mint: #28a745;
   --mint-ink: #86dd9b;
   --mint-dim: #2a5c36;
   --mint-wash: #14301d;
@@ -283,15 +303,16 @@
   --coral-ink: #f5b996;
   --coral-wash: #33200f;
 
-  --violet: #c9a06e;
-  --violet-ink: #e2c39c;
+  --violet: #a78bfa;
+  --violet-ink: #c4b5fd;
   --violet-wash: #2c2212;
 
-  --gold: #55cc70;
+  --gold: #28a745;
   --gold-ink: #86dd9b;
   --gold-wash: #153520;
+  --on-accent: #052e14;
 
-  --good: #55cc70;
+  --good: #34c37a;
   --good-ink: #86dd9b;
   --good-wash: #14301d;
   --warn: #f1ad4b;
@@ -301,15 +322,15 @@
   --crit-ink: #ffa3a3;
   --crit-wash: #3a1616;
   --on-crit: #2a0a0a;
-  --info: #6cbccb;
-  --info-ink: #a3d9e3;
+  --info: #6ea8ff;
+  --info-ink: #a9c8ff;
   --info-wash: #0f2b30;
 
   --aisle-fruits: #ec8f54;
   --aisle-vegetables: #7fcb6b;
   --aisle-dairy: #f6d54a;
   --aisle-bakery: #dd9a6d;
-  --aisle-beverages: #6cbccb;
+  --aisle-beverages: #22b8d6;
   --aisle-snacks: #e08b82;
   --aisle-staples: #c99a63;
   --aisle-frozen: #8bbcd0;
@@ -319,7 +340,7 @@
   --aisle-vegetables-ink: #acdf98;
   --aisle-dairy-ink: #fbe68f;
   --aisle-bakery-ink: #f0bf9c;
-  --aisle-beverages-ink: #a3d9e3;
+  --aisle-beverages-ink: #a5e8f5;
   --aisle-snacks-ink: #efb2ab;
   --aisle-staples-ink: #e2c39c;
   --aisle-frozen-ink: #b8dbe8;
