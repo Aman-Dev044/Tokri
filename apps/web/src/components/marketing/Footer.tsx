@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { AISLES } from '@mandi/design-system';
 import { APP_NAME } from '@/config/brand';
 
@@ -86,8 +87,14 @@ export function Footer() {
           </nav>
         </div>
 
-        <p className="mk-foot__giant" aria-hidden="true">
-          {APP_NAME}
+        {/* --chars lets the CSS size the word to the footer's width, so any
+            brand name fits on one line instead of running off the edge. */}
+        <p
+          className="mk-foot__giant"
+          aria-hidden="true"
+          style={{ '--chars': APP_NAME.length } as CSSProperties}
+        >
+          <span>{APP_NAME}</span>
         </p>
 
         <hr className="mk-rule" />

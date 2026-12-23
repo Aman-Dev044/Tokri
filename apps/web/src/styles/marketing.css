@@ -2891,6 +2891,10 @@
   line-height: 0.8;
   letter-spacing: -0.05em;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  /* The footer's own width, for the span below to size against. */
+  container-type: inline-size;
   color: transparent;
   background: linear-gradient(
     180deg,
@@ -2901,6 +2905,16 @@
   background-clip: text;
   user-select: none;
   pointer-events: none;
+}
+
+/* Fit the whole name to the width: a bold display glyph measures about
+   0.5em here; 0.54 leaves a little air at the edges. Capped at the old
+   16rem so a short name does not grow past the design. The clip on the
+   parent is inherited, so the gradient fill still applies. */
+.mk-foot__giant > span {
+  display: block;
+  font-size: min(16rem, calc(100cqi / (var(--chars, 6) * 0.54)));
+  padding-block: 0.06em;
 }
 
 .mk-rule {
