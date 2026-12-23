@@ -39,6 +39,13 @@ const FOCUSABLE =
 function useOverlayFocus(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  // The latest onClose, read through a ref. Callers pass an inline
+  // `() => setOpen(false)`, a new function every render; with it in the
+  // effect's deps, every keystroke in a field re-ran the effect, which
+  // focused the opener and then the first control — so typing one digit
+  // threw focus out of the input.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +61,7 @@ function useOverlayFocus(open: boolean, onClose: () => void) {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -63,7 +70,7 @@ function useOverlayFocus(open: boolean, onClose: () => void) {
       document.removeEventListener('keydown', onKeyDown);
       opener.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const onKeyDownCapture = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab') return;

@@ -48,7 +48,11 @@ function writeStored(value: ThemeChoice): void {
 interface ThemeContextValue {
   theme: ThemeChoice;
   setTheme: (t: ThemeChoice) => void;
-  /** cycles system -> light -> dark -> system */
+  /**
+   * Flips what is on screen: light -> dark -> light. Every click changes the
+   * page. It used to cycle system -> light -> dark, but "system" already
+   * paints light, so the first click went white -> white and looked broken.
+   */
   cycleTheme: () => void;
   /** what is actually on screen right now; null before the client effect runs */
   resolved: 'light' | 'dark' | null;
@@ -85,8 +89,9 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
   const cycleTheme = useCallback(() => {
     setThemeState((prev) => {
-      const next: ThemeChoice =
-        prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system';
+      // "system" renders light (tokens.css has no prefers-color-scheme
+      // branch), so it flips to dark like light does.
+      const next: ThemeChoice = prev === 'dark' ? 'light' : 'dark';
       writeStored(next);
       return next;
     });

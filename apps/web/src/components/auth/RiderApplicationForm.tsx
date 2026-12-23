@@ -14,6 +14,7 @@ import { AuthField, AuthButton } from '@/components/auth/fields';
 import { ApplicationPending } from '@/components/auth/ApplicationPending';
 import { api, ApiError } from '@/lib/api-client';
 import { VEHICLE_LABEL, type VehicleType } from '@/lib/delivery/types';
+import { phoneDigits } from '@/lib/phone';
 
 const VEHICLE_TYPES = Object.keys(VEHICLE_LABEL) as VehicleType[];
 
@@ -159,13 +160,13 @@ export function RiderApplicationForm() {
         label="Mobile number"
         name="phone"
         type="tel"
-        inputMode="tel"
+        inputMode="numeric"
         autoComplete="tel-national"
         adornmentSide="start"
         adornment={<span className="mono authform__prefix">+91</span>}
         mono
         value={fields.phone}
-        onChange={(e) => set('phone', e.target.value)}
+        onChange={(e) => set('phone', phoneDigits(e.target.value))}
         error={errors.phone}
         disabled={submitting}
         required

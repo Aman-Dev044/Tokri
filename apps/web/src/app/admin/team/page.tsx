@@ -40,6 +40,7 @@ import {
   Toolbar,
   type Column,
 } from '@/components/admin';
+import { phoneDigits } from '@/lib/phone';
 
 type Pending =
   | { kind: 'suspend' | 'reinstate' | 'delete'; member: TeamMember }
@@ -458,7 +459,7 @@ function CreateAdminDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             fieldErrors.phone ??
             (form.phone !== '' && !phoneOk ? 'Ten digits, no spaces and no country code.' : undefined)
           }
-          onChange={(value) => setForm((f) => ({ ...f, phone: value }))}
+          onChange={(value) => setForm((f) => ({ ...f, phone: phoneDigits(value) }))}
         />
 
         <Field

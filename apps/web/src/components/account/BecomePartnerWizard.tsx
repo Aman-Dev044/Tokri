@@ -61,6 +61,7 @@ import {
 import { formatDateTime } from '@/lib/shop/format';
 import { ErrorNotice } from '@/components/shop/notices';
 import { SwitchToDelivery } from './SwitchToDelivery';
+import { phoneDigits } from '@/lib/phone';
 
 const BASE = '/auth/me/rider-onboarding';
 const OTP_LENGTH = 6;
@@ -611,14 +612,14 @@ function DetailsStep({
           label="Mobile number"
           name="phone"
           type="tel"
-          inputMode="tel"
+          inputMode="numeric"
           autoComplete="tel-national"
-          placeholder="98765 43210"
+          placeholder="9876543210"
           adornmentSide="start"
           adornment={<span className="mono authform__prefix">+91</span>}
           hint="Your verification code goes here."
           value={draft.phone}
-          onChange={(e) => set('phone', e.target.value.replace(/[^\d\s+-]/g, ''))}
+          onChange={(e) => set('phone', phoneDigits(e.target.value))}
           error={errors.phone}
           disabled={busy}
           maxLength={14}

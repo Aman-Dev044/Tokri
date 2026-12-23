@@ -20,6 +20,7 @@ import {
   type SettingKey,
   type SettingsResponse,
 } from './fixtures';
+import { phoneDigits } from '@/lib/phone';
 
 const ENDPOINT = '/admin/settings';
 
@@ -248,12 +249,14 @@ export function SettingsView() {
                   <input
                     id="set-supportPhone"
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     className={`${styles.input} ${styles.inputNum} ${
                       errors.supportPhone === undefined ? '' : styles.inputInvalid
                     }`}
                     value={current.supportPhone}
                     disabled={!editable || loading}
-                    onChange={(event) => patch({ supportPhone: event.target.value })}
+                    onChange={(event) => patch({ supportPhone: phoneDigits(event.target.value) })}
                   />,
                   'Shown to customers and to riders mid-delivery.',
                 )}

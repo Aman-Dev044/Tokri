@@ -34,6 +34,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { HOME_FOR_ROLE, useAuth } from '@/components/auth/AuthProvider';
 import { AuthField, AuthCheckbox, AuthButton } from '@/components/auth/fields';
 import { api, ApiError } from '@/lib/api-client';
+import { phoneDigits } from '@/lib/phone';
 
 const OTP_LENGTH = 6;
 const MAX_ATTEMPTS = 3;
@@ -279,14 +280,14 @@ export function CustomerSignupFlow() {
           label="Mobile number"
           name="phone"
           type="tel"
-          inputMode="tel"
+          inputMode="numeric"
           autoComplete="tel-national"
-          placeholder="98765 43210"
+          placeholder="9876543210"
           adornmentSide="start"
           adornment={<span className="mono authform__prefix">+91</span>}
           mono
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(phoneDigits(e.target.value))}
           error={phoneError}
           disabled={requesting}
           required

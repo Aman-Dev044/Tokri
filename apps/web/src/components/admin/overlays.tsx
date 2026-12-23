@@ -35,6 +35,13 @@ const FOCUSABLE =
 function useOverlay(open: boolean, onClose: () => void): RefObject<HTMLDivElement | null> {
   const ref = useRef<HTMLDivElement | null>(null);
   const restoreTo = useRef<HTMLElement | null>(null);
+  // The latest onClose, read through a ref. Callers pass an inline
+  // `() => setOpen(false)`, a new function every render; with it in the
+  // effect's deps, every keystroke in a field re-ran the effect, which
+  // focused the opener and then the first control — so typing one digit
+  // threw focus out of the input.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -53,7 +60,7 @@ function useOverlay(open: boolean, onClose: () => void): RefObject<HTMLDivElemen
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !container) return;
@@ -83,7 +90,7 @@ function useOverlay(open: boolean, onClose: () => void): RefObject<HTMLDivElemen
       document.body.style.overflow = previousOverflow;
       restoreTo.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return ref;
 }

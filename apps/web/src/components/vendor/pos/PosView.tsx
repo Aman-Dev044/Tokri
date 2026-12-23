@@ -66,6 +66,7 @@ import {
   Segmented,
 } from '../primitives';
 import { SearchBox, Toolbar, VenTable, type Column } from '../table';
+import { phoneDigits } from '@/lib/phone';
 
 type Tab = 'counter' | 'history';
 
@@ -531,7 +532,7 @@ function Counter() {
               inputMode="numeric"
               maxLength={10}
               value={customerPhone}
-              onChange={(event) => setCustomerPhone(event.target.value.replace(/\D/g, ''))}
+              onChange={(event) => setCustomerPhone(phoneDigits(event.target.value))}
             />
           )}
         </Field>

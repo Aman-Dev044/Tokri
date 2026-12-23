@@ -23,6 +23,7 @@ import { ApplicationPending } from '@/components/auth/ApplicationPending';
 import { api, ApiError } from '@/lib/api-client';
 import { isValidPincode } from '@/lib/shop/format';
 import type { LatLng } from '@/lib/shop/types';
+import { phoneDigits } from '@/lib/phone';
 
 /** Bengaluru city centre — only ever the OPENING view of an empty pin picker. */
 const MAP_FALLBACK_CENTER: LatLng = { lat: 12.9716, lng: 77.5946 };
@@ -203,13 +204,13 @@ export function VendorApplicationForm() {
         label="Mobile number"
         name="phone"
         type="tel"
-        inputMode="tel"
+        inputMode="numeric"
         autoComplete="tel-national"
         adornmentSide="start"
         adornment={<span className="mono authform__prefix">+91</span>}
         mono
         value={fields.phone}
-        onChange={(e) => set('phone', e.target.value)}
+        onChange={(e) => set('phone', phoneDigits(e.target.value))}
         error={errors.phone}
         disabled={submitting}
         required

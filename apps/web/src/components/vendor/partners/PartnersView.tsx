@@ -54,6 +54,7 @@ import { Drawer, ConfirmDialog } from '../overlay';
 import { VenPage, VenSection } from '../Page';
 import { Btn, EmptyState, EndpointError, Field, Pill, RelativeTime } from '../primitives';
 import { VenTable, type Column } from '../table';
+import { phoneDigits } from '@/lib/phone';
 
 /** Exactly the `VehicleType` enum the API validates against. */
 const VEHICLES: readonly VehicleType[] = ['bicycle', 'scooter', 'motorcycle', 'ev_scooter'];
@@ -383,7 +384,7 @@ export function PartnersView() {
                 type="tel"
                 inputMode="numeric"
                 value={draft.phone}
-                onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+                onChange={(event) => setDraft({ ...draft, phone: phoneDigits(event.target.value) })}
                 maxLength={10}
               />
             )}

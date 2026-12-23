@@ -110,6 +110,7 @@ import {
   WriteFailure,
 } from '../primitives';
 import { StoreMediaPicker } from './StoreMediaPicker';
+import { phoneDigits } from '@/lib/phone';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -716,7 +717,7 @@ export function SettingsView() {
                       type="tel"
                       inputMode="numeric"
                       value={draft.contact.phone}
-                      onChange={(event) => setContact('phone', event.target.value)}
+                      onChange={(event) => setContact('phone', phoneDigits(event.target.value))}
                       maxLength={10}
                     />
                   )}
@@ -734,7 +735,7 @@ export function SettingsView() {
                       type="tel"
                       inputMode="numeric"
                       value={draft.contact.whatsapp}
-                      onChange={(event) => setContact('whatsapp', event.target.value)}
+                      onChange={(event) => setContact('whatsapp', phoneDigits(event.target.value))}
                       maxLength={10}
                     />
                   )}

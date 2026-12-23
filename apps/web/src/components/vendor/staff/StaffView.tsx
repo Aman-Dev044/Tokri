@@ -46,6 +46,7 @@ import { ConfirmDialog, Drawer } from '../overlay';
 import { VenPage, VenSection } from '../Page';
 import { Btn, EmptyState, EndpointError, Field, Pill, RelativeTime } from '../primitives';
 import { VenTable, type Column } from '../table';
+import { phoneDigits } from '@/lib/phone';
 
 const MIN_PASSWORD = 12;
 
@@ -414,7 +415,7 @@ export function StaffView() {
                   inputMode="numeric"
                   maxLength={10}
                   value={draft.phone}
-                  onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+                  onChange={(event) => setDraft({ ...draft, phone: phoneDigits(event.target.value) })}
                 />
               )}
             </Field>
