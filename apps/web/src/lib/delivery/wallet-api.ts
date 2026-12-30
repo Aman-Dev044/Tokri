@@ -46,6 +46,7 @@ import {
   waypoint,
 } from './api';
 import type {
+  CustomerFix,
   DeliveryTracking,
   InsuranceStanding,
   KycDocumentKind,
@@ -492,5 +493,20 @@ export async function fetchTracking(
     customerName: nullableStr(b['customerName']),
     customerPhone: str(b['customerPhone']),
     codAmountPaise: num(b['codAmountPaise'], 0),
+    customer: readCustomerFix(b['customer']),
   };
+}
+
+/**
+ * The customer's shared position, from tracking's `customer` or the socket's
+ * `customer.location_updated`. Null unless both coordinates and the time are
+ * there — and for the socket, unless `sharing` is still true.
+ */
+export function readCustomerFix(value: unknown): CustomerFix | null {
+  const b = bag(value);
+  if (b['sharing'] === false) return null;
+  const point = latLng(b);
+  const at = str(b['at']);
+  if (point === null || at === '') return null;
+  return { ...point, accuracy: nullableNum(b['accuracy']), at };
 }

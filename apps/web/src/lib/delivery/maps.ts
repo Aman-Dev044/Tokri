@@ -2,16 +2,13 @@
  * Maps, and life without them.
  *
  * ── THE SITUATION ───────────────────────────────────────────────────────────
- * `NEXT_PUBLIC_MAPS_BROWSER_KEY` now HAS a value, but billing is not enabled
- * on that Google Cloud project, so the Maps JS API answers `REQUEST_DENIED`
- * and the shared `<MandiMap>` renders nothing useful. A rider app that becomes
- * unusable in that state is not shippable, so the no-map path here is the
- * DESIGNED path, not a degradation:
+ * The in-app map is Leaflet over OpenStreetMap (see `<MandiMap>`): it shows
+ * where things are, but it does not navigate. Turn-by-turn stays with the
+ * app the rider already has:
  *
  *   · the address is set large and high-contrast, and is the primary artefact
- *   · "Open in Google Maps" hands navigation to the app the rider already has
- *   · a placeholder occupies the map's slot so the layout never jumps when a
- *     key does arrive
+ *   · "Open in Google Maps" hands navigation to the phone's maps app
+ *   · if the map itself fails to load, a placeholder holds its slot
  *
  * ── WHY THE DEEP LINK NEEDS NO KEY ──────────────────────────────────────────
  * `https://www.google.com/maps/dir/?api=1&destination=…` is a plain public URL

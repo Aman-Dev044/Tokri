@@ -147,8 +147,11 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
   const status = job?.status;
   const step: JobStep = status === undefined ? 'GO_TO_STORE' : stepForStatus(status, arrived);
 
-  /* Tracking runs on the STATUS, never on which screen is open. */
-  const trackingActive = status === 'OUT_FOR_DELIVERY';
+  /* Tracking runs on the STATUS, never on which screen is open — from the
+     moment the job is accepted, so the customer watches the ride to the
+     store as well as to their door. */
+  const trackingActive =
+    status === 'ASSIGNED' || status === 'PICKED_UP' || status === 'OUT_FOR_DELIVERY';
   const tracking = useLocationTracking(trackingActive);
   const wakeLock = useWakeLock(job !== null && !jobIsSample);
   const now = useTicker(trackingActive || step === 'DELIVER');
@@ -492,6 +495,8 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
               />
             )}
 
+            {jobIsSample ? null : <TrackingPanel orderId={job.orderId} />}
+
             <PlaceCard kind="pickup" place={job.pickup} showMap />
           </>
         ) : null}
@@ -560,9 +565,11 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
           <>
             <h1 className={styles.h1}>Ready to go</h1>
             <p className={styles.lede}>
-              Starting the delivery tells the customer you are on the way and begins
-              sharing your location.
+              Starting the delivery tells the customer you are on the way. Your
+              location is already being shared with them.
             </p>
+
+            {jobIsSample ? null : <TrackingPanel orderId={job.orderId} />}
 
             <PlaceCard
               kind="drop"
@@ -578,11 +585,8 @@ export function ActiveJobView({ orderId }: { orderId: string }) {
             <LocationBadge tracking={tracking} now={now} />
 
             {/*
-              Both parties on one map, from `GET /delivery/orders/:id/tracking`.
-              It is mounted only on the step where the rider is actually
-              carrying the goods to a person — that is the one step where the
-              customer's position matters, and mounting it earlier would poll
-              an endpoint nobody is looking at.
+              Both parties on one map, from `GET /delivery/orders/:id/tracking`
+              plus the socket: the rider, and the customer when they share.
             */}
             {jobIsSample ? null : <TrackingPanel orderId={job.orderId} />}
 

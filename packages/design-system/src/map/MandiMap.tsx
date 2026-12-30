@@ -1,91 +1,77 @@
 'use client';
 
 /**
- * MANDI — the shared map primitive.
+ * MANDI — the shared map primitive, on Leaflet + OpenStreetMap.
  *
  * ── WHAT THIS IS FOR ────────────────────────────────────────────────────────
- * The map is SECONDARY everywhere in Mandi. Tracking is the Journey Ribbon
- * (plan §2.2, Pillar 4); this is the desaturated context panel that sits under
- * it, collapsed by default. Nothing in the product may depend on it:
+ * Every map in the product: the checkout pin picker, the address book, the
+ * vendor application, the rider's job screen and live order tracking, where
+ * the customer and the rider see each other move.
  *
- *   · no browser key configured  → a designed placeholder, and the surrounding
- *     screen keeps working in full;
- *   · script blocked / offline   → the same placeholder with the real reason;
- *   · rider position stale       → the CALLER says so. This component draws
- *     what it is given and never invents a fresher position.
+ * ── WHY OPENSTREETMAP ───────────────────────────────────────────────────────
+ * It was Google Maps JS, whose key had no billing behind it, so no tile ever
+ * drew. OpenStreetMap tiles need no key and no account. Their usage policy
+ * asks for the attribution (shown bottom-right, never hidden) and for
+ * moderate traffic; a heavier deployment points TILE_URL at a paid or
+ * self-hosted OSM tile server.
  *
- * ── THE RIDER GLIDES, IT DOES NOT TELEPORT ──────────────────────────────────
- * `delivery.location_updated` arrives every ~10s (plan decision #11). Setting
- * the marker directly makes a scooter jump 400m every ten seconds, which reads
- * as a broken feed. The rider marker is therefore tweened from its previous
- * position to the new one over ~1.4s on rAF. Under `prefers-reduced-motion` it
- * snaps — a moving object is exactly what that setting is about.
+ * ── THE RIDER (AND THE CUSTOMER) GLIDE, THEY DO NOT TELEPORT ────────────────
+ * Live positions arrive every ~10 s. Setting a marker directly makes a
+ * scooter jump 400 m every ten seconds, which reads as a broken feed, so the
+ * two live kinds are tweened to each new fix over ~1.4 s on rAF. Under
+ * `prefers-reduced-motion` they snap.
  *
  * ── STYLING ─────────────────────────────────────────────────────────────────
- * The CSS ships inside the component as a React 19 hoisted <style href>, so
- * this primitive is a genuine drop-in: an importer adds no stylesheet, and two
- * mounted maps do not duplicate the rules. Everything reads design tokens, so
- * the frame re-tints with the aisle like the rest of the interface.
+ * Leaflet's own stylesheet is imported here; the frame, pins and tile tint
+ * ship as a hoisted <style href>, reading design tokens only.
  */
 
+import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useMapsLoaded } from './useMapsLoaded';
-import { getMapsApi } from './google-maps-api';
-import type { GMap, GMarker, GPolyline, GListener } from './google-maps-api';
+import type * as Leaflet from 'leaflet';
+import { getLeaflet, useMapsLoaded } from './useMapsLoaded';
 import type { LatLng, MandiMapHandle, MandiMapProps, MapMarker, MapMarkerKind } from './types';
+
+/** The public OSM tile server. Swap for a paid/self-hosted one at scale. */
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 
 /* ───────────────────────────── marker art ───────────────────────────────── */
 
 const MARKER_GLYPH: Record<MapMarkerKind, string> = {
-  // A shop awning, a doorway, a scooter. Shape carries the meaning; colour is
-  // only ever a second signal (plan §2.6).
+  // A shop awning, a doorway, a scooter, a person. Shape carries the
+  // meaning; colour is only ever a second signal.
   store: '<path d="M7 13h14v9H7z" fill="none" stroke="#fff" stroke-width="2"/><path d="M5 9h18l-2 4H7z" fill="#fff"/>',
   drop: '<path d="M9 22V11l5-4 5 4v11" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 22v-5h4v5" fill="#fff"/>',
   rider:
     '<circle cx="10" cy="19" r="3" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="19" r="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 19l4-8h4l2 8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+  customer:
+    '<circle cx="14" cy="10" r="3.5" fill="#fff"/><path d="M7.5 22c0-4 2.9-6.5 6.5-6.5s6.5 2.5 6.5 6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
 };
 
-const MARKER_FALLBACK_FILL: Record<MapMarkerKind, string> = {
-  store: '#2f6b3c',
-  drop: '#14150f',
-  rider: '#b5651d',
+/* The SVG pins are images, outside the CSS cascade, so they carry literal
+   colours: the mobile app's greens, ink, and its info blue for the customer. */
+const MARKER_FILL: Record<MapMarkerKind, string> = {
+  store: '#1a632c',
+  drop: '#1a1a1a',
+  rider: '#258b3e',
+  customer: '#2563eb',
 };
 
-/** Reads the live --aisle token so pins re-tint with the rest of the app. */
-function aisleColour(): string | null {
-  if (typeof window === 'undefined') return null;
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue('--aisle')
-    .trim();
-  return value === '' ? null : value;
-}
+const Z_INDEX: Record<MapMarkerKind, number> = { store: 100, drop: 200, customer: 300, rider: 400 };
 
-function markerIconUrl(kind: MapMarkerKind, fill: string): string {
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">` +
-    `<path d="M14 35C14 35 26 21.5 26 13.5A12 12 0 1 0 2 13.5C2 21.5 14 35 14 35Z" fill="${fill}" stroke="rgba(0,0,0,.28)"/>` +
+/** The kinds that move, and are tweened between fixes. */
+const LIVE_KINDS: ReadonlySet<MapMarkerKind> = new Set<MapMarkerKind>(['rider', 'customer']);
+
+function markerSvg(kind: MapMarkerKind): string {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36" aria-hidden="true">` +
+    `<path d="M14 35C14 35 26 21.5 26 13.5A12 12 0 1 0 2 13.5C2 21.5 14 35 14 35Z" fill="${MARKER_FILL[kind]}" stroke="rgba(0,0,0,.28)"/>` +
     `<g transform="translate(0,-2) scale(0.85) translate(2.5,2)">${MARKER_GLYPH[kind]}</g>` +
-    `</svg>`;
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    `</svg>`
+  );
 }
-
-/* ───────────────────── desaturated basemap styling ──────────────────────── */
-
-/**
- * Greyed right down on purpose. The ribbon above it is the hero; a full-colour
- * Google basemap would out-shout it and we would be back to every competitor's
- * tracking screen.
- */
-const DESATURATED: ReadonlyArray<Record<string, unknown>> = [
-  { elementType: 'geometry', stylers: [{ saturation: -85 }, { lightness: 8 }] },
-  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-  { elementType: 'labels.text.fill', stylers: [{ saturation: -100 }, { lightness: -15 }] },
-  { elementType: 'labels.text.stroke', stylers: [{ visibility: 'off' }] },
-  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ saturation: -100 }] },
-  { featureType: 'water', stylers: [{ saturation: -70 }, { lightness: 10 }] },
-];
 
 /* ─────────────────────────────── helpers ────────────────────────────────── */
 
@@ -108,12 +94,10 @@ function prefersReducedMotion(): boolean {
 
 function MapPlaceholder({
   height,
-  reason,
   markers,
   className,
 }: {
   height: string;
-  reason: 'no-key' | 'loading' | 'error';
   markers: readonly MapMarker[];
   className?: string;
 }) {
@@ -121,11 +105,11 @@ function MapPlaceholder({
     <div
       className={['mnd-map', 'mnd-map--placeholder', className].filter(Boolean).join(' ')}
       style={{ height }}
-      data-reason={reason}
+      data-reason="error"
     >
       <MapStyles />
-      {/* A drawn route, not a screenshot. It is obviously a diagram, which is
-          the honest thing to show when there is no real map. */}
+      {/* A drawn route, not a screenshot: obviously a diagram, which is the
+          honest thing to show when there is no real map. */}
       <svg className="mnd-map__ghost" viewBox="0 0 400 200" aria-hidden="true">
         <defs>
           <pattern id="mnd-map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -146,35 +130,17 @@ function MapPlaceholder({
       </svg>
 
       <div className="mnd-map__note">
-        {reason === 'loading' ? (
-          <p className="mnd-map__note-title">Loading map…</p>
-        ) : reason === 'error' ? (
-          <>
-            <p className="mnd-map__note-title">Map unavailable</p>
-            <p className="mnd-map__note-body">
-              The Maps script did not load. Check that the browser key allows this
-              origin as an HTTP referrer and that billing is enabled.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="mnd-map__note-title">Map unavailable</p>
-            <p className="mnd-map__note-body">
-              Add <code className="mnd-map__code">NEXT_PUBLIC_MAPS_BROWSER_KEY</code> to{' '}
-              <code className="mnd-map__code">apps/web/.env.local</code> to show the
-              live map. Everything on this screen works without it.
-            </p>
-          </>
-        )}
+        <p className="mnd-map__note-title">Map unavailable</p>
+        <p className="mnd-map__note-body">
+          The map could not load. Everything on this screen still works without it.
+        </p>
 
         {markers.length > 0 ? (
           <ul className="mnd-map__legend">
             {markers.map((m) => (
               <li key={m.id} data-kind={m.kind}>
                 <span className="mnd-map__legend-dot" aria-hidden="true" />
-                <span className="mnd-map__legend-label">
-                  {m.label ?? KIND_LABEL[m.kind]}
-                </span>
+                <span className="mnd-map__legend-label">{m.label ?? KIND_LABEL[m.kind]}</span>
                 <span className="mnd-map__legend-coords">
                   {m.position.lat.toFixed(4)}, {m.position.lng.toFixed(4)}
                 </span>
@@ -191,6 +157,7 @@ const KIND_LABEL: Record<MapMarkerKind, string> = {
   store: 'Store',
   drop: 'Delivery address',
   rider: 'Rider',
+  customer: 'Customer',
 };
 
 /* ──────────────────────────────── MandiMap ──────────────────────────────── */
@@ -209,17 +176,14 @@ export function MandiMap({
   ariaLabel = 'Map',
 }: MandiMapProps) {
   const cssHeight = toCssLength(height);
-  const { loaded, available, error } = useMapsLoaded();
+  const { loaded, error } = useMapsLoaded();
 
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<GMap | null>(null);
-  const markerRefs = useRef(new Map<string, GMarker>());
-  const polylineRef = useRef<GPolyline | null>(null);
-  const listenerRef = useRef<GListener | null>(null);
-  const riderTween = useRef<{ frame: number; from: LatLng; to: LatLng; start: number } | null>(
-    null,
-  );
-  const riderPos = useRef<LatLng | null>(null);
+  const mapRef = useRef<Leaflet.Map | null>(null);
+  const markerRefs = useRef(new Map<string, Leaflet.Marker>());
+  const livePos = useRef(new Map<string, LatLng>());
+  const tweens = useRef(new Map<string, number>());
+  const polylineRef = useRef<Leaflet.Polyline | null>(null);
   const [ready, setReady] = useState(false);
 
   /* Latest callbacks, without making the map re-create itself on every render. */
@@ -229,48 +193,59 @@ export function MandiMap({
   onPickRef.current = onPick;
 
   const fitToContent = useCallback(() => {
-    const api = getMapsApi();
+    const L = getLeaflet();
     const map = mapRef.current;
-    if (!api || !map) return;
-    const bounds = new api.LatLngBounds();
-    let any = false;
-    for (const m of markers) {
-      bounds.extend(m.position);
-      any = true;
+    if (!L || !map) return;
+    const points: [number, number][] = [
+      ...markers.map((m): [number, number] => [m.position.lat, m.position.lng]),
+      ...(polyline ?? []).map((p): [number, number] => [p.lat, p.lng]),
+    ];
+    const first = points[0];
+    if (!first) return;
+    if (points.length === 1) {
+      map.setView(first, Math.max(map.getZoom(), 15));
+      return;
     }
-    for (const p of polyline ?? []) {
-      bounds.extend(p);
-      any = true;
-    }
-    if (!any) return;
-    map.fitBounds(bounds, 48);
+    map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 17 });
   }, [markers, polyline]);
 
-  /* ---- create the map once the script is in ---- */
+  /* ---- create the map once Leaflet is in ---- */
   useEffect(() => {
-    if (!loaded || hostRef.current === null || mapRef.current !== null) return;
-    const api = getMapsApi();
-    if (!api) return;
+    const L = getLeaflet();
+    const host = hostRef.current;
+    if (!loaded || !L || host === null || mapRef.current !== null) return;
 
-    const map = new api.Map(hostRef.current, {
-      center,
+    const map = L.map(host, {
+      center: [center.lat, center.lng],
       zoom,
-      disableDefaultUI: !interactive,
-      gestureHandling: interactive ? 'cooperative' : 'none',
-      keyboardShortcuts: interactive,
-      clickableIcons: false,
       zoomControl: interactive,
-      fullscreenControl: false,
-      mapTypeControl: false,
-      streetViewControl: false,
-      styles: DESATURATED,
+      dragging: interactive,
+      touchZoom: interactive,
+      doubleClickZoom: interactive,
+      boxZoom: interactive,
+      keyboard: interactive,
+      // A page scroll should scroll the page, not zoom a map under the cursor.
+      scrollWheelZoom: false,
+      attributionControl: true,
     });
+    map.attributionControl.setPrefix(false);
+    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
     mapRef.current = map;
     setReady(true);
 
+    // A map mounted inside a collapsed panel measures 0x0; re-measure when
+    // the frame changes size so tiles fill it once it opens.
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            map.invalidateSize();
+          });
+    observer?.observe(host);
+
     const handle: MandiMapHandle = {
       panTo: (position) => {
-        map.panTo(position);
+        map.panTo([position.lat, position.lng]);
       },
       setZoom: (z) => {
         map.setZoom(z);
@@ -280,27 +255,33 @@ export function MandiMap({
     };
     onReadyRef.current?.(handle);
 
+    return () => {
+      observer?.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- create-once by design
-  }, [loaded, interactive]);
+  }, [loaded]);
+
+  /* ---- interactivity can change after creation ---- */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || map === null) return;
+    const handlers = [map.dragging, map.touchZoom, map.doubleClickZoom, map.boxZoom, map.keyboard];
+    for (const handler of handlers) {
+      if (interactive) handler.enable();
+      else handler.disable();
+    }
+  }, [ready, interactive]);
 
   /* ---- pin picking (checkout) ---- */
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || map === null) return;
-
-    listenerRef.current?.remove();
-    listenerRef.current = null;
-    if (!onPick) return;
-
-    listenerRef.current = map.addListener('click', (event) => {
-      const point = event.latLng;
-      if (!point) return;
-      onPickRef.current?.({ lat: point.lat(), lng: point.lng() });
-    });
-
+    if (!ready || map === null || !onPick) return;
+    const onClick = (event: Leaflet.LeafletMouseEvent) => {
+      onPickRef.current?.({ lat: event.latlng.lat, lng: event.latlng.lng });
+    };
+    map.on('click', onClick);
     return () => {
-      listenerRef.current?.remove();
-      listenerRef.current = null;
+      map.off('click', onClick);
     };
   }, [ready, onPick]);
 
@@ -311,64 +292,63 @@ export function MandiMap({
     if (fitBounds) {
       fitToContent();
     } else {
-      map.setCenter(center);
-      map.setZoom(zoom);
+      map.setView([center.lat, center.lng], zoom);
     }
   }, [ready, center.lat, center.lng, zoom, fitBounds, fitToContent]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* ---- markers, with the rider tweened ---- */
+  /* ---- markers, with the live kinds tweened ---- */
   useEffect(() => {
-    const api = getMapsApi();
+    const L = getLeaflet();
     const map = mapRef.current;
-    if (!ready || !api || map === null) return;
+    if (!ready || !L || map === null) return;
 
-    const tint = aisleColour();
     const live = new Set<string>();
 
     for (const marker of markers) {
       live.add(marker.id);
-      const fill =
-        marker.kind === 'rider' ? (tint ?? MARKER_FALLBACK_FILL.rider) : MARKER_FALLBACK_FILL[marker.kind];
+      const title = marker.label ?? KIND_LABEL[marker.kind];
       const existing = markerRefs.current.get(marker.id);
 
       if (!existing) {
-        const created = new api.Marker({
-          position: marker.position,
-          map,
-          title: marker.label ?? KIND_LABEL[marker.kind],
-          zIndex: marker.kind === 'rider' ? 30 : marker.kind === 'drop' ? 20 : 10,
-          optimized: false,
-          icon: {
-            url: markerIconUrl(marker.kind, fill),
-            scaledSize: new api.Size(28, 36),
-            anchor: new api.Point(14, 35),
-          },
-        });
+        const created = L.marker([marker.position.lat, marker.position.lng], {
+          icon: L.divIcon({
+            html: markerSvg(marker.kind),
+            className: `mnd-pin mnd-pin--${marker.kind}`,
+            iconSize: [28, 36],
+            iconAnchor: [14, 35],
+          }),
+          title,
+          alt: title,
+          keyboard: false,
+          zIndexOffset: Z_INDEX[marker.kind],
+        }).addTo(map);
         markerRefs.current.set(marker.id, created);
-        if (marker.kind === 'rider') riderPos.current = marker.position;
+        livePos.current.set(marker.id, marker.position);
         continue;
       }
 
-      existing.setTitle(marker.label ?? KIND_LABEL[marker.kind]);
+      existing.options.title = title;
 
-      if (marker.kind !== 'rider') {
-        existing.setPosition(marker.position);
+      if (!LIVE_KINDS.has(marker.kind)) {
+        existing.setLatLng([marker.position.lat, marker.position.lng]);
         continue;
       }
 
       /* the glide */
-      const from = riderPos.current;
-      if (from === null || samePoint(from, marker.position) || prefersReducedMotion()) {
-        existing.setPosition(marker.position);
-        riderPos.current = marker.position;
+      const from = livePos.current.get(marker.id) ?? null;
+      const to = marker.position;
+      const running = tweens.current.get(marker.id);
+      if (running !== undefined) cancelAnimationFrame(running);
+
+      if (from === null || samePoint(from, to) || prefersReducedMotion()) {
+        existing.setLatLng([to.lat, to.lng]);
+        livePos.current.set(marker.id, to);
+        tweens.current.delete(marker.id);
         continue;
       }
 
-      if (riderTween.current) cancelAnimationFrame(riderTween.current.frame);
       const DURATION = 1400;
       const start = performance.now();
-      const to = marker.position;
-
       const step = (now: number) => {
         const t = Math.min(1, (now - start) / DURATION);
         // ease-out: fast off the mark, settling — how a scooter actually moves
@@ -377,79 +357,72 @@ export function MandiMap({
           lat: from.lat + (to.lat - from.lat) * e,
           lng: from.lng + (to.lng - from.lng) * e,
         };
-        existing.setPosition(next);
-        riderPos.current = next;
+        existing.setLatLng([next.lat, next.lng]);
+        livePos.current.set(marker.id, next);
         if (t < 1) {
-          riderTween.current = { frame: requestAnimationFrame(step), from, to, start };
+          tweens.current.set(marker.id, requestAnimationFrame(step));
         } else {
-          riderTween.current = null;
-          riderPos.current = to;
+          tweens.current.delete(marker.id);
+          livePos.current.set(marker.id, to);
         }
       };
-      riderTween.current = { frame: requestAnimationFrame(step), from, to, start };
+      tweens.current.set(marker.id, requestAnimationFrame(step));
     }
 
     /* drop anything that disappeared */
     for (const [id, instance] of markerRefs.current) {
       if (live.has(id)) continue;
-      instance.setMap(null);
+      const running = tweens.current.get(id);
+      if (running !== undefined) cancelAnimationFrame(running);
+      tweens.current.delete(id);
+      instance.remove();
       markerRefs.current.delete(id);
+      livePos.current.delete(id);
     }
   }, [ready, markers]);
 
   /* ---- polyline ---- */
   useEffect(() => {
-    const api = getMapsApi();
+    const L = getLeaflet();
     const map = mapRef.current;
-    if (!ready || !api || map === null) return;
+    if (!ready || !L || map === null) return;
 
-    const path = [...(polyline ?? [])];
+    const path = (polyline ?? []).map((p): [number, number] => [p.lat, p.lng]);
     if (path.length < 2) {
-      polylineRef.current?.setMap(null);
+      polylineRef.current?.remove();
       polylineRef.current = null;
       return;
     }
     if (polylineRef.current === null) {
-      polylineRef.current = new api.Polyline({
-        path,
-        map,
-        // Desaturated ink, never the aisle hue — the route is context, the
-        // ribbon is the story.
-        strokeColor: '#6d7164',
-        strokeOpacity: 0.85,
-        strokeWeight: 4,
-        clickable: false,
-        zIndex: 5,
-      });
+      polylineRef.current = L.polyline(path, {
+        className: 'mnd-map__route',
+        weight: 4,
+        opacity: 0.85,
+        dashArray: '8 8',
+        interactive: false,
+      }).addTo(map);
     } else {
-      polylineRef.current.setPath(path);
+      polylineRef.current.setLatLngs(path);
     }
   }, [ready, polyline]);
 
   /* ---- teardown ---- */
   useEffect(
     () => () => {
-      if (riderTween.current) cancelAnimationFrame(riderTween.current.frame);
-      listenerRef.current?.remove();
-      polylineRef.current?.setMap(null);
-      markerRefs.current.forEach((m) => {
-        m.setMap(null);
+      tweens.current.forEach((frame) => {
+        cancelAnimationFrame(frame);
       });
+      tweens.current.clear();
       markerRefs.current.clear();
+      polylineRef.current = null;
+      mapRef.current?.remove();
       mapRef.current = null;
     },
     [],
   );
 
-  if (!available) {
-    return (
-      <MapPlaceholder height={cssHeight} reason="no-key" markers={markers} className={className} />
-    );
-  }
   if (error !== null) {
-    return (
-      <MapPlaceholder height={cssHeight} reason="error" markers={markers} className={className} />
-    );
+    return <MapPlaceholder height={cssHeight} markers={markers} className={className} />;
   }
 
   return (
@@ -494,14 +467,44 @@ const MAP_CSS = `
   color: var(--ink);
   isolation: isolate;
 }
-.mnd-map__canvas { position: absolute; inset: 0; }
+.mnd-map__canvas { position: absolute; inset: 0; z-index: 0; }
 .mnd-map__canvas img { max-width: none; }
+.mnd-map .leaflet-container { font: inherit; background: var(--sunken); }
+/* Muted basemap: context, never louder than the pins. */
+.mnd-map .leaflet-tile-pane { filter: saturate(0.45) contrast(0.95); }
+:root[data-theme='dark'] .mnd-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.85);
+}
+.mnd-map .leaflet-control-attribution {
+  font-size: 10px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.mnd-map .leaflet-control-attribution a { color: inherit; }
+.mnd-map .leaflet-control-zoom a {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--hairline);
+}
+.mnd-pin { background: none; border: 0; }
+.mnd-pin svg { display: block; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25)); }
+.mnd-pin--rider svg,
+.mnd-pin--customer svg { animation: mnd-pin-bob 2.4s ease-in-out infinite; }
+@keyframes mnd-pin-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mnd-pin--rider svg,
+  .mnd-pin--customer svg { animation: none; }
+}
+.mnd-map__route { stroke: var(--ink-soft); }
 .mnd-map__loading,
 .mnd-map__hint {
   position: absolute;
   left: var(--s-3);
   bottom: var(--s-3);
-  z-index: 2;
+  z-index: 500;
   padding: 0.3rem 0.6rem;
   border-radius: var(--r-pill);
   background: var(--surface-2);
@@ -561,15 +564,6 @@ const MAP_CSS = `
   color: var(--muted);
   max-width: 52ch;
 }
-.mnd-map__code {
-  font-family: var(--data);
-  font-size: 0.95em;
-  padding: 0.05em 0.3em;
-  border-radius: var(--r-nub);
-  background: var(--sunken);
-  color: var(--ink);
-  word-break: break-all;
-}
 .mnd-map__legend {
   list-style: none;
   margin: var(--s-2) 0 0;
@@ -591,6 +585,7 @@ const MAP_CSS = `
   background: var(--muted);
 }
 .mnd-map__legend li[data-kind='rider'] .mnd-map__legend-dot { background: var(--aisle); }
+.mnd-map__legend li[data-kind='customer'] .mnd-map__legend-dot { background: var(--info); }
 .mnd-map__legend li[data-kind='drop'] .mnd-map__legend-dot {
   border-radius: var(--r-nub);
   background: var(--ink);
@@ -606,8 +601,7 @@ const MAP_CSS = `
  * React 19 hoists and de-duplicates a <style> carrying `href` + `precedence`,
  * so two maps on one page contribute one stylesheet. If a renderer ever stops
  * hoisting it, the tag still applies inline — duplicated identical rules are
- * harmless. Either way the primitive needs no stylesheet import, which is what
- * makes it genuinely droppable into the rider panel.
+ * harmless.
  */
 function MapStyles() {
   return (

@@ -639,6 +639,17 @@ export interface DeliveryTracking {
   customerName: string | null;
   customerPhone: string;
   codAmountPaise: number;
+  /** Where the customer is, when they chose to share it for this order. */
+  customer: CustomerFix | null;
+}
+
+/** The customer's shared position: `customer` on tracking, and the socket event. */
+export interface CustomerFix {
+  lat: number;
+  lng: number;
+  /** Metres, from the customer's handset. */
+  accuracy: number | null;
+  at: string;
 }
 
 /* ------------------------------------------------------------------ */

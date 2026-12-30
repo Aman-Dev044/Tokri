@@ -5,26 +5,16 @@
  *
  * ── THIS IS AN ADAPTER, NOT A MAP ───────────────────────────────────────────
  * `<MandiMap>` and `useMapsLoaded` live in `@mandi/design-system/map` and are
- * imported by name. This surface must never grow its own Google Maps loader:
- * two loaders on one page means two `<script>` tags, two billing meters and a
- * race over `window.google`.
+ * imported by name; this surface never grows its own map loader.
  *
- * ── AND WHY THE FALLBACK IS THE REAL DESIGN ─────────────────────────────────
- * `NEXT_PUBLIC_MAPS_BROWSER_KEY` now has a value, but BILLING IS NOT ENABLED
- * on that Google Cloud project, so the Maps JS API answers `REQUEST_DENIED`
- * and no tile will ever draw. Every rider screen therefore has to work with no
- * map at all, and does:
+ * ── AND WHY THE FALLBACK STILL MATTERS ──────────────────────────────────────
+ * The map is Leaflet over OpenStreetMap tiles — no key, no billing. It can
+ * still fail (offline, tiles blocked), so every rider screen also works with
+ * no map at all:
  *
  *   the address, set LARGE          ← the primary artefact
- *   "Open in Google Maps"           ← a plain URL, no key, no billing
- *   a placeholder holding the slot  ← so nothing jumps if billing is turned on
- *
- * `useMapsLoaded()` reports `available: false` only for an EMPTY key, so a
- * denied key reports `available: true` and then fails at load. Both paths land
- * on the same placeholder here: the map is shown only once `loaded` is true
- * and no `error` came back.
- *
- * No key is ever hardcoded here and there is no `|| 'fallback'`.
+ *   "Open in Google Maps"           ← a plain URL for turn-by-turn
+ *   a placeholder holding the slot  ← until the library has loaded
  */
 
 import { MandiMap, useMapsLoaded, type MapMarker } from '@mandi/design-system/map';
@@ -42,7 +32,7 @@ export interface MapPanelProps {
 }
 
 const NO_KEY_TEXT =
-  'No map on this build — use the address above, or open it in Google Maps.';
+  'The map is loading — use the address above, or open it in Google Maps.';
 const NO_POINT_TEXT =
   'This address has no pin saved. Use the written address, or search it in Google Maps.';
 
@@ -65,9 +55,7 @@ export function MapPanel({
   if (center === null) {
     return <Placeholder text={placeholderText ?? NO_POINT_TEXT} />;
   }
-  // `available: false` is an empty key; `error` is a key that was refused
-  // (REQUEST_DENIED, no billing). A rider does not care which — both mean
-  // "read the address".
+  // Not loaded yet, or the library failed: either way, read the address.
   if (!available || error !== null || !loaded) {
     return <Placeholder text={placeholderText ?? NO_KEY_TEXT} />;
   }

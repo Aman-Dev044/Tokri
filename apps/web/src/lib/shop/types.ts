@@ -968,6 +968,8 @@ export interface Track {
   vendor: { id: string; name: string; location: LatLng | null } | null;
   drop: { location: LatLng | null; line1: string; city: string; pincode: string } | null;
   rider: TrackRider | null;
+  /** What this customer is sharing with the rider right now, or null. */
+  myLiveLocation: (LatLng & { at: string }) | null;
 }
 
 export function readTrack(value: unknown): Track | null {
@@ -1019,7 +1021,15 @@ export function readTrack(value: unknown): Track | null {
             lastSeenAt: str(rider, 'lastSeenAt'),
             ageSeconds: num(rider, 'ageSeconds'),
           },
+    myLiveLocation: readSharedFix(value['myLiveLocation']),
   };
+}
+
+function readSharedFix(value: unknown): (LatLng & { at: string }) | null {
+  const point = readLatLng(value);
+  if (point === null || !isDict(value)) return null;
+  const at = str(value, 'at');
+  return at === null ? null : { ...point, at };
 }
 
 /* ═════════════════════════════ checkout ════════════════════════════════ */

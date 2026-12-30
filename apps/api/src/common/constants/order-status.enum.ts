@@ -89,6 +89,18 @@ export const IN_FLIGHT_STATUSES: readonly OrderStatus[] = [
   OrderStatus.OUT_FOR_DELIVERY,
 ];
 
+/**
+ * A rider is on this order: assigned, carrying it, or at the door. The
+ * window in which the rider's position is sent to the customer and the
+ * customer may share theirs with the rider. Outside it neither is
+ * accepted, so a delivered order stops leaking anyone's whereabouts.
+ */
+export const LIVE_TRACKING_STATUSES: readonly OrderStatus[] = [
+  OrderStatus.ASSIGNED,
+  OrderStatus.PICKED_UP,
+  OrderStatus.OUT_FOR_DELIVERY,
+];
+
 export const canTransition = (
   from: OrderStatus,
   to: OrderStatus,

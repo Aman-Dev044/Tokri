@@ -15,7 +15,7 @@ export interface LatLng {
  * Three kinds, three meanings. Colour alone never carries the meaning — each
  * marker also renders a distinct glyph and an accessible label, per plan §2.6.
  */
-export type MapMarkerKind = 'store' | 'drop' | 'rider';
+export type MapMarkerKind = 'store' | 'drop' | 'rider' | 'customer';
 
 export interface MapMarker {
   /** stable identity — the rider marker is matched across renders by this */
@@ -41,7 +41,7 @@ export interface MandiMapHandle {
   setZoom: (zoom: number) => void;
   /** frame every marker and the polyline */
   fit: () => void;
-  /** the underlying google.maps.Map, typed as unknown on purpose */
+  /** the underlying Leaflet map, typed as unknown on purpose */
   raw: unknown;
 }
 

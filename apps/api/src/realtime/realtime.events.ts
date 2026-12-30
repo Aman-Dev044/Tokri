@@ -82,6 +82,21 @@ export interface DeliveryLocationUpdatedPayload {
   etaMinutes: number | null;
 }
 
+/**
+ * The customer's shared position, to the RIDER's user room only — never
+ * the order room, which also holds the vendor, its staff and admins.
+ * `sharing: false` (with null coordinates) means the customer stopped.
+ */
+export interface CustomerLocationUpdatedPayload {
+  orderId: string;
+  sharing: boolean;
+  lat: number | null;
+  lng: number | null;
+  /** Metres, as reported by the customer's handset. */
+  accuracy: number | null;
+  at: string;
+}
+
 export interface PaymentUpdatedPayload {
   orderId: string;
   status: PaymentStatus;
@@ -162,6 +177,7 @@ export interface RealtimeEventMap {
   'order.status_changed': OrderStatusChangedPayload;
   'delivery.assigned': DeliveryAssignedPayload;
   'delivery.location_updated': DeliveryLocationUpdatedPayload;
+  'customer.location_updated': CustomerLocationUpdatedPayload;
   'payment.updated': PaymentUpdatedPayload;
   'notification.created': NotificationCreatedPayload;
   'wallet.updated': WalletUpdatedPayload;
@@ -195,6 +211,7 @@ export type OrderRoomEvent =
  */
 export type UserRoomEvent =
   | 'delivery.assigned'
+  | 'customer.location_updated'
   | 'notification.created'
   | 'wallet.updated'
   | 'wallet.low_balance'

@@ -11,7 +11,10 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 
 import { Role } from '../../common/constants/roles.enum';
-import { OrderStatus } from '../../common/constants/order-status.enum';
+import {
+  LIVE_TRACKING_STATUSES,
+  OrderStatus,
+} from '../../common/constants/order-status.enum';
 import { JwtUser } from '../../common/decorators/current-user.decorator';
 import { Order, OrderDocument } from '../../database/schemas/order.schema';
 import {
@@ -149,7 +152,7 @@ export class DeliveryOrdersService {
     const partner = await this.delivery.requirePartner(user);
     const order = await this.riderOrder(orderId, partner._id);
 
-    const [vendor, customer] = await Promise.all([
+    const [vendor, customer, shared] = await Promise.all([
       this.vendors
         .findById(order.vendorId)
         .select('storeName location address')
@@ -164,7 +167,23 @@ export class DeliveryOrdersService {
         .select('name')
         .lean<{ name: string } | null>()
         .exec(),
+      // `select: false` on the order — read here on purpose, and only while
+      // the rider is actually on the job.
+      LIVE_TRACKING_STATUSES.includes(order.status)
+        ? this.orders
+            .findById(order._id)
+            .select('+customerLiveLocation')
+            .lean<{
+              customerLiveLocation?: {
+                location: { coordinates: number[] };
+                at: Date;
+                accuracy?: number | null;
+              } | null;
+            } | null>()
+            .exec()
+        : Promise.resolve(null),
     ]);
+    const live = shared?.customerLiveLocation ?? null;
 
     const pickupPoint = vendor?.location ?? null;
     const dropPoint = order.address.location ?? null;
@@ -226,6 +245,18 @@ export class DeliveryOrdersService {
       customerName: customer?.name ?? null,
       customerPhone: order.address.phone,
       codAmountPaise: codAmountOf(order),
+      customer: live
+        ? {
+            lat: live.location.coordinates[1],
+            lng: live.location.coordinates[0],
+            accuracy: live.accuracy ?? null,
+            at: live.at.toISOString(),
+            ageSeconds: Math.max(
+              0,
+              Math.round((Date.now() - live.at.getTime()) / 1000),
+            ),
+          }
+        : null,
     };
   }
 
@@ -391,6 +422,8 @@ export class DeliveryOrdersService {
       byUserId: user.sub,
       at: now,
     });
+    // The job is done; the customer's shared position has no further use.
+    order.set('customerLiveLocation', null);
     // `applyTransition` has already mutated the in-memory document; it is
     // not saved until the OTP is verified below, and nothing between here
     // and there persists it.

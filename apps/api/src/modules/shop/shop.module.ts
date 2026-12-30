@@ -58,6 +58,7 @@ import { CheckoutService } from './checkout/checkout.service';
 import { OrderNumberService } from './checkout/order-number.service';
 import { ShopOrdersController } from './orders/orders.controller';
 import { ShopOrdersService } from './orders/orders.service';
+import { OrderLiveLocationService } from './orders/live-location.service';
 import { WishlistController } from './wishlist/wishlist.controller';
 import { SearchController } from './search/search.controller';
 import { PopularSearchesService } from './search/popular-searches.service';
@@ -178,6 +179,7 @@ import {
     OrderNumberService,
     CheckoutService,
     ShopOrdersService,
+    OrderLiveLocationService,
     WishlistService,
     PopularSearchesService,
     ReorderService,

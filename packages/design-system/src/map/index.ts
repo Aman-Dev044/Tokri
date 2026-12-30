@@ -8,7 +8,7 @@
  *   <MandiMap
  *      center={{ lat, lng }}
  *      zoom?        number, default 14
- *      markers?     { id, position:{lat,lng}, kind:'store'|'drop'|'rider', label? }[]
+ *      markers?     { id, position:{lat,lng}, kind:'store'|'drop'|'rider'|'customer', label? }[]
  *      polyline?    {lat,lng}[]      — drawn desaturated
  *      fitBounds?   boolean          — frame markers + polyline instead of center/zoom
  *      height?      number | string  — default 280px
@@ -18,16 +18,15 @@
  *   />
  *
  *   useMapsLoaded(): { loaded: boolean; available: boolean; error: string | null }
- *     available === false  →  NEXT_PUBLIC_MAPS_BROWSER_KEY is empty.
- *                             Callers render their OWN placeholder; MandiMap
- *                             already renders a designed one.
+ *     Leaflet + OpenStreetMap needs no key, so `available` is always true;
+ *     `error` is set only if the library itself failed to load.
  *
  * The rider marker interpolates between updates, so it glides rather than
  * teleporting every 10 seconds. See MandiMap.tsx for why that matters.
  */
 
 export { MandiMap } from './MandiMap';
-export { useMapsLoaded, MAPS_BROWSER_KEY } from './useMapsLoaded';
+export { useMapsLoaded } from './useMapsLoaded';
 export type { UseMapsLoadedOptions } from './useMapsLoaded';
 export type {
   LatLng,

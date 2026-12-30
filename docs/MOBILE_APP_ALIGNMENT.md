@@ -145,12 +145,23 @@ io('http://49.13.70.253:9988', { auth: { token: accessToken } })   // the ACCESS
 |---|---|---|
 | `order.status_changed {orderId, from, to, at, actorRole}` | order room | **Now covers every move**, including the store's accept, packing, ready, reject and assign, as well as the rider's and the system's. Use it for the tracking screen instead of polling `/orders/:id/track`. |
 | `order.accepted {orderId, etaMinutes, acceptedAt}` | order room | The store's promised preparation time. |
-| `delivery.location_updated {orderId, lat, lng, at, etaMinutes}` | order room | The rider marker on the map. |
+| `delivery.location_updated {orderId, lat, lng, at, etaMinutes}` | order room | The rider marker on the map. Now sent **from the moment a rider accepts** (ASSIGNED, PICKED_UP, OUT_FOR_DELIVERY), not only out for delivery. Before pickup `etaMinutes` covers rider → store → door. |
+| `customer.location_updated {orderId, sharing, lat, lng, accuracy, at}` | rider (user room only) | The customer's live pin, when they share it. `sharing: false` with null coordinates means they stopped: remove the pin. The vendor and admins never receive it. |
 | `order.created` | store owner | New order alert. Staff get it as a notification instead. |
 | `delivery.assigned {assignmentId, orderId, pickup, drop, payout, expiresAt}` | rider | A new offer. You can stop polling `/delivery/offers` every 10 seconds. |
 | `notification.created {id, type, title, body, data}` | user | Every inbox item: summon, notice, leave, order update, offer and so on. |
 | `team.message` | staff | Store and direct chat. |
 | `wallet.updated`, `wallet.low_balance`, `kyc.status_changed`, `payment.updated` | rider / customer | |
+
+**Live location, both ways**
+
+The customer and the rider can see each other on the map while a rider is on the order (status ASSIGNED, PICKED_UP or OUT_FOR_DELIVERY).
+
+- **Rider app → customer.** Keep posting `POST /delivery/location {lat, lng, accuracy?, heading?}` every ~10 s. It is now accepted from ASSIGNED onwards; a 400 still means "no delivery in progress, stop sending".
+- **Customer app → rider (opt-in).** Show a "Share my live location" button on the tracking screen. While it is on, post `POST /orders/:id/live-location {lat, lng, accuracy?}` every ~10 s (30/min limit). `DELETE /orders/:id/live-location` stops and clears it. A 409 `LIVE_LOCATION_NOT_ACTIVE` means there is no rider on the way (yet, or any more): stop sending.
+- **Reading it.** The customer's `GET /orders/:id/track` now has `myLiveLocation {lat, lng, at} | null` so the button survives an app restart. The rider's `GET /delivery/orders/:id/tracking` now has `customer {lat, lng, accuracy, at, ageSeconds} | null`; live updates arrive as `customer.location_updated`.
+- **Privacy.** The customer's position goes only to that order's rider, is overwritten on every fix (no history), and is cleared on delivery.
+- **Maps.** The web app now uses OpenStreetMap tiles (no API key, no billing). The mobile apps can do the same, e.g. `flutter_map` or `react-native-maps` with an OSM tile layer, crediting "© OpenStreetMap contributors".
 
 **Push (FCM)**
 - **Setup:** register the token with `POST /devices/register`. Push goes out once `FCM_SERVICE_ACCOUNT_JSON` is set on the server.

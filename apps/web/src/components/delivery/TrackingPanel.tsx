@@ -3,23 +3,15 @@
 /**
  * Live tracking — the rider and the customer on one map.
  *
- * This is the Ola/Uber view, adapted to the one fact that shapes every map on
- * this surface: THERE IS NO WORKING MAP HERE. `NEXT_PUBLIC_MAPS_BROWSER_KEY`
- * has a value but billing is off on that Google Cloud project, so the Maps JS
- * API answers `REQUEST_DENIED` and no tile will ever draw.
- *
- * So the map is the enhancement and the READOUT is the design:
+ * The Ola/Uber view, on OpenStreetMap: the store, the drop, the rider and —
+ * when they choose to share it — the customer's live position, which arrives
+ * on the rider's own socket room as `customer.location_updated`. The readout
+ * still carries the job if the map fails:
  *
  *   distance left + ETA, large and mono   ← the two numbers that matter
  *   both addresses, in full                ← what the rider actually reads
  *   the rider's own last fix, with its AGE ← honest about staleness
- *   "Open in Google Maps"                  ← a plain URL, no key, no billing
- *   the map slot, held open                ← so nothing jumps if billing lands
- *
- * `MapPanel` already detects the auth failure and falls through to its
- * placeholder; that path is deliberately left intact and is the path this
- * build actually takes. When a key with billing does arrive, the same markers
- * render over real tiles and nothing else changes.
+ *   "Open in Google Maps"                  ← turn-by-turn in the phone's app
  *
  * ── THE RIDER MARKER IS ONLY AS LIVE AS THE LAST PING ───────────────────────
  * `rider.at` is when the fix left the handset. A browser PWA cannot guarantee
@@ -43,10 +35,11 @@ import styles from './delivery.module.css';
 import { MapPanel } from './MapPanel';
 import { IconNavigate, IconPin, IconStore } from './icons';
 import { ApiError } from '@/lib/api-client';
-import { fetchTracking } from '@/lib/delivery/wallet-api';
+import { fetchTracking, readCustomerFix } from '@/lib/delivery/wallet-api';
+import { getRiderSocket } from '@/lib/delivery/socket';
 import { ago, distanceKm, etaMinutes } from '@/lib/delivery/format';
 import { navUrlFor } from '@/lib/delivery/maps';
-import { pointOf, type DeliveryTracking } from '@/lib/delivery/types';
+import { pointOf, type CustomerFix, type DeliveryTracking } from '@/lib/delivery/types';
 import { useTicker } from '@/lib/delivery/tracking';
 
 /**
@@ -63,7 +56,36 @@ const REFRESH_MS = 30_000;
 export function TrackingPanel({ orderId }: { orderId: string }) {
   const [tracking, setTracking] = useState<DeliveryTracking | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  /* Socket fixes, newer than the last poll. `undefined` = nothing heard yet;
+     `null` = the customer stopped sharing. */
+  const [liveCustomer, setLiveCustomer] = useState<CustomerFix | null | undefined>(undefined);
+  const [liveRider, setLiveRider] = useState<{ lat: number; lng: number; at: string } | null>(null);
   const now = useTicker(true);
+
+  /* The customer's pin arrives on the rider's own room the moment they share
+     or stop; the rider's own position comes back through the order room. */
+  useEffect(() => {
+    const socket = getRiderSocket();
+    const offCustomer = socket.on('customer.location_updated', (payload) => {
+      const b = (payload ?? {}) as Record<string, unknown>;
+      if (b['orderId'] !== orderId) return;
+      setLiveCustomer(readCustomerFix(payload));
+    });
+    const offRider = socket.on('delivery.location_updated', (payload) => {
+      const b = (payload ?? {}) as Record<string, unknown>;
+      if (b['orderId'] !== orderId) return;
+      const lat = b['lat'];
+      const lng = b['lng'];
+      const at = b['at'];
+      if (typeof lat === 'number' && typeof lng === 'number' && typeof at === 'string') {
+        setLiveRider({ lat, lng, at });
+      }
+    });
+    return () => {
+      offCustomer();
+      offRider();
+    };
+  }, [orderId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,6 +97,9 @@ export function TrackingPanel({ orderId }: { orderId: string }) {
         if (live && next !== null) {
           setTracking(next);
           setProblem(null);
+          // A fresh read is authoritative again; drop older socket state.
+          setLiveCustomer(undefined);
+          setLiveRider(null);
         }
       } catch (cause) {
         if (!live) return;
@@ -100,10 +125,9 @@ export function TrackingPanel({ orderId }: { orderId: string }) {
 
   if (tracking === null) return null;
 
-  const riderPoint =
-    tracking.rider === null
-      ? null
-      : { lat: tracking.rider.lat, lng: tracking.rider.lng };
+  const riderFix = liveRider ?? tracking.rider;
+  const riderPoint = riderFix === null ? null : { lat: riderFix.lat, lng: riderFix.lng };
+  const customer = liveCustomer === undefined ? tracking.customer : liveCustomer;
   const pickupPoint = pointOf(tracking.pickup);
   const dropPoint = pointOf(tracking.drop);
 
@@ -137,13 +161,20 @@ export function TrackingPanel({ orderId }: { orderId: string }) {
       label: 'You',
     });
   }
+  if (customer !== null) {
+    markers.push({
+      id: 'customer',
+      position: { lat: customer.lat, lng: customer.lng },
+      kind: 'customer',
+      label: `${tracking.customerName ?? 'Customer'}, live`,
+    });
+  }
 
   // Centre on the rider when we know where they are; otherwise on wherever
   // they are heading. Centring on a null point renders the placeholder.
   const center = riderPoint ?? dropPoint ?? pickupPoint;
 
-  const fixAgeMs =
-    tracking.rider === null ? null : now - new Date(tracking.rider.at).getTime();
+  const fixAgeMs = riderFix === null ? null : now - new Date(riderFix.at).getTime();
 
   return (
     <section className={styles.panel} aria-label="Live tracking">
@@ -170,12 +201,20 @@ export function TrackingPanel({ orderId }: { orderId: string }) {
       <MapPanel
         center={center}
         markers={markers}
-        height={220}
+        height={240}
         placeholderText={
-          'No map on this build — both addresses are below, and "Open in ' +
+          'The map did not load — both addresses are below, and "Open in ' +
           'Google Maps" hands navigation to the app on your phone.'
         }
       />
+
+      <p className={styles.rowMeta} role="status">
+        {customer === null
+          ? 'The customer is not sharing a live location. Use the address below.'
+          : `${tracking.customerName ?? 'The customer'} is sharing a live location · ${
+              ago(new Date(customer.at).getTime(), now)
+            }${customer.accuracy === null ? '' : ` · ±${Math.round(customer.accuracy)} m`}`}
+      </p>
 
       {/* The two ends, always readable whether or not a tile ever loads. */}
       <ul className={styles.trackLegend}>

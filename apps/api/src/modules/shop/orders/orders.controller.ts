@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -28,7 +29,8 @@ import {
   JwtUser,
 } from '../../../common/decorators/current-user.decorator';
 import { Paginated } from '../../../common/dto/paginated';
-import { ListMyOrdersQueryDto } from './dto';
+import { ListMyOrdersQueryDto, ShareLocationDto } from './dto';
+import { LiveLocationAck, OrderLiveLocationService } from './live-location.service';
 import { ShopOrdersService, TrackView } from './orders.service';
 import { OrderDetail, OrderSummary } from './order-view';
 
@@ -54,7 +56,10 @@ export class CancelOrderDto {
 @Controller('orders')
 @Roles(Role.CUSTOMER)
 export class ShopOrdersController {
-  constructor(private readonly orders: ShopOrdersService) {}
+  constructor(
+    private readonly orders: ShopOrdersService,
+    private readonly liveLocation: OrderLiveLocationService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'The caller\'s orders, newest first' })
@@ -118,6 +123,46 @@ export class ShopOrdersController {
     @Param('id') id: string,
   ): Promise<{ deliveryOtp: string; sentBySms: boolean; sentTo: string }> {
     return this.orders.resendDeliveryOtp(user.sub, id);
+  }
+
+  @Post(':id/live-location')
+  @HttpCode(HttpStatus.OK)
+  // A fix every ~10 seconds while sharing; 30 a minute leaves room for a
+  // phone catching up after a tunnel, the same budget as the rider's pings.
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Owns({ model: Order.name, param: 'id', field: 'customerId' })
+  @ApiOperation({
+    summary: 'Share your live location with your rider',
+    description:
+      'Opt-in, per order. Send one fix every ~10 seconds while sharing. ' +
+      'Only the rider on this order receives it (socket ' +
+      '`customer.location_updated` to their user room; also in ' +
+      '`GET /delivery/orders/:id/tracking` as `customer`). The vendor and ' +
+      'admins never see it. Accepted only while the order is ASSIGNED, ' +
+      'PICKED_UP or OUT_FOR_DELIVERY.',
+  })
+  @ApiConflictResponse({ description: '`LIVE_LOCATION_NOT_ACTIVE` — no rider on the way.' })
+  shareLocation(
+    @CurrentUser() user: JwtUser,
+    @Param('id') id: string,
+    @Body() dto: ShareLocationDto,
+  ): Promise<LiveLocationAck> {
+    return this.liveLocation.share(user.sub, id, dto);
+  }
+
+  @Delete(':id/live-location')
+  @Owns({ model: Order.name, param: 'id', field: 'customerId' })
+  @ApiOperation({
+    summary: 'Stop sharing your live location',
+    description:
+      'Clears the stored position and tells the rider. Idempotent; allowed ' +
+      'in any status.',
+  })
+  stopSharingLocation(
+    @CurrentUser() user: JwtUser,
+    @Param('id') id: string,
+  ): Promise<LiveLocationAck> {
+    return this.liveLocation.stop(user.sub, id);
   }
 
   @Get(':id/track')

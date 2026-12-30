@@ -338,6 +338,20 @@ export interface DeliveryTracking {
   customerName: string | null;
   customerPhone: string;
   codAmountPaise: number;
+  /**
+   * Where the customer is right now, when they chose to share it for this
+   * order (`POST /orders/:id/live-location`). Null when they are not
+   * sharing, and always null outside ASSIGNED / PICKED_UP / OUT_FOR_DELIVERY.
+   * Live updates arrive as socket `customer.location_updated`.
+   */
+  customer: {
+    lat: number;
+    lng: number;
+    /** Metres, from the customer's handset, when it said. */
+    accuracy: number | null;
+    at: string;
+    ageSeconds: number;
+  } | null;
 }
 
 /**

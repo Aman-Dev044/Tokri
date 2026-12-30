@@ -36,6 +36,7 @@ import { PasswordService } from '../../src/common/utils/password.service';
 import { ROLES_KEY } from '../../src/common/decorators/roles.decorator';
 import { IS_PUBLIC_KEY } from '../../src/common/decorators/public.decorator';
 import { AssignmentService } from '../../src/modules/delivery/assignment.service';
+import { RealtimeService } from '../../src/realtime/realtime.service';
 import { MAX_OTP_ATTEMPTS } from '../../src/modules/delivery/delivery.constants';
 import {
   TestContext,
@@ -532,11 +533,14 @@ describe('Delivery / rider API (integration)', () => {
     // The code itself is never in a response body.
     expect(JSON.stringify(active.body)).not.toContain(OTP);
 
-    // ── A ping before OUT_FOR_DELIVERY is refused ──
+    // ── A ping once ASSIGNED is accepted: the customer watches the rider
+    //    ride to the store too, and the ETA still covers the store leg ──
     const earlyPing = await as(riderOneToken, 'post', '/delivery/location').send(
-      { lat: STORE.lat, lng: STORE.lng },
+      { lat: 12.99, lng: 77.58 },
     );
-    expect(earlyPing.status).toBe(400);
+    expect(earlyPing.status).toBe(200);
+    expect(earlyPing.body.accepted).toBe(true);
+    expect(earlyPing.body.etaMinutes).toBeGreaterThan(0);
 
     // ── Picked up, then out for delivery ──
     const pickedUp = await as(
@@ -746,7 +750,26 @@ describe('Delivery / rider API (integration)', () => {
   //  7. Location
   // ══════════════════════════════════════════════════════════════════
 
-  it('refuses a location ping when nothing is out for delivery', async () => {
+  it('refuses a location ping when no delivery is in progress', async () => {
+    // Earlier cases leave this rider holding ASSIGNED orders, and a ping is
+    // now accepted from assignment onwards — close them so "nothing in
+    // flight" is actually true.
+    await orders
+      .updateMany(
+        {
+          deliveryPartnerId: riderOnePartnerId,
+          status: {
+            $in: [
+              OrderStatus.ASSIGNED,
+              OrderStatus.PICKED_UP,
+              OrderStatus.OUT_FOR_DELIVERY,
+            ],
+          },
+        },
+        { $set: { status: OrderStatus.DELIVERED } },
+      )
+      .exec();
+
     const res = await as(riderOneToken, 'post', '/delivery/location').send({
       lat: STORE.lat,
       lng: STORE.lng,
@@ -841,5 +864,104 @@ describe('Delivery / rider API (integration)', () => {
     );
     // Nothing from the account beyond name and phone.
     expect(res.body.passwordHash).toBeUndefined();
+  });
+
+  // ══════════════════════════════════════════════════════════════════
+  //  Live location, both ways
+  // ══════════════════════════════════════════════════════════════════
+
+  describe('customer live location', () => {
+    it('reaches the rider only, while a rider is on the way, and is cleared on stop', async () => {
+      const order = await createOrder({
+        status: OrderStatus.ASSIGNED,
+        partnerId: riderOnePartnerId,
+      });
+      const id = order._id.toString();
+      const realtime = ctx.app.get(RealtimeService);
+      const toUser = jest.spyOn(realtime, 'emitToUser');
+      const toOrder = jest.spyOn(realtime, 'emitToOrder');
+
+      const shared = await as(customerToken, 'post', `/orders/${id}/live-location`).send({
+        lat: 12.9801,
+        lng: 77.6399,
+        accuracy: 15,
+      });
+      expect(shared.status).toBe(200);
+      expect(shared.body.sharing).toBe(true);
+
+      // To the rider's own room, never the order room the vendor can join.
+      expect(toUser).toHaveBeenCalledWith(
+        riderOneUserId.toString(),
+        'customer.location_updated',
+        expect.objectContaining({ orderId: id, sharing: true, lat: 12.9801, lng: 77.6399 }),
+      );
+      expect(
+        toOrder.mock.calls.some(([, event]) => String(event).startsWith('customer.')),
+      ).toBe(false);
+
+      // The rider sees it on the tracking view …
+      const tracking = await as(riderOneToken, 'get', `/delivery/orders/${id}/tracking`);
+      expect(tracking.status).toBe(200);
+      expect(tracking.body.customer.lat).toBeCloseTo(12.9801, 4);
+      expect(tracking.body.customer.accuracy).toBe(15);
+
+      // … the customer sees what they are sharing …
+      const track = await as(customerToken, 'get', `/orders/${id}/track`);
+      expect(track.body.myLiveLocation.lng).toBeCloseTo(77.6399, 4);
+
+      // … and the ordinary order body never carries it.
+      const detail = await as(customerToken, 'get', `/orders/${id}`);
+      expect(JSON.stringify(detail.body)).not.toContain('customerLiveLocation');
+
+      const stopped = await as(customerToken, 'delete', `/orders/${id}/live-location`);
+      expect(stopped.status).toBe(200);
+      expect(stopped.body.sharing).toBe(false);
+      expect(toUser).toHaveBeenLastCalledWith(
+        riderOneUserId.toString(),
+        'customer.location_updated',
+        expect.objectContaining({ orderId: id, sharing: false, lat: null }),
+      );
+      const after = await as(riderOneToken, 'get', `/delivery/orders/${id}/tracking`);
+      expect(after.body.customer).toBeNull();
+
+      toUser.mockRestore();
+      toOrder.mockRestore();
+    });
+
+    it('refuses to share before a rider is assigned, with a code', async () => {
+      const order = await createOrder({ status: OrderStatus.PACKING });
+      const res = await as(
+        customerToken,
+        'post',
+        `/orders/${order._id.toString()}/live-location`,
+      ).send({ lat: 12.98, lng: 77.64 });
+      expect(res.status).toBe(409);
+      expect(res.body.errors.code).toBe('LIVE_LOCATION_NOT_ACTIVE');
+    });
+
+    it('rejects a malformed coordinate and an unknown field', async () => {
+      const order = await createOrder({
+        status: OrderStatus.OUT_FOR_DELIVERY,
+        partnerId: riderOnePartnerId,
+      });
+      const path = `/orders/${order._id.toString()}/live-location`;
+      expect((await as(customerToken, 'post', path).send({ lat: 123, lng: 77 })).status).toBe(400);
+      expect(
+        (await as(customerToken, 'post', path).send({ lat: 12.9, lng: 77.6, x: 1 })).status,
+      ).toBe(400);
+    });
+
+    it('is not reachable by a rider token', async () => {
+      const order = await createOrder({
+        status: OrderStatus.OUT_FOR_DELIVERY,
+        partnerId: riderOnePartnerId,
+      });
+      const res = await as(
+        riderOneToken,
+        'post',
+        `/orders/${order._id.toString()}/live-location`,
+      ).send({ lat: 12.98, lng: 77.64 });
+      expect(res.status).toBe(403);
+    });
   });
 });

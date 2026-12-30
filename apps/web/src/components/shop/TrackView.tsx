@@ -44,6 +44,7 @@ import { useShopQuery } from '@/hooks/useShopQuery';
 import { useSocket, type DeliveryLocationUpdated, type OrderStatusChanged } from '@/hooks/useSocket';
 import { buildJourney, isLiveOrder, ORDER_STATUS_LABEL } from '@/lib/shop/journey';
 import { formatAgo, formatEta, isStale } from '@/lib/shop/format';
+import { useShareLocation } from '@/lib/shop/live-location';
 import {
   isOrderStatus,
   readOrderDetail,
@@ -62,6 +63,13 @@ interface RiderFix {
   position: LatLng;
   at: string;
 }
+
+/** A rider is on this order: the window in which both sides see each other. */
+const RIDER_WINDOW: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
+  'ASSIGNED',
+  'PICKED_UP',
+  'OUT_FOR_DELIVERY',
+]);
 
 export function TrackView({ orderId }: { orderId: string }) {
   const [liveStatus, setLiveStatus] = useState<OrderStatus | null>(null);
@@ -95,6 +103,22 @@ export function TrackView({ orderId }: { orderId: string }) {
   const order = detail.data;
   const status: OrderStatus | null = liveStatus ?? snapshot?.status ?? order?.status ?? null;
   const live = status !== null && isLiveOrder(status);
+  const riderWindow = status !== null && RIDER_WINDOW.has(status);
+
+  const share = useShareLocation(orderId, {
+    active: riderWindow,
+    resume: snapshot?.myLiveLocation != null,
+  });
+
+  /* Once a rider is on the way the map IS the story: open it, once. The
+     customer can still close it. */
+  const [autoOpened, setAutoOpened] = useState(false);
+  useEffect(() => {
+    if (riderWindow && !autoOpened) {
+      setMapOpen(true);
+      setAutoOpened(true);
+    }
+  }, [riderWindow, autoOpened]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -153,8 +177,13 @@ export function TrackView({ orderId }: { orderId: string }) {
   const dropLocation = snapshot?.drop?.location ?? null;
   const vendorName = snapshot?.vendor?.name ?? order?.store?.storeName ?? 'Store';
 
+  const myPosition = share.sharing ? share.position : null;
+
   const markers = useMemo<MapMarker[]>(() => {
     const out: MapMarker[] = [];
+    if (myPosition !== null) {
+      out.push({ id: 'me', position: myPosition, kind: 'customer', label: 'You, sharing live' });
+    }
     if (vendorLocation !== null) {
       out.push({ id: 'store', position: vendorLocation, kind: 'store', label: vendorName });
     }
@@ -172,7 +201,7 @@ export function TrackView({ orderId }: { orderId: string }) {
       });
     }
     return out;
-  }, [vendorLocation, vendorName, dropLocation, rider, riderStale]);
+  }, [vendorLocation, vendorName, dropLocation, rider, riderStale, myPosition]);
 
   /* ── loading / failure ─────────────────────────────────────────────── */
 
@@ -331,6 +360,33 @@ export function TrackView({ orderId }: { orderId: string }) {
               </span>
             </button>
 
+            {riderWindow ? (
+              <div className="shop-share" data-on={share.sharing ? 'true' : undefined}>
+                <div className="shop-share__text">
+                  <p className="shop-share__title">
+                    {share.sharing ? 'Sharing your live location' : 'Help your rider find you'}
+                  </p>
+                  <p className="shop-share__body">
+                    {share.error ??
+                      (share.sharing
+                        ? `Only your rider sees it, until the order is delivered${
+                            share.lastSentAt ? ` · sent ${formatAgo(share.lastSentAt) ?? 'just now'}` : ''
+                          }.`
+                        : 'Share where you are right now with your rider only — not the store. It stops by itself on delivery.')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="shop-share__btn"
+                  aria-pressed={share.sharing}
+                  disabled={share.permission === 'unsupported'}
+                  onClick={share.sharing ? share.stop : share.start}
+                >
+                  {share.sharing ? 'Stop sharing' : 'Share my live location'}
+                </button>
+              </div>
+            ) : null}
+
             {mapOpen && mapCenter !== null ? (
               <div className="shop-track__mapbody" data-stale={riderStale ? 'true' : undefined}>
                 {/* No `polyline`: the API does not return a route and drawing a
@@ -341,7 +397,7 @@ export function TrackView({ orderId }: { orderId: string }) {
                   fitBounds={markers.length > 1}
                   height={320}
                   interactive
-                  ariaLabel="The store, your address and the rider's last position"
+                  ariaLabel="The store, your address, the rider and, when you share it, you"
                 />
                 {riderStale && rider !== null ? (
                   <p className="shop-track__stale" role="status">

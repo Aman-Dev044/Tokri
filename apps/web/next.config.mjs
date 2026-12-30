@@ -63,10 +63,10 @@ const contentSecurityPolicy = (isDev) => {
     // next/font self-hosts at build time, so no font CDN is needed at runtime.
     "font-src 'self' data:",
     // 'unsafe-eval' is required by the Next dev overlay and React Refresh only.
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://checkout.razorpay.com https://maps.googleapis.com`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://checkout.razorpay.com`,
     // Next injects inline <style> for critical CSS; there is no way around this.
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${storage.join(' ')} https://maps.gstatic.com https://maps.googleapis.com`,
+    `img-src 'self' data: blob: ${storage.join(' ')} https://tile.openstreetmap.org`,
     `connect-src ${connect.join(' ')}`,
     'frame-src https://api.razorpay.com',
     "worker-src 'self' blob:",

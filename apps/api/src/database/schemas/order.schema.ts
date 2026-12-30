@@ -109,6 +109,26 @@ export class OrderAddress {
 }
 export const OrderAddressSchema = SchemaFactory.createForClass(OrderAddress);
 
+/**
+ * Where the customer is right now, when they chose to share it with their
+ * rider. Opt-in per order, overwritten on every fix (no trail is kept) and
+ * `select: false` on the order, so no vendor or admin view can serialise
+ * it by accident. Only the order's rider reads it.
+ */
+@Schema({ _id: false })
+export class CustomerLiveLocation {
+  @Prop({ type: GeoPointSchema, required: true })
+  location: GeoPoint;
+
+  @Prop({ type: Date, required: true })
+  at: Date;
+
+  @Prop({ type: Number, default: null })
+  accuracy?: number | null;
+}
+export const CustomerLiveLocationSchema =
+  SchemaFactory.createForClass(CustomerLiveLocation);
+
 @Schema({ _id: false })
 export class OrderPayment {
   @Prop({ type: String, enum: PaymentMethod, required: true })
@@ -255,6 +275,9 @@ export class Order {
 
   @Prop({ type: OrderAddressSchema, required: true })
   address: OrderAddress;
+
+  @Prop({ type: CustomerLiveLocationSchema, default: null, select: false })
+  customerLiveLocation?: CustomerLiveLocation | null;
 
   @Prop({ type: OrderPaymentSchema, required: true })
   payment: OrderPayment;

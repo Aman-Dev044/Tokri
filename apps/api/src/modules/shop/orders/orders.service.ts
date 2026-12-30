@@ -37,6 +37,7 @@ import {
 } from '../../../database/schemas/delivery-partner.schema';
 import { User, UserDocument } from '../../../database/schemas/user.schema';
 import {
+  LIVE_TRACKING_STATUSES,
   OrderStatus,
   TERMINAL_STATUSES,
   canTransition,
@@ -89,6 +90,12 @@ export interface TrackView {
     /** Age of that fix in seconds, so the UI can say "40s ago". */
     ageSeconds: number | null;
   } | null;
+  /**
+   * The position YOU last shared with the rider through
+   * `POST /orders/:id/live-location`, or null when you are not sharing.
+   * Always null outside ASSIGNED / PICKED_UP / OUT_FOR_DELIVERY.
+   */
+  myLiveLocation: { lat: number; lng: number; at: string } | null;
 }
 
 interface VendorLean {
@@ -244,6 +251,9 @@ export class ShopOrdersService {
 
     const rider = await this.riderFor(order.deliveryPartnerId ?? null);
     const [dropLng, dropLat] = order.address.location.coordinates;
+    const myLiveLocation = LIVE_TRACKING_STATUSES.includes(order.status)
+      ? await this.sharedLocationOf(order._id)
+      : null;
 
     return {
       orderId: order._id.toString(),
@@ -274,6 +284,30 @@ export class ShopOrdersService {
         pincode: order.address.pincode,
       },
       rider,
+      myLiveLocation,
+    };
+  }
+
+  /** `customerLiveLocation` is `select: false`; read it on purpose, here only. */
+  private async sharedLocationOf(
+    orderId: Types.ObjectId,
+  ): Promise<TrackView['myLiveLocation']> {
+    const row = await this.orders
+      .findById(orderId)
+      .select('+customerLiveLocation')
+      .lean<{
+        customerLiveLocation?: {
+          location: { coordinates: number[] };
+          at: Date;
+        } | null;
+      } | null>()
+      .exec();
+    const live = row?.customerLiveLocation;
+    if (!live) return null;
+    return {
+      lat: live.location.coordinates[1],
+      lng: live.location.coordinates[0],
+      at: live.at.toISOString(),
     };
   }
 
